@@ -90,4 +90,4 @@ jobs:
           version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android-native/app/build.gradle)
           test "$GITHUB_REF_NAME" = "v${version}-android"
           printf 'Android-Package: com.mexplayer.next\nAndroid-Asset: MexPlayer-Android.apk\nAndroid-Version: %s\n' "$version" > release-notes.txt
-          gh release create "$GITHUB_REF_NAME" artifacts/android/MexPlayer-Android.apk --title "MP Android $version" --notes-file release-notes.txt
+          gh release create "$GITHUB_REF_NAME" artifacts/android/MexPlayer-Android.apk --title "MP 2.0 (Mex Player) — Android" --notes-file release-notes.txt

@@ -2120,7 +2120,7 @@ fn main() {
     }
 
     let window = WindowBuilder::new()
-        .with_title("MP")
+        .with_title("MP 2.0 (Mex Player)")
         .with_decorations(false)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1240.0, 820.0))

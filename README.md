@@ -2,7 +2,7 @@
 
 <img src="ui/logo.svg" alt="MP" width="116" height="116" />
 
-# MP
+# MP 2.0 (Mex Player)
 
 ## Windows · классическое оформление
 
@@ -32,9 +32,8 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 <br/>
 
-[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/MP/releases/tag/v2.1.4-windows) &nbsp;•&nbsp;
-[📱 Скачать APK для Android](https://github.com/Mextrim/MP/releases/tag/v3.1.4-android) &nbsp;•&nbsp;
-[🧹 Скачать очистку кэша Android](https://github.com/Mextrim/MP/releases/download/v1.9.20/MexPlayer-Cache-Cleaner-v1.0.0.apk) &nbsp;•&nbsp;
+[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/MP/releases/tag/v2.0.0-windows) &nbsp;•&nbsp;
+[📱 Скачать APK для Android](https://github.com/Mextrim/MP/releases/tag/v2.0.0-android) &nbsp;•&nbsp;
 [🍎 Открыть веб-приложение для iPhone](https://mextrim.github.io/MP/) &nbsp;•&nbsp;
 [📦 Все релизы](https://github.com/Mextrim/MP/releases)
 
@@ -119,7 +118,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 ### Отдельная очистка кэша Android
 
-[Скачать Mex Cache Cleaner для Android](https://github.com/Mextrim/MP/releases/latest/download/MexPlayer-Cache-Cleaner-v1.0.0.apk). Утилита передаёт очистку системным настройкам Android: на Android 11 и новее нужно разрешить специальный доступ и подтвердить действие. На старых версиях она открывает настройки хранилища. Очистить кэш только MP можно через отдельную кнопку в приложении.
+Исходники утилиты находятся в каталоге android-cache-cleaner. Утилита передаёт очистку системным настройкам Android: на Android 11 и новее нужно разрешить специальный доступ и подтвердить действие. На старых версиях она открывает настройки хранилища. Очистить кэш только MP можно через отдельную кнопку в приложении.
 
 Утилита не удаляет личные файлы, музыку, фотографии или данные приложений.
 
@@ -177,7 +176,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 ### Android
 1. Новый APK ставится как отдельное приложение, поэтому удалять старую версию не нужно. Данные и вход VK из старой версии автоматически не переносятся.
-2. Нажмите [**Скачать MP для Android**](https://github.com/Mextrim/MP/releases/tag/v3.1.4-android) и откройте APK из загрузок.
+2. Нажмите [**Скачать MP для Android**](https://github.com/Mextrim/MP/releases/tag/v2.0.0-android) и откройте APK из загрузок.
 3. При запросе Android разрешите установку приложений для браузера или файлового менеджера, которым скачали APK, затем вернитесь к установщику и нажмите **Установить**.
 
 ---

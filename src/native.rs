@@ -833,7 +833,7 @@ impl App {
         ui.horizontal(|ui| {
             logo(ui, 38.0, self.accent());
             ui.vertical(|ui| {
-                ui.label(RichText::new("MP").size(21.0).strong());
+                ui.label(RichText::new("MP 2.0 (Mex Player)").size(21.0).strong());
                 ui.label(
                     RichText::new("Music studio")
                         .size(11.0)
