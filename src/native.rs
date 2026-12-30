@@ -762,7 +762,7 @@ impl App {
 }
 
 const ACCENTS: [Color32; 8] = [
-    Color32::from_rgb(89, 205, 182),
+    Color32::from_rgb(182, 164, 255),
     Color32::from_rgb(111, 157, 255),
     Color32::from_rgb(190, 135, 255),
     Color32::from_rgb(255, 174, 92),
@@ -775,20 +775,17 @@ fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
     format!("{}:{:02}", s / 60, s % 60)
 }
-fn logo(ui: &mut egui::Ui, size: f32, accent: Color32) {
+fn logo(ui: &mut egui::Ui, size: f32, _accent: Color32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
     let painter = ui.painter();
-    painter.rect_filled(rect, size * 0.26, accent);
-    for (i, h) in [0.24, 0.45, 0.62, 0.38, 0.20].iter().enumerate() {
-        let x = rect.left() + size * (0.23 + i as f32 * 0.135);
-        painter.line_segment(
-            [
-                egui::pos2(x, rect.center().y - size * h / 2.0),
-                egui::pos2(x, rect.center().y + size * h / 2.0),
-            ],
-            egui::Stroke::new(size * 0.055, Color32::from_rgb(20, 35, 38)),
-        );
-    }
+    painter.rect_filled(rect, size * 0.23, Color32::from_rgb(39, 35, 62));
+    let point = |x: f32, y: f32| egui::pos2(rect.left() + size*x/256.0, rect.top() + size*y/256.0);
+    let stroke = egui::Stroke::new(size * 16.0 / 256.0, Color32::from_rgb(239, 232, 255));
+    painter.add(egui::Shape::line(vec![point(43.0,174.0), point(43.0,82.0), point(82.0,130.0),
+        point(121.0,82.0), point(121.0,174.0)], stroke));
+    painter.add(egui::Shape::line(vec![point(148.0,174.0), point(148.0,82.0), point(181.0,82.0),
+        point(201.0,88.0), point(210.0,109.0), point(201.0,128.0), point(181.0,136.0), point(148.0,136.0)], stroke));
+    painter.circle_filled(point(179.0,109.0), size * 6.0 / 256.0, Color32::from_rgb(217,255,121));
 }
 enum RowAction {
     Play(usize),
@@ -836,7 +833,7 @@ impl App {
         ui.horizontal(|ui| {
             logo(ui, 38.0, self.accent());
             ui.vertical(|ui| {
-                ui.label(RichText::new("Mex Player").size(21.0).strong());
+                ui.label(RichText::new("MP (MEX PLAYER)").size(21.0).strong());
                 ui.label(
                     RichText::new("Music studio")
                         .size(11.0)
@@ -907,7 +904,7 @@ impl App {
                 );
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("Добро пожаловать в Mex Player")
+                    RichText::new("Добро пожаловать в MP (MEX PLAYER)")
                         .size(27.0)
                         .strong(),
                 );
@@ -1481,9 +1478,9 @@ impl eframe::App for App {
         }
         let mut style = (*ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        style.visuals.panel_fill = Color32::from_rgb(20, 22, 27);
-        style.visuals.window_fill = Color32::from_rgb(24, 27, 33);
-        style.visuals.selection.bg_fill = Color32::from_rgb(40, 65, 66);
+        style.visuals.panel_fill = Color32::from_rgb(22, 22, 32);
+        style.visuals.window_fill = Color32::from_rgb(28, 28, 42);
+        style.visuals.selection.bg_fill = Color32::from_rgb(48, 44, 73);
         style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, self.accent());
         style.spacing.item_spacing = egui::vec2(8.0, 7.0);
         ctx.set_style(style);
@@ -1674,7 +1671,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "Mex Player",
+        "MP (MEX PLAYER)",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
     )

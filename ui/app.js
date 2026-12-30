@@ -1,5 +1,5 @@
 /**
- * Mex Player - Core Frontend & Audio Engine
+ * MP (MEX PLAYER) - Core Frontend & Audio Engine
  */
 
 const LOCAL_API_BASE = window.MexAndroid && window.MexAndroid.getApiBaseUrl
@@ -175,7 +175,7 @@ function ipcSend(action, payload = {}) {
         const durSec = Math.round(Number(payload.duration) || 0);
         if (window.MexAndroid.updatePlaybackMetadata) {
           window.MexAndroid.updatePlaybackMetadata(
-            String(payload.title || 'Mex Player'),
+            String(payload.title || 'MP (MEX PLAYER)'),
             String(payload.artist || ''),
             String(payload.station_name || ''),
             !!payload.is_playing,
@@ -185,7 +185,7 @@ function ipcSend(action, payload = {}) {
           );
         } else if (window.MexAndroid.updatePlaybackFull) {
           window.MexAndroid.updatePlaybackFull(
-            String(payload.title || 'Mex Player'),
+            String(payload.title || 'MP (MEX PLAYER)'),
             String(payload.artist || ''),
             !!payload.is_playing,
             !!payload.is_radio,
@@ -194,7 +194,7 @@ function ipcSend(action, payload = {}) {
           );
         } else {
           window.MexAndroid.updatePlayback(
-            String(payload.title || 'Mex Player'),
+            String(payload.title || 'MP (MEX PLAYER)'),
             String(payload.artist || ''),
             !!payload.is_playing,
             !!payload.is_radio
@@ -1517,9 +1517,9 @@ function playTrack(track, playlist = null) {
 
   // Update native window title via IPC
   if (isRadio) {
-    ipcSend('set_title', { title: `📻 [В ЭФИРЕ] ${track.title} | Mex Player` });
+    ipcSend('set_title', { title: `📻 [В ЭФИРЕ] ${track.title} | MP (MEX PLAYER)` });
   } else {
-    ipcSend('set_title', { title: `🎵 ${track.artist} — ${track.title} | Mex Player` });
+    ipcSend('set_title', { title: `🎵 ${track.artist} — ${track.title} | MP (MEX PLAYER)` });
   }
 
   // Sync track state for OBS Widget & Text files
@@ -2315,9 +2315,9 @@ function updateDiscordPreview() {
 
   if (currentTrack) {
     const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
-    dTitle.textContent = currentTrack.title || 'Mex Player';
+    dTitle.textContent = currentTrack.title || 'MP (MEX PLAYER)';
     dArtist.textContent = isRadio ? (currentTrack.album || 'Прямой эфир') : (currentTrack.artist || 'Неизвестный исполнитель');
-    dAlbum.textContent = currentTrack.album || (isRadio ? 'Радиостанция' : 'Mex Player');
+    dAlbum.textContent = currentTrack.album || (isRadio ? 'Радиостанция' : 'MP (MEX PLAYER)');
     if (isRadio) {
       dTime.textContent = '🔴 Прямой эфир';
     } else {
@@ -2326,13 +2326,14 @@ function updateDiscordPreview() {
       dTime.textContent = `${cur} / ${dur}`;
     }
     if (dCover) {
-      dCover.src = currentTrack.cover || 'https://cdn.discordapp.com/app-assets/1575029335943946250/1575029411252539552.png';
+      dCover.src = currentTrack.cover || 'logo.svg';
     }
   } else {
-    dTitle.textContent = 'Mex Player';
+    dTitle.textContent = 'MP (MEX PLAYER)';
     dArtist.textContent = 'Музыка под твой вайб';
-    dAlbum.textContent = 'Mex Player';
+    dAlbum.textContent = 'MP (MEX PLAYER)';
     dTime.textContent = 'Остановлено';
+    if (dCover) dCover.src = 'logo.svg';
   }
 }
 
@@ -3144,7 +3145,7 @@ function switchMode(mode) {}
 
 // --- OBS Stream Widget Controls & Studio Playground ---
 let currentObsStyle = 'vinyl';
-let currentObsAccent = 'blue';
+let currentObsAccent = 'studio';
 let currentObsScale = '100';
 let currentObsBg = 'studio';
 
@@ -3325,7 +3326,7 @@ function reportObsPreviewFailure() {
     .then(state => {
       ipcSend('log', { log: `OBS preview failed after retries, health=${state}, url=${obsPreviewState.previewUrl}` });
       const msg = state === 'down'
-        ? 'Сервер виджетов (порт 37456) не отвечает. Перезапустите Mex Player.'
+        ? 'Сервер виджетов (порт 37456) не отвечает. Перезапустите MP (MEX PLAYER).'
         : 'Не удалось отобразить предпросмотр. Скопируйте ссылку и откройте её в OBS или браузере.';
       setObsPreviewStatus(`<i class="fa-solid fa-triangle-exclamation"></i> ${msg} <button class="obs-preview-retry" onclick="updateObsWidgetUrl()">Повторить</button>`);
     });
@@ -4244,7 +4245,7 @@ function getDownloadErrorMessage(err) {
   if (message && !/^(failed to fetch|networkerror|load failed|fetch failed|unexpected end of json input)/i.test(message)) {
     return message;
   }
-  return 'Локальный сервер загрузки не отвечает. Перезапустите Mex Player.';
+  return 'Локальный сервер загрузки не отвечает. Перезапустите MP (MEX PLAYER).';
 }
 
 async function processDownloadQueue() {
@@ -4953,7 +4954,7 @@ function addCustomTrack() {
 
   const title = titleEl ? titleEl.value.trim() : '';
   const url = urlEl ? urlEl.value.trim() : '';
-  const artist = (artistEl ? artistEl.value.trim() : '') || 'Mex Player';
+  const artist = (artistEl ? artistEl.value.trim() : '') || 'MP (MEX PLAYER)';
 
   if (!url) {
     showToast('Укажите прямую ссылку на аудиофайл или поток', 'fa-solid fa-triangle-exclamation');
@@ -4966,7 +4967,7 @@ function addCustomTrack() {
     artist: artist,
     album: 'Моя коллекция',
     duration: url.includes('.mp3') || url.includes('.wav') || url.includes('.flac') ? 180 : 0,
-    cover: getFallbackCover(title || 'Mex Player', artist),
+    cover: getFallbackCover(title || 'MP (MEX PLAYER)', artist),
     src: url,
     liked: true
   };
@@ -5200,7 +5201,7 @@ function applyAppSettings() {
   });
   if (window.MexAndroid && window.MexAndroid.setSystemBarColor) {
     const barColors = {
-      midnight: ['#0c0d14', false],
+      midnight: ['#11111b', false],
       cyberpunk: ['#090714', false],
       emerald: ['#0b110e', false],
       amethyst: ['#0f0b1a', false],
@@ -5494,7 +5495,7 @@ function setAppTheme(themeName) {
   saveAppSettings();
   applyAppSettings();
   const names = {
-    midnight: 'Mex Midnight',
+    midnight: 'MP Studio',
     cyberpunk: 'Cyberpunk Neon',
     emerald: 'Emerald Studio',
     amethyst: 'Amethyst Velvet',
@@ -5553,7 +5554,7 @@ function renderQueueList() {
     const row = document.createElement('div');
     row.className = `queue-item ${isActive ? 'active' : ''}`;
     const title = item.title || 'Без названия';
-    const artist = item.artist || item.subtitle || 'Mex Player';
+    const artist = item.artist || item.subtitle || 'MP (MEX PLAYER)';
     const cover = item.cover || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="6" fill="%23151824"/><circle cx="20" cy="20" r="10" fill="%232787f5"/></svg>';
     row.innerHTML = `
       <img src="${cover}" alt="">
@@ -5595,8 +5596,8 @@ function updateNowPlayingOverlay() {
   if (!currentTrack) return;
 
   const title = currentTrack.title;
-  const artist = currentTrack.isRadio ? (currentTrack.album || 'Прямой эфир') : (currentTrack.artist || 'Mex Player');
-  if (npTitle) npTitle.textContent = title || 'Mex Player';
+  const artist = currentTrack.isRadio ? (currentTrack.album || 'Прямой эфир') : (currentTrack.artist || 'MP (MEX PLAYER)');
+  if (npTitle) npTitle.textContent = title || 'MP (MEX PLAYER)';
   if (npArtist) npArtist.textContent = artist;
   if (npBadge) {
     npBadge.innerHTML = currentTrack.isRadio
@@ -5948,7 +5949,7 @@ async function checkForAppUpdates(manual = false) {
       const bTitle = document.getElementById('updateBannerTitle');
       const bSub = document.getElementById('updateBannerSub');
       if (bTitle) bTitle.textContent = needsLegacyReinstall
-        ? `Переустановка Mex Player v${data.latest_version}`
+        ? `Переустановка MP (MEX PLAYER) v${data.latest_version}`
         : `Доступно обновление v${data.latest_version}`;
       if (bSub) bSub.textContent = needsLegacyReinstall
         ? 'Сначала удалите старую версию — ключ подписи изменился.'
@@ -6009,7 +6010,7 @@ async function installAppUpdate() {
   }
   if (window.MexAndroid && window.MexAndroid.openExternalUrl) {
     dismissUpdateBanner();
-    showToast(`Открываем загрузку Mex Player v${ver}...`, 'fa-solid fa-cloud-arrow-down');
+    showToast(`Открываем загрузку MP (MEX PLAYER) v${ver}...`, 'fa-solid fa-cloud-arrow-down');
     window.MexAndroid.openExternalUrl(dlUrl);
     return;
   }
@@ -6020,7 +6021,7 @@ async function installAppUpdate() {
   const btnBanner = document.getElementById('btnBannerInstall');
   if (btnInstall) { btnInstall.disabled = true; btnInstall.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Загрузка...'; }
   if (btnBanner) { btnBanner.disabled = true; btnBanner.textContent = 'Загрузка...'; }
-  showToast(`Скачиваем Mex Player v${ver} с GitHub...`, 'fa-solid fa-cloud-arrow-down');
+  showToast(`Скачиваем MP (MEX PLAYER) v${ver} с GitHub...`, 'fa-solid fa-cloud-arrow-down');
 
   try {
     await prepareDesktopUpdate();
@@ -6031,7 +6032,7 @@ async function installAppUpdate() {
     });
     const data = await res.json();
     if (data && data.ok) {
-      showToast('Обновление загружено! Перезапуск Mex Player...', 'fa-solid fa-circle-check');
+      showToast('Обновление загружено! Перезапуск MP (MEX PLAYER)...', 'fa-solid fa-circle-check');
     } else {
       throw new Error((data && data.error) || 'update_failed');
     }
@@ -6160,10 +6161,10 @@ function shareCurrentTrack() {
   hapticTick();
   const isRadio = isCurrentTrackRadio();
   const text = isRadio
-    ? `Слушаю радио «${currentTrack.title}» в Mex Player`
-    : `Слушаю «${currentTrack.artist} — ${currentTrack.title}» в Mex Player`;
+    ? `Слушаю радио «${currentTrack.title}» в MP (MEX PLAYER)`
+    : `Слушаю «${currentTrack.artist} — ${currentTrack.title}» в MP (MEX PLAYER)`;
   if (window.MexAndroid && window.MexAndroid.shareTrack) {
-    window.MexAndroid.shareTrack(currentTrack.title || 'Mex Player', text);
+    window.MexAndroid.shareTrack(currentTrack.title || 'MP (MEX PLAYER)', text);
   } else if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => showToast('Скопировано в буфер обмена', 'fa-solid fa-share-nodes')).catch(() => {});
   }

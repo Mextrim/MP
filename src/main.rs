@@ -1292,7 +1292,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                             notify_signal(&discord_sig_clone);
 
                             let txt_content = if title.is_empty() {
-                                "Mex Player".to_string()
+                                "MP (MEX PLAYER)".to_string()
                             } else if duration == 0.0 {
                                 if is_playing {
                                     format!("🔴 [В ЭФИРЕ] {}", title)
@@ -1799,7 +1799,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                         let txt = {
                             let lock = state_clone.read().unwrap();
                             if lock.title.is_empty() {
-                                "Mex Player".to_string()
+                                "MP (MEX PLAYER)".to_string()
                             } else if lock.duration == 0.0 {
                                 format!("🔴 [В ЭФИРЕ] {}", lock.title)
                             } else {
@@ -2056,8 +2056,8 @@ fn main() {
     }));
 
     let obs_state = Arc::new(RwLock::new(CurrentTrackState {
-        title: "Mex Player".to_string(),
-        artist: "Mex Player".to_string(),
+        title: "MP (MEX PLAYER)".to_string(),
+        artist: "MP (MEX PLAYER)".to_string(),
         album: "Стрим".to_string(),
         cover: "https://cdn.discordapp.com/app-assets/1575029335943946250/1575029411252539552.png".to_string(),
         ..Default::default()
@@ -2120,7 +2120,7 @@ fn main() {
     }
 
     let window = WindowBuilder::new()
-        .with_title("Mex Player")
+        .with_title("MP (MEX PLAYER)")
         .with_decorations(false)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1240.0, 820.0))
@@ -2223,7 +2223,7 @@ fn main() {
                             if let Some(ip) = msg.is_playing { lock.is_playing = ip; }
 
                             let text = if lock.title.is_empty() {
-                                "Mex Player".to_string()
+                                "MP (MEX PLAYER)".to_string()
                             } else if lock.duration == 0.0 {
                                 if lock.is_playing {
                                     format!("🔴 [В ЭФИРЕ] {}", lock.title)

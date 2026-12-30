@@ -83,7 +83,7 @@ fn device_api(dir: &Path, path: &str) -> Value {
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
         let device_id = format!("{:010x}", (stamp ^ std::process::id() as u128) & 0xffffffffff);
         let data = match oauth_form("https://oauth.yandex.ru/device/code", &[
-            ("client_id", OAUTH_CLIENT_ID), ("device_id", &device_id), ("device_name", "Mex Player"),
+            ("client_id", OAUTH_CLIENT_ID), ("device_id", &device_id), ("device_name", "MP (MEX PLAYER)"),
         ]) { Ok(v) => v, Err(e) => return error(e) };
         let code = data["device_code"].as_str().unwrap_or("");
         let user_code = data["user_code"].as_str().unwrap_or("");

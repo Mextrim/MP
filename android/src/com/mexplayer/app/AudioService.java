@@ -53,9 +53,9 @@ public class AudioService extends Service {
     private final ExecutorService artPool = Executors.newSingleThreadExecutor();
     private final ReleaseLockRunnable releaseLockRunnable = new ReleaseLockRunnable(this);
 
-    private volatile String curTitle = "Mex Player";
+    private volatile String curTitle = "MP (MEX PLAYER)";
     private volatile String curArtist = "Воспроизведение";
-    private volatile String curAlbum = "Mex Player";
+    private volatile String curAlbum = "MP (MEX PLAYER)";
     private volatile String curCoverUrl = "";
     private volatile long curDurationMs = 0L;
     private volatile boolean curPlaying = false;
@@ -125,7 +125,7 @@ public class AudioService extends Service {
         boolean playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
         boolean radio = intent.getBooleanExtra(EXTRA_RADIO, false);
 
-        if (title == null || title.trim().isEmpty()) title = "Mex Player";
+        if (title == null || title.trim().isEmpty()) title = "MP (MEX PLAYER)";
         if (artist == null || artist.trim().isEmpty()) {
             artist = radio ? "Прямой эфир" : (playing ? "Воспроизведение" : "Пауза");
         }
@@ -133,7 +133,7 @@ public class AudioService extends Service {
 
         curTitle = title;
         curArtist = artist;
-        curAlbum = album == null || album.trim().isEmpty() ? (radio ? "Радио" : "Mex Player") : album.trim();
+        curAlbum = album == null || album.trim().isEmpty() ? (radio ? "Радио" : "MP (MEX PLAYER)") : album.trim();
         curCoverUrl = cover;
         curDurationMs = durMs;
         curPlaying = playing;
@@ -174,9 +174,9 @@ public class AudioService extends Service {
 
     private void restorePlaybackState() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        curTitle = prefs.getString(EXTRA_TITLE, "Mex Player");
+        curTitle = prefs.getString(EXTRA_TITLE, "MP (MEX PLAYER)");
         curArtist = prefs.getString(EXTRA_ARTIST, "Воспроизведение");
-        curAlbum = prefs.getString(EXTRA_ALBUM, "Mex Player");
+        curAlbum = prefs.getString(EXTRA_ALBUM, "MP (MEX PLAYER)");
         curCoverUrl = prefs.getString(EXTRA_COVER, "");
         curDurationMs = prefs.getLong(EXTRA_DURATION, 0L);
         curPlaying = prefs.getBoolean(EXTRA_PLAYING, false);
@@ -221,10 +221,10 @@ public class AudioService extends Service {
             MediaMetadata.Builder mb = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, curRadio ? ("LIVE • " + curTitle) : curTitle)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, curArtist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, curRadio ? curAlbum : "Mex Player")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, curRadio ? curAlbum : "MP (MEX PLAYER)")
                 .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, curTitle)
                 .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, curArtist)
-                .putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, curRadio ? curAlbum : "Mex Player");
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, curRadio ? curAlbum : "MP (MEX PLAYER)");
             if (curDurationMs > 0 && !curRadio) {
                 mb.putLong(MediaMetadata.METADATA_KEY_DURATION, curDurationMs);
             }
@@ -273,7 +273,7 @@ public class AudioService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "Воспроизведение Mex Player",
+                "Воспроизведение MP (MEX PLAYER)",
                 NotificationManager.IMPORTANCE_LOW
             );
             ch.setShowBadge(false);
@@ -304,8 +304,8 @@ public class AudioService extends Service {
 
         b.setContentTitle(curRadio ? ("LIVE • " + curTitle) : curTitle)
             .setContentText(curArtist)
-            .setSubText(curRadio ? curAlbum : "Mex Player")
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSubText(curRadio ? curAlbum : "MP (MEX PLAYER)")
+            .setSmallIcon(R.drawable.ic_stat_mp)
             .setContentIntent(pi)
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)

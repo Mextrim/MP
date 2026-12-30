@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mex Player</title>
+  <title>MP (MEX PLAYER)</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=2.0.5">
+  <link rel="stylesheet" href="style.css?v=2.1.0">
+  <link rel="stylesheet" href="studio.css?v=1">
 </head>
 <body>
 
@@ -14,24 +15,8 @@
   <header class="titlebar" id="titlebar">
     <div class="titlebar-left">
       <div class="brand">
-        <div class="brand-icon" title="Mex Player">
-          <svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="tbMexBg" x1="20" y1="16" x2="236" y2="240" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#00D4FF"/>
-                <stop offset="48%" stop-color="#2787F5"/>
-                <stop offset="100%" stop-color="#7C3AED"/>
-              </linearGradient>
-            </defs>
-            <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#tbMexBg)"/>
-            <rect x="52" y="84" width="26" height="92" rx="13" fill="#FFFFFF"/>
-            <rect x="178" y="84" width="26" height="92" rx="13" fill="#FFFFFF"/>
-            <path d="M65 97L128 156L191 97" stroke="#FFFFFF" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="115" y="62" width="26" height="54" rx="13" fill="#FFFFFF"/>
-            <circle cx="128" cy="186" r="11" fill="#7DE8FF"/>
-          </svg>
-        </div>
-        <span class="brand-name">Mex Player</span>
+        <div class="brand-icon" title="MP (MEX PLAYER)"><img src="logo.svg" alt=""></div>
+        <span class="brand-name"><b>MP</b><small>MEX PLAYER</small></span>
         <span class="badge-brand" id="titlebarVersionBadge">v1.9.17</span>
       </div>
     </div>
@@ -214,8 +199,8 @@
       <section class="view-section active" id="view-home">
         <div class="hero-banner">
           <div class="hero-content">
-            <h1 class="hero-title">Музыка под твоё настроение</h1>
-            <p class="hero-desc">Мощный музыкальный плеер с Hi-Fi звучанием, живыми чартами VK, 61 радиостанцией и 10-полосным эквалайзером.</p>
+            <div class="hero-kicker"><span></span> MP / MUSIC SPACE</div><h1 class="hero-title">Твоя музыка.<br>Твой ритм.</h1>
+            <p class="hero-desc">Коллекция, радиостанции и чарты VK в одном музыкальном пространстве.</p>
             <div class="hero-actions">
               <button class="btn-primary" onclick="switchTab('charts')">
                 <i class="fa-solid fa-fire-flame-curved"></i>
@@ -239,22 +224,7 @@
               <!-- /platform:windows -->
             </div>
           </div>
-          <div class="hero-emblem" aria-hidden="true">
-            <div class="hero-emblem-glow"></div>
-            <svg class="hero-emblem-ring" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="110" cy="110" r="102" stroke="url(#heroRingGrad)" stroke-width="1.5" stroke-dasharray="10 8"/>
-              <circle cx="110" cy="110" r="84" stroke="rgba(255, 255, 255, 0.14)" stroke-width="1.5"/>
-              <circle cx="110" cy="110" r="68" stroke="rgba(0, 212, 255, 0.25)" stroke-width="1.5"/>
-              <defs>
-                <linearGradient id="heroRingGrad" x1="8" y1="8" x2="212" y2="212" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#00D4FF" stop-opacity="0.7"/>
-                  <stop offset="50%" stop-color="#2787F5" stop-opacity="0.25"/>
-                  <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.7"/>
-                </linearGradient>
-              </defs>
-            </svg>
-            <img class="hero-emblem-logo" src="logo.svg" alt="Mex Player">
-          </div>
+          <div class="hero-emblem" aria-hidden="true"><img src="studio-disc.svg" alt=""></div>
         </div>
 
         <div class="section-header">
@@ -632,7 +602,8 @@
             <div class="obs-control-group">
               <span class="obs-control-label">Цветовой акцент:</span>
               <div class="obs-palettes">
-                <button class="obs-palette-dot active" style="--dot-color:#2787f5" onclick="setObsAccent('blue', this)" title="Mex Blue"></button>
+                <button class="obs-palette-dot active" style="--dot-color:#b6a4ff" onclick="setObsAccent('studio', this)" title="MP Studio"></button>
+                <button class="obs-palette-dot" style="--dot-color:#2787f5" onclick="setObsAccent('blue', this)" title="Blue"></button>
                 <button class="obs-palette-dot" style="--dot-color:#00f2fe" onclick="setObsAccent('cyan', this)" title="Cyber Cyan"></button>
                 <button class="obs-palette-dot" style="--dot-color:#ff007f" onclick="setObsAccent('pink', this)" title="Hot Pink"></button>
                 <button class="obs-palette-dot" style="--dot-color:#a855f7" onclick="setObsAccent('purple', this)" title="Electric Purple"></button>
@@ -810,7 +781,7 @@
           </div>
           <ol style="margin-left:22px;font-size:13px;color:var(--text-secondary);line-height:1.9">
             <li>В OBS Studio в блоке <b>«Источники» (Sources)</b> нажмите кнопку <b>«+»</b>.</li>
-            <li>Выберите источник <b>«Браузер» (Browser Source)</b>. Назовите его, например, <code>Mex Player</code>.</li>
+            <li>Выберите источник <b>«Браузер» (Browser Source)</b>. Назовите его, например, <code>MP (MEX PLAYER)</code>.</li>
             <li>В поле <b>URL</b> вставьте скопированную ссылку (кнопка «Скопировать ссылку для OBS» выше).</li>
             <li>Укажите размеры: <b id="obsGuideDimensions">Ширина: 500 px, Высота: 140 px</b> (виджет автоматически адаптируется).</li>
             <li>Включите галочки <b>«Выключать источник, когда он невидим»</b> и <b>«Обновлять браузер, когда сцена становится активной»</b>.</li>
@@ -850,12 +821,12 @@
           <div class="themes-grid" id="themesGrid">
             <div class="theme-card active" data-theme="midnight" onclick="setAppTheme('midnight')">
               <div class="theme-swatches">
-                <span style="background:#0c0d14"></span>
-                <span style="background:#151824"></span>
-                <span style="background:#2787f5"></span>
+                <span style="background:#11111b"></span>
+                <span style="background:#1c1c2a"></span>
+                <span style="background:#b6a4ff"></span>
               </div>
               <div class="theme-card-body">
-                <div class="theme-card-title"><i class="fa-solid fa-moon"></i> Mex Midnight</div>
+                <div class="theme-card-title"><i class="fa-solid fa-moon"></i> MP Studio</div>
                 <div class="theme-card-sub">Классическая тёмная</div>
               </div>
               <i class="fa-solid fa-circle-check theme-check"></i>
@@ -917,7 +888,7 @@
               <div class="theme-swatches">
                 <span style="background:#f3f5f9"></span>
                 <span style="background:#ffffff"></span>
-                <span style="background:#2787f5"></span>
+                <span style="background:#b6a4ff"></span>
               </div>
               <div class="theme-card-body">
                 <div class="theme-card-title"><i class="fa-solid fa-snowflake"></i> Arctic Light</div>
@@ -982,7 +953,7 @@
             <div class="setting-row">
               <div class="setting-info">
                 <div class="setting-label"><i class="fa-solid fa-sun"></i> Не гасить экран (для авто)</div>
-                <div class="setting-sub">Экран не выключается, пока открыт Mex Player (удобно на подставке)</div>
+                <div class="setting-sub">Экран не выключается, пока открыт MP (MEX PLAYER) (удобно на подставке)</div>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="setAndroidKeepScreen" onchange="updateAndroidPerk('keepScreenOn', this.checked)">
@@ -1015,7 +986,7 @@
             <div class="setting-row">
               <div class="setting-info">
                 <div class="setting-label"><i class="fa-solid fa-battery-full"></i> Работа в фоне без ограничений</div>
-                <div class="setting-sub">Откройте настройки батареи и выберите «Нет ограничений» для Mex Player</div>
+                <div class="setting-sub">Откройте настройки батареи и выберите «Нет ограничений» для MP (MEX PLAYER)</div>
               </div>
               <button class="btn-ghost" style="padding:7px 12px;font-size:12px;white-space:nowrap" onclick="openAndroidBatterySettings()">
                 Настроить
@@ -1193,7 +1164,7 @@
               <i class="fa-solid fa-cloud-arrow-down"></i>
             </div>
             <div style="flex:1">
-              <h3 class="settings-card-title">Обновления Mex Player <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v1.9.17</span></h3>
+              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v1.9.17</span></h3>
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
@@ -1256,23 +1227,23 @@
                 </div>
                 <div class="discord-user-info">
                   <div class="discord-username" id="discordUsername">Пользователь</div>
-                  <div class="discord-activity-tag">СЛУШАЕТ MEX PLAYER</div>
+                  <div class="discord-activity-tag">СЛУШАЕТ MP</div>
                 </div>
               </div>
 
               <div class="discord-activity-box">
                 <div class="discord-art-box">
-                  <img id="discordPreviewCover" src="https://cdn.discordapp.com/app-assets/1575029335943946250/1575029411252539552.png" alt="Cover">
-                  <div class="discord-small-badge" title="Mex Player">
-                    <img src="https://cdn.discordapp.com/app-assets/1575029335943946250/1575029411252539552.png" style="width:100%;height:100%;border-radius:50%;object-fit:cover">
+                  <img id="discordPreviewCover" src="logo.svg" alt="Обложка">
+                  <div class="discord-small-badge" title="MP (MEX PLAYER)">
+                    <img src="logo.svg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">
                   </div>
                 </div>
                 <div class="discord-meta-box">
-                  <div class="discord-track-title" id="discordPreviewTitle">Mex Player</div>
+                  <div class="discord-track-title" id="discordPreviewTitle">MP (MEX PLAYER)</div>
                   <div class="discord-track-artist" id="discordPreviewArtist">Музыка под твой вайб</div>
-                  <div class="discord-track-album" id="discordPreviewAlbum">Mex Player</div>
+                  <div class="discord-track-album" id="discordPreviewAlbum">MP (MEX PLAYER)</div>
                   <div class="discord-track-time" id="discordPreviewTime">0:00 / 3:00</div>
-                  <div class="discord-btn-mock">Слушать в Mex Player</div>
+                  <div class="discord-btn-mock">Слушать в MP (MEX PLAYER)</div>
                 </div>
               </div>
             </div>
@@ -1332,11 +1303,11 @@
     <!-- Left: Track Meta -->
     <div class="player-track">
       <div class="player-cover" id="playerCover" onclick="toggleNowPlayingView()" title="Открыть экран «Сейчас играет»" style="cursor:pointer">
-        <img id="trackCoverImg" src="logo.svg" alt="Mex Player">
+        <img id="trackCoverImg" src="logo.svg" alt="MP (MEX PLAYER)">
         <div class="player-cover-expand"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></div>
       </div>
       <div class="player-meta" onclick="toggleNowPlayingView()">
-        <div class="player-title" id="trackTitle">Mex Player</div>
+        <div class="player-title" id="trackTitle">MP (MEX PLAYER)</div>
         <div class="player-artist" id="trackArtist">Выберите трек для воспроизведения</div>
       </div>
       <div class="player-track-actions">
@@ -1464,7 +1435,7 @@
       </div>
       <div class="np-info">
         <div class="np-badge" id="npBadge"><i class="fa-solid fa-music"></i> СЕЙЧАС ИГРАЕТ</div>
-        <h1 class="np-title" id="npTitle">Mex Player</h1>
+        <h1 class="np-title" id="npTitle">MP (MEX PLAYER)</h1>
         <p class="np-artist" id="npArtist">Выберите трек</p>
         <div class="np-playback-row" id="npPlaybackRow">
           <div class="seekbar-container np-seekbar" id="npSeekbarContainer" onclick="seek(event, 'npSeekbarContainer')">
@@ -1523,10 +1494,10 @@
         <button class="modal-close" onclick="closeModal('legacyAndroidUpdateModal')"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;margin-bottom:12px">
-        Эта версия Mex Player подписана новым ключом. Android не разрешает установить её поверх версии до 1.9.6.
+        Эта версия MP (MEX PLAYER) подписана новым ключом. Android не разрешает установить её поверх версии до 1.9.6.
       </p>
       <ol style="font-size:13px;color:var(--text-secondary);line-height:1.65;padding-left:22px;margin:0 0 14px">
-        <li>Удалите старый Mex Player в настройках телефона.</li>
+        <li>Удалите старый MP (MEX PLAYER) в настройках телефона.</li>
         <li>Скачайте свежий APK по кнопке ниже и откройте его из папки «Загрузки».</li>
         <li>Если Android спросит, разрешите установку приложений для браузера или файлового менеджера.</li>
       </ol>
@@ -1676,7 +1647,7 @@
   <div id="updateBanner" class="update-banner" style="display:none">
     <div class="update-banner-icon"><i class="fa-solid fa-cloud-arrow-down"></i></div>
     <div class="update-banner-text">
-      <div class="update-banner-title" id="updateBannerTitle">Доступно обновление Mex Player</div>
+      <div class="update-banner-title" id="updateBannerTitle">Доступно обновление MP (MEX PLAYER)</div>
       <div class="update-banner-sub" id="updateBannerSub">Новая версия готова к установке с GitHub</div>
     </div>
     <button class="btn-primary update-banner-btn" id="btnBannerInstall" onclick="installAppUpdate()">Обновить</button>
@@ -1709,9 +1680,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.5"></script>
+  <script src="app.js?v=2.1.0"></script>
   <script src="mobile-nav.js?v=3.0.8"></script>
-  <script src="yandex.js?v=2.0.5"></script>
+  <script src="yandex.js?v=2.1.0"></script>
 </body>
 </html>
 

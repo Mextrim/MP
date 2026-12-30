@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Mex Player OBS Stream Widget</title>
+  <title>MP (MEX PLAYER) OBS Stream Widget</title>
   <style>
     :root {
-      --accent: #2787f5;
-      --accent-glow: rgba(39, 135, 245, 0.45);
-      --accent-gradient: linear-gradient(135deg, #00d4ff 0%, #2787f5 50%, #7c3aed 100%);
+      --accent: #b6a4ff;
+      --accent-glow: rgba(182, 164, 255, 0.4);
+      --accent-gradient: linear-gradient(135deg, #7858d7, #5238a9);
       --bg-widget: rgba(13, 15, 25, 0.9);
       --text-main: #ffffff;
       --text-sub: #a3acc2;
@@ -692,7 +692,7 @@
       <div class="track-details">
         <div class="badge-row">
           <span class="stream-badge" id="sourceBadge">
-            <span id="badgeText">Mex Player</span>
+            <span id="badgeText">MP (MEX PLAYER)</span>
           </span>
           <div class="eq-wave" id="eqWave">
             <div class="eq-bar"></div>
@@ -703,7 +703,7 @@
         </div>
 
         <div class="track-title-wrap" id="titleWrap">
-          <div class="track-title" id="titleText">Mex Player</div>
+          <div class="track-title" id="titleText">MP (MEX PLAYER)</div>
         </div>
         <div class="track-artist" id="artistText">Готов к эфиру</div>
 
@@ -721,27 +721,11 @@
   </div>
 
   <script>
-    const DEFAULT_COVER = "data:image/svg+xml;utf8," + encodeURIComponent(
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'>
-        <defs>
-          <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-            <stop offset='0%' stop-color='#00D4FF'/>
-            <stop offset='50%' stop-color='#2787F5'/>
-            <stop offset='100%' stop-color='#7C3AED'/>
-          </linearGradient>
-        </defs>
-        <rect width='256' height='256' rx='46' fill='url(#g)'/>
-        <rect x='54' y='84' width='24' height='92' rx='12' fill='#fff'/>
-        <rect x='178' y='84' width='24' height='92' rx='12' fill='#fff'/>
-        <path d='M66 96L128 154L190 96' stroke='#fff' stroke-width='24' stroke-linecap='round' stroke-linejoin='round' fill='none'/>
-        <rect x='116' y='64' width='24' height='54' rx='12' fill='#fff'/>
-        <circle cx='128' cy='184' r='10' fill='#7DE8FF'/>
-      </svg>`
-    );
+    const DEFAULT_COVER = '/logo.svg';
 
     const params = new URLSearchParams(window.location.search);
     const style = params.get('style') || 'vinyl';
-    const accent = params.get('accent') || params.get('color') || 'blue';
+    const accent = params.get('accent') || params.get('color') || 'studio';
     const hidePaused = params.get('hide_paused') === '1' || params.get('hide_paused') === 'true';
     const showProgress = params.get('progress') !== '0';
     const showEq = params.get('eq') !== '0';
@@ -791,6 +775,7 @@
     }
 
     const palettes = {
+      studio: { main: '#b6a4ff', glow: 'rgba(182, 164, 255, .4)', grad: 'linear-gradient(135deg, #7858d7, #5238a9)' },
       blue: { main: '#2787f5', glow: 'rgba(39, 135, 245, 0.45)', grad: 'linear-gradient(135deg, #00d4ff, #2787f5, #6851ff)' },
       cyan: { main: '#00f2fe', glow: 'rgba(0, 242, 254, 0.48)', grad: 'linear-gradient(135deg, #00f2fe, #4facfe)' },
       pink: { main: '#ff2d55', glow: 'rgba(255, 45, 85, 0.48)', grad: 'linear-gradient(135deg, #ff2d55, #fb7185)' },
@@ -868,7 +853,7 @@
             widget.classList.add('hidden');
           } else {
             widget.classList.remove('hidden');
-            titleText.textContent = 'Mex Player';
+            titleText.textContent = 'MP (MEX PLAYER)';
             artistText.textContent = 'Готов к эфиру';
             coverImg.src = DEFAULT_COVER;
             if (artBackdrop) artBackdrop.style.backgroundImage = '';
@@ -886,10 +871,10 @@
           widget.classList.remove('hidden');
         }
 
-        const isIdleDefault = data.title === 'Mex Player' && data.artist === 'Mex Player';
+        const isIdleDefault = data.title === 'MP (MEX PLAYER)' && data.artist === 'MP (MEX PLAYER)';
         const isLiveRadio = !isIdleDefault && (data.is_radio === true || data.duration === 0 || !data.duration);
-        const nextTitle = data.title || 'Mex Player';
-        const nextArtist = isIdleDefault ? 'Выберите трек в плеере' : (data.artist || data.album || (isLiveRadio ? 'Прямой эфир' : 'Mex Player'));
+        const nextTitle = data.title || 'MP (MEX PLAYER)';
+        const nextArtist = isIdleDefault ? 'Выберите трек в плеере' : (data.artist || data.album || (isLiveRadio ? 'Прямой эфир' : 'MP (MEX PLAYER)'));
         const radioQuality = (data.quality && String(data.quality).trim()) ? String(data.quality).trim() : '';
 
         widget.classList.toggle('is-radio', isLiveRadio);
@@ -915,7 +900,7 @@
           badgeText.innerHTML = `<span class="live-dot"></span> РАДИО • LIVE${qHtml}`;
         } else {
           sourceBadge.className = 'stream-badge';
-          badgeText.textContent = style === 'arcade' ? '1UP AUDIO' : (style === 'cassette' ? 'HI-FI TAPE' : 'Mex Player');
+          badgeText.textContent = style === 'arcade' ? '1UP AUDIO' : (style === 'cassette' ? 'HI-FI TAPE' : 'MP (MEX PLAYER)');
         }
 
         const rawObsCover = data.obs_cover && data.obs_cover.trim() ? data.obs_cover.trim() : '';
@@ -964,7 +949,7 @@
     setInterval(updateTrack, 400);
     updateTrack();
 
-    // Tell the Mex Player preview frame that the widget document is alive
+    // Tell the MP (MEX PLAYER) preview frame that the widget document is alive
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'mex-widget-ready', style: style }, '*');

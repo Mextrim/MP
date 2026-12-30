@@ -351,9 +351,9 @@ pub fn start_discord_rpc_worker(
                         }
 
                         let cover_url = get_public_cover_url(&current_state.cover);
-                        let details_text = normalize_rpc_text(&current_state.title, "Mex Player");
-                        let state_text = normalize_rpc_text(&current_state.artist, "Mex Player");
-                        let album_text = normalize_rpc_text(&current_state.album, "Mex Player");
+                        let details_text = normalize_rpc_text(&current_state.title, "MP (MEX PLAYER)");
+                        let state_text = normalize_rpc_text(&current_state.artist, "MP (MEX PLAYER)");
+                        let album_text = normalize_rpc_text(&current_state.album, "MP (MEX PLAYER)");
 
                         let mut act = serde_json::json!({
                             "type": 2, // 2 = Listening
@@ -372,7 +372,7 @@ pub fn start_discord_rpc_worker(
 
                         if let Some(s_url) = small_img {
                             assets.insert("small_image".to_string(), serde_json::json!(s_url));
-                            assets.insert("small_text".to_string(), serde_json::json!("Mex Player"));
+                            assets.insert("small_text".to_string(), serde_json::json!("MP (MEX PLAYER)"));
                         }
                         act["assets"] = serde_json::Value::Object(assets);
 
@@ -394,7 +394,7 @@ pub fn start_discord_rpc_worker(
 
                         act["buttons"] = serde_json::json!([
                             {
-                                "label": "Слушать в Mex Player",
+                                "label": "Слушать в MP (MEX PLAYER)",
                                 "url": "https://vk.com/audio"
                             }
                         ]);

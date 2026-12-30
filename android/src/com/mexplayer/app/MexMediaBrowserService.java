@@ -148,9 +148,9 @@ public class MexMediaBrowserService extends MediaBrowserService {
                 stopNativePlayer(false);
             }
             updateMetadata(
-                (title != null && !title.isEmpty()) ? title : "Mex Player",
+                (title != null && !title.isEmpty()) ? title : "MP (MEX PLAYER)",
                 (artist != null && !artist.isEmpty()) ? artist : (radio ? "Прямой эфир" : ""),
-                radio ? ((album != null && !album.trim().isEmpty()) ? album : "Радио") : "Mex Player",
+                radio ? ((album != null && !album.trim().isEmpty()) ? album : "Радио") : "MP (MEX PLAYER)",
                 0
             );
             updatePlaybackState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 0);
@@ -325,7 +325,7 @@ public class MexMediaBrowserService extends MediaBrowserService {
         stopNativePlayer(false);
         nativeActive = true;
 
-        updateMetadata(item.title, item.subtitle, item.isRadio ? "Прямой эфир" : "Mex Player", item.durationMs);
+        updateMetadata(item.title, item.subtitle, item.isRadio ? "Прямой эфир" : "MP (MEX PLAYER)", item.durationMs);
         updatePlaybackState(PlaybackState.STATE_BUFFERING, 0);
         startForegroundMedia(item.title, item.subtitle, item.isRadio);
 
@@ -484,7 +484,7 @@ public class MexMediaBrowserService extends MediaBrowserService {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "Mex Player (Android Auto)",
+                "MP (MEX PLAYER) (Android Auto)",
                 NotificationManager.IMPORTANCE_LOW
             );
             ch.setShowBadge(false);
