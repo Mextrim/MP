@@ -110,6 +110,10 @@
         <i class="fa-solid fa-folder-open"></i>
         <span>Локальные треки</span>
       </div>
+      <div class="nav-item" onclick="switchTab('yandex')" id="tab-yandex">
+        <i class="fa-solid fa-music"></i>
+        <span>Яндекс Музыка</span>
+      </div>
 
       <div class="nav-section-title">Стрим & Инструменты</div>
       <div class="nav-item" onclick="switchTab('obs')" id="tab-obs">
@@ -139,6 +143,37 @@
 
     <!-- Main Content Area -->
     <main class="main-content" id="mainContent">
+
+      <section class="view-section" id="view-yandex">
+        <h2 class="section-title"><span class="section-icon-badge"><i class="fa-solid fa-music"></i></span> Яндекс Музыка</h2>
+        <div id="yandexAuth" style="padding:20px;margin-bottom:20px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px">
+          <p style="margin-bottom:12px;color:var(--text-secondary)">Войдите в аккаунт Яндекса в браузере и подтвердите код устройства.</p>
+          <button type="button" class="btn-primary" id="yandexLoginBtn" onclick="startYandexLogin()"><i class="fa-solid fa-right-to-bracket"></i> Войти через Яндекс</button>
+          <div id="yandexDevicePanel" style="display:none;margin-top:16px">
+            <p style="color:var(--text-secondary)">Введите этот код на странице Яндекса</p>
+            <strong id="yandexDeviceCode" style="display:block;font-size:26px;letter-spacing:3px;margin:10px 0"></strong>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn-ghost" onclick="openYandexLogin()">Открыть страницу входа</button>
+              <button type="button" class="btn-ghost" onclick="cancelYandexLogin()">Отмена</button>
+            </div>
+          </div>
+          <details style="margin-top:14px">
+            <summary style="cursor:pointer;color:var(--text-secondary)">Подключение по токену</summary>
+            <form id="yandexConnectForm" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+              <input id="yandexToken" type="password" autocomplete="off" placeholder="OAuth-токен" required style="padding:10px;flex:1;min-width:160px;border-radius:8px;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-color)">
+              <button type="submit" class="btn-primary">Подключить</button>
+            </form>
+          </details>
+        </div>
+        <div id="yandexAccount" style="display:none;margin-bottom:20px;align-items:center;gap:12px;flex-wrap:wrap">
+          <span id="yandexAccountName"></span>
+          <button class="btn-ghost" onclick="loadYandexLibrary()">Обновить коллекцию</button>
+          <button class="btn-ghost" onclick="disconnectYandex()">Отключить</button>
+        </div>
+        <p id="yandexMessage" style="color:var(--text-secondary);margin-bottom:12px"></p>
+        <h3 class="section-title" style="font-size:16px">Мне нравится</h3>
+        <div class="track-table" id="yandexLibraryList"></div>
+      </section>
 
       <!-- View: Home -->
       <section class="view-section active" id="view-home">
@@ -1204,6 +1239,10 @@
           <div class="track-table" id="vkSearchTrackList"></div>
         </div>
 
+        <div id="yandexSearchSection" style="margin-bottom:24px">
+          <h3 class="section-title" style="font-size:15px"><span class="section-icon-badge"><i class="fa-solid fa-music"></i></span> Яндекс Музыка</h3>
+          <div class="track-table" id="yandexSearchList"></div>
+        </div>
         <div id="localSearchSection">
           <div class="section-header" style="margin-bottom:10px">
             <h3 class="section-title" style="font-size:15px"><span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-radio"></i></span> В вашей коллекции и радио</h3>
@@ -1588,6 +1627,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="app.js?v=1.9.20-vk-pagination"></script>
+  <script src="yandex.js"></script>
 </body>
 </html>
 

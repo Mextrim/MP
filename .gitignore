@@ -2,6 +2,9 @@
 node_modules/
 vk_session.json
 vk_token.txt
+yandex_session.json
+native_vk_token.txt
+native_settings.json
 discord_config.json
 current_track.txt
 *.idsig

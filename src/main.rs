@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod discord;
+mod yandex;
 use discord::{
     new_wake_signal, notify_signal, start_discord_rpc_worker, DiscordActivityState,
     DiscordConfig, WakeSignal,
@@ -1519,6 +1520,18 @@ fn start_obs_server(deps: ObsServerDeps) {
                         };
                         log_msg(&format!("[APP LOG] {}", body_str.trim()));
                         send_json_ok(&mut stream);
+                    } else if clean_path.starts_with("/api/yandex/") && !yandex::allowed_request(&request) {
+                        send_http_response(&mut stream, "application/json; charset=utf-8", br#"{"ok":false,"error":"forbidden"}"#);
+                    } else if clean_path == "/api/yandex/stream" && method == "GET" {
+                        let range = request.lines().find_map(|line| {
+                            let (k, v) = line.split_once(':')?;
+                            k.trim().eq_ignore_ascii_case("range").then(|| v.trim())
+                        });
+                        yandex::stream(&app_dir_clone, path.split_once('?').map(|(_, q)| q).unwrap_or(""), range, &mut stream);
+                    } else if clean_path.starts_with("/api/yandex/") {
+                        let body = request.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
+                        let result = yandex::api(&app_dir_clone, method, clean_path, path.split_once('?').map(|(_, q)| q).unwrap_or(""), body);
+                        send_http_response(&mut stream, "application/json; charset=utf-8", result.to_string().as_bytes());
                     } else if path.starts_with("/api/audio_proxy") {
                         let qs = path.split('?').nth(1).unwrap_or("");
                         let target_url = qs

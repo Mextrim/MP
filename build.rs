@@ -75,7 +75,9 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
 
-    generate_embedded_assets(&manifest_dir, &out_dir);
+    if env::var_os("CARGO_FEATURE_WEB_UI").is_some() {
+        generate_embedded_assets(&manifest_dir, &out_dir);
+    }
 
     println!("cargo:rerun-if-changed=ui/icon.ico");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {

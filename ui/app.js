@@ -2565,7 +2565,9 @@ function renderTrackList(tracks, targetElementId) {
         <button class="track-act-btn btn-fav ${isFavNow ? 'liked' : ''}" title="${favBtnTitle}">
           <i class="${isFavNow ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
         </button>
-        ${(!track.isRadio && (track.src || (track.owner_id && track.id)) && !String(track.id || '').startsWith('local-')) ? `
+        ${track.source === 'yandex' ? `
+          <button class="track-act-btn btn-yandex-like" title="Отметить в Яндекс Музыке"><i class="fa-solid fa-music"></i></button>` : ''}
+        ${(track.source !== 'yandex' && !track.isRadio && (track.src || (track.owner_id && track.id)) && !String(track.id || '').startsWith('local-')) ? `
           <button class="track-act-btn btn-dl" data-download-key="${getTrackCacheKey(track)}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
             <i class="fa-solid fa-download"></i>
           </button>` : ''}
@@ -2580,6 +2582,11 @@ function renderTrackList(tracks, targetElementId) {
 
     const favBtn = row.querySelector('.btn-fav');
     if (favBtn) favBtn.addEventListener('click', (e) => toggleFavorite(e, track, favBtn));
+    const yandexLike = row.querySelector('.btn-yandex-like');
+    if (yandexLike) {
+      updateYandexLikeButton(yandexLike, track);
+      yandexLike.addEventListener('click', (e) => toggleYandexLike(e, track, yandexLike));
+    }
 
     const dlBtn = row.querySelector('.btn-dl');
     if (dlBtn) dlBtn.addEventListener('click', (e) => downloadTrack(e, track, dlBtn));
@@ -2929,6 +2936,7 @@ function startTvoeFmMetadataPoller(track) {
 // Navigation Tabs
 let lastActiveTab = 'home';
 function switchTab(tabId) {
+  if (tabId === 'yandex') openYandexView();
   lastActiveTab = tabId;
   ipcSend('log', { log: 'switchTab called: ' + tabId });
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -3452,6 +3460,7 @@ async function runVkSearch(query, retryCount = 0) {
 
 // Search
 function handleSearch(query, immediate = false) {
+  searchYandex(query, immediate);
   const clearBtn = document.getElementById('searchClear');
   if (clearBtn) clearBtn.style.display = query ? 'block' : 'none';
 
