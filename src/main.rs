@@ -53,7 +53,6 @@ struct IpcMessage {
     current_time: Option<f64>,
     is_playing: Option<bool>,
     url: Option<String>,
-    mini: Option<bool>,
     token: Option<String>,
     user_id: Option<String>,
     log: Option<String>,
@@ -99,7 +98,6 @@ enum UserEvent {
     Maximize,
     Close,
     SetTitle(String),
-    ToggleMini(bool),
     OpenUrl(String),
     OpenFolder(String),
     OpenVkLogin,
@@ -1896,10 +1894,6 @@ fn main() {
                             let _ = p.send_event(UserEvent::SetTitle(t));
                         }
                     }
-                    "toggle_mini_player" => {
-                        let mini = msg.mini.unwrap_or(false);
-                        let _ = p.send_event(UserEvent::ToggleMini(mini));
-                    }
                     "open_url" => {
                         if let Some(u) = msg.url {
                             let _ = p.send_event(UserEvent::OpenUrl(u));
@@ -2051,17 +2045,6 @@ fn main() {
                     }
                     UserEvent::SetTitle(title) => {
                         window.set_title(title);
-                    }
-                    UserEvent::ToggleMini(mini) => {
-                        if *mini {
-                            window.set_resizable(false);
-                            window.set_inner_size(LogicalSize::new(420.0, 160.0));
-                            window.set_always_on_top(true);
-                        } else {
-                            window.set_resizable(true);
-                            window.set_inner_size(LogicalSize::new(1240.0, 820.0));
-                            window.set_always_on_top(false);
-                        }
                     }
                     UserEvent::OpenUrl(url) => {
                         let _ = hidden_command("cmd.exe")

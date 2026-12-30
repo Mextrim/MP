@@ -1,6 +1,6 @@
 # MP (MEX PLAYER) Android — Rust edition
 
-Application identity: `com.mexplayer.android`, version `0.0.4` (build 19). It installs
+Application identity: `com.mexplayer.android`, version `0.0.5` (build 20). It installs
 alongside the previous MP (MEX PLAYER) package and targets Android 17 (API 37), with
 Android 5.0 (API 21) as the current minimum supported version. The universal
 APK includes 64-bit and 32-bit ARM support.
@@ -11,8 +11,8 @@ implemented in Rust. Android now opens the Rust mobile interface by default;
 it is written in Dioxus and compiled to WebAssembly. The interface includes
 VK login and library, VK playlists and track import, favorites,
 offline cache management, MP3 downloads, GitHub update/install, and 60
-radio stations with genre filters. Playback includes a sleep timer,
-next/previous controls, and media notification and lock-screen integration.
+radio stations with genre filters. Playback includes next/previous controls
+and media notification and lock-screen integration.
 Appearance, the ten-band equalizer, shake-to-skip, vibration, and keep-screen-on
 options are available in Settings. Theme and audio settings are saved on the
 device. A small Kotlin/Java Android adapter supplies Android
@@ -42,5 +42,5 @@ Windows release tags:
 
 ```text
 Android-Package: com.mexplayer.android
-Android-Version: 0.0.4
+Android-Version: 0.0.5
 ```

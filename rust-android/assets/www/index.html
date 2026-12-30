@@ -49,17 +49,8 @@
         <i class="fa-solid fa-tower-broadcast"></i>
       </button>
 
-      <button class="tb-btn" title="Таймер сна" id="btnSleepTimer" onclick="openModal('sleepModal')">
-        <i class="fa-solid fa-moon"></i>
-        <span class="tb-badge" id="sleepBadge" style="display:none">0m</span>
-      </button>
-
       <button class="tb-btn" title="Эквалайзер" onclick="openModal('eqModal')">
         <i class="fa-solid fa-sliders"></i>
-      </button>
-
-      <button class="tb-btn" title="Мини-плеер" onclick="toggleMiniPlayer()">
-        <i class="fa-solid fa-clone"></i>
       </button>
 
       <div class="window-controls">
@@ -818,7 +809,7 @@
 
           <div class="android-gestures-hint">
             <i class="fa-solid fa-headphones"></i>
-            <span>Автопауза при отключении наушников и умный AudioFocus включены · Свайп влево/вправо по мини-плееру и обложке переключает треки</span>
+            <span>Автопауза при отключении наушников и умный AudioFocus включены · Свайп влево/вправо по обложке переключает треки</span>
           </div>
         </div>
 
@@ -1013,7 +1004,6 @@
             <b>Влево / Вправо</b> — Перемотка на 5 секунд<br>
             <b>Вверх / Вниз</b> — Громкость<br>
             <b>M</b> — Отключить / Включить звук<br>
-            <b>F</b> — Полноэкранный / Мини режим
           </p>
         </div>
       </section>
@@ -1247,25 +1237,6 @@
       <div style="display:flex;gap:10px">
         <button class="btn-ghost" style="flex:1;justify-content:center" onclick="closeModal('legacyAndroidUpdateModal')">Позже</button>
         <button class="btn-primary" style="flex:1;justify-content:center" onclick="openLatestAndroidApk()"><i class="fa-solid fa-download"></i> Открыть загрузку</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Sleep Timer -->
-  <div class="modal-overlay" id="sleepModal" onclick="closeModalOnBackdrop(event, 'sleepModal')">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="modal-title"><i class="fa-solid fa-moon" style="margin-right:8px;color:#a855f7"></i> Таймер сна</h3>
-        <button class="modal-close" onclick="closeModal('sleepModal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Плеер автоматически плавно остановит воспроизведение по истечении выбранного времени.</p>
-      <div class="sleep-options">
-        <button class="sleep-btn active" onclick="setSleepTimer(0, this)">Выключен</button>
-        <button class="sleep-btn" onclick="setSleepTimer(15, this)">15 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(30, this)">30 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(45, this)">45 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(60, this)">60 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(-1, this)">В конце трека</button>
       </div>
     </div>
   </div>

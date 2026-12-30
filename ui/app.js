@@ -16,9 +16,6 @@ let repeatMode = 0; // 0: off, 1: repeat-all, 2: repeat-one
 let volume = 0.8;
 let isMuted = false;
 let isVisualizerActive = false;
-let sleepTimerInterval = null;
-let sleepTimeRemaining = 0;
-let isMiniMode = false;
 let currentRadioFilter = 'all';
 let liveRadioTracks = {};
 
@@ -117,7 +114,6 @@ const trackArtist = document.getElementById('trackArtist');
 const trackCoverImg = document.getElementById('trackCoverImg');
 const volSlider = document.getElementById('volSlider');
 const volIcon = document.getElementById('volIcon');
-const sleepBadge = document.getElementById('sleepBadge');
 const visPane = document.getElementById('visPane');
 const visCanvas = document.getElementById('visCanvas');
 
@@ -1736,7 +1732,7 @@ function hasMoreYandexTracks() {
 
 function maybeCrossfadeNext() {
   if (!isPlaying || !currentTrack || !audio || audio.paused || audio.ended || isSeekingDrag
-      || isCurrentTrackRadio() || repeatMode === 2 || (sleepBadge && sleepBadge.textContent === '1T')
+      || isCurrentTrackRadio() || repeatMode === 2
       || !Number.isFinite(audio.duration) || audio.duration <= 2) return;
   const remaining = audio.duration - audio.currentTime;
   if (remaining > 0 && remaining < 20) currentIndex = getPlaybackQueueIndex();
@@ -2244,16 +2240,6 @@ function handleAudioEnded() {
   finishAudioHandoff();
   ipcSend('log', { log: `[Audio Event] 'ended' - Track finished` });
 
-  // Sleep timer: Stop after current track (1T)
-  if (sleepBadge && sleepBadge.textContent === '1T') {
-    sleepBadge.style.display = 'none';
-    sleepBadge.textContent = '';
-    isPlaying = false;
-    updatePlayerUI();
-    syncTrackState(false);
-    return;
-  }
-
   currentIndex = getPlaybackQueueIndex();
   if (repeatMode === 2) {
     audio.currentTime = 0;
@@ -2647,65 +2633,6 @@ function applyEqPreset(preset, btn) {
   syncAndroidNativeEq();
   safeStorage.set('mp_eq_gains', JSON.stringify(eqGains));
   safeStorage.set('mp_eq_preset', preset);
-}
-
-// --- Sleep Timer ---
-function setSleepTimer(minutes, btn) {
-  document.querySelectorAll('.sleep-options .sleep-btn').forEach(b => b.classList.remove('active'));
-  const targetBtn = btn || (typeof event !== 'undefined' ? event.target : null);
-  if (targetBtn) targetBtn.classList.add('active');
-
-  clearInterval(sleepTimerInterval);
-
-  if (minutes === 0) {
-    sleepBadge.style.display = 'none';
-    closeModal('sleepModal');
-    return;
-  }
-
-  if (minutes === -1) {
-    sleepBadge.textContent = "1T";
-    sleepBadge.style.display = 'block';
-    closeModal('sleepModal');
-    return;
-  }
-
-  sleepTimeRemaining = minutes * 60;
-  sleepBadge.style.display = 'block';
-  updateSleepBadge();
-
-  sleepTimerInterval = setInterval(() => {
-    sleepTimeRemaining--;
-    updateSleepBadge();
-
-    // Fade out volume in the last 15 seconds
-    if (sleepTimeRemaining <= 15 && sleepTimeRemaining > 0) {
-      audio.volume = Math.max(0, audio.volume - 0.05);
-    }
-
-    if (sleepTimeRemaining <= 0) {
-      clearInterval(sleepTimerInterval);
-      audio.pause();
-      isPlaying = false;
-      updatePlayerUI();
-      sleepBadge.style.display = 'none';
-    }
-  }, 1000);
-
-  closeModal('sleepModal');
-}
-
-function updateSleepBadge() {
-  const m = Math.ceil(sleepTimeRemaining / 60);
-  sleepBadge.textContent = `${m}m`;
-}
-
-// --- Mini Player Toggle ---
-function toggleMiniPlayer() {
-  if (window.MexAndroid) return;
-  isMiniMode = !isMiniMode;
-  document.body.classList.toggle('mini-mode', isMiniMode);
-  ipcSend('toggle_mini_player', { mini: isMiniMode });
 }
 
 // --- UI Rendering Functions ---
@@ -4948,8 +4875,6 @@ window.addEventListener('keydown', (e) => {
     setVolume(Math.max(0, Math.round(audio.volume * 100) - 5));
   } else if (e.code === 'KeyM') {
     toggleMute();
-  } else if (e.code === 'KeyF') {
-    toggleMiniPlayer();
   } else if (e.code === 'Escape') {
     hideDownloadPill();
     closeRadioQualityMenu();

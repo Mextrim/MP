@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-icon" title="MP (MEX PLAYER)"><img src="logo.svg" alt=""></div>
         <span class="brand-name"><b>MP (MEX PLAYER)</b></span>
-        <span class="badge-brand" id="titlebarVersionBadge">v2.0.9</span>
+        <span class="badge-brand" id="titlebarVersionBadge">v2.0.10</span>
       </div>
     </div>
 
@@ -36,20 +36,11 @@
       </button>
       <!-- /platform:windows -->
 
-      <button class="tb-btn" title="Таймер сна" id="btnSleepTimer" onclick="openModal('sleepModal')">
-        <i class="fa-solid fa-moon"></i>
-        <span class="tb-badge" id="sleepBadge" style="display:none">0m</span>
-      </button>
-
       <button class="tb-btn" title="Эквалайзер" onclick="openModal('eqModal')">
         <i class="fa-solid fa-sliders"></i>
       </button>
 
       <!-- platform:windows -->
-      <button class="tb-btn" title="Мини-плеер" onclick="toggleMiniPlayer()">
-        <i class="fa-solid fa-clone"></i>
-      </button>
-
       <div class="window-controls">
         <button class="win-btn" title="Свернуть" onclick="ipcSend('minimize')">
           <i class="fa-solid fa-minus"></i>
@@ -879,7 +870,7 @@
 
           <div class="android-gestures-hint">
             <i class="fa-solid fa-headphones"></i>
-            <span>Автопауза при отключении наушников и умный AudioFocus включены · Свайп влево/вправо по мини-плееру и обложке переключает треки</span>
+            <span>Автопауза при отключении наушников и умный AudioFocus включены · Свайп влево/вправо по обложке переключает треки</span>
           </div>
         </div>
 
@@ -1022,7 +1013,7 @@
               <i class="fa-solid fa-cloud-arrow-down"></i>
             </div>
             <div style="flex:1">
-              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.9</span></h3>
+              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.10</span></h3>
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
@@ -1117,7 +1108,6 @@
             <b>Влево / Вправо</b> — Перемотка на 5 секунд<br>
             <b>Вверх / Вниз</b> — Громкость<br>
             <b>M</b> — Отключить / Включить звук<br>
-            <b>F</b> — Полноэкранный / Мини режим
           </p>
         </div>
         <!-- /platform:windows -->
@@ -1392,25 +1382,6 @@
   </div>
 
   <!-- /platform:android -->
-  <!-- Modal: Sleep Timer -->
-  <div class="modal-overlay" id="sleepModal" onclick="closeModalOnBackdrop(event, 'sleepModal')">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="modal-title"><i class="fa-solid fa-moon" style="margin-right:8px;color:#a855f7"></i> Таймер сна</h3>
-        <button class="modal-close" onclick="closeModal('sleepModal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Плеер автоматически плавно остановит воспроизведение по истечении выбранного времени.</p>
-      <div class="sleep-options">
-        <button class="sleep-btn active" onclick="setSleepTimer(0, this)">Выключен</button>
-        <button class="sleep-btn" onclick="setSleepTimer(15, this)">15 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(30, this)">30 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(45, this)">45 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(60, this)">60 минут</button>
-        <button class="sleep-btn" onclick="setSleepTimer(-1, this)">В конце трека</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: VK Auth -->
   <div class="modal-overlay" id="authModal" onclick="closeModalOnBackdrop(event, 'authModal')">
     <div class="modal-dialog">
@@ -1550,9 +1521,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.9"></script>
+  <script src="app.js?v=2.0.10"></script>
   <script src="mobile-nav.js?v=3.0.9"></script>
-  <script src="yandex.js?v=2.0.9"></script>
+  <script src="yandex.js?v=2.0.10"></script>
 </body>
 </html>
 

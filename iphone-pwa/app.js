@@ -80,7 +80,7 @@ function setSource(src, allowFade = false, onReady = () => {}) {
   }
 }
 const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false };
-const playbackOptions = { shuffle: false, repeat: 'off', quality: 'auto', fade: true, history: [], played: [], sleepDeadline: 0, sleepTimer: 0 };
+const playbackOptions = { shuffle: false, repeat: 'off', quality: 'auto', fade: true, history: [], played: [] };
 try {
   const saved = JSON.parse(localStorage.getItem('mex-mobile-playback') || '{}');
   playbackOptions.shuffle = saved.shuffle === true;
@@ -773,20 +773,6 @@ function updateSeek() {
   $('#seekLabel').classList.toggle('hidden', !available);
   if (available) $('#seekSlider').value = String(Math.round(audio.currentTime / audio.duration * 100));
 }
-function checkSleepTimer() {
-  if (!playbackOptions.sleepDeadline) return;
-  const left = playbackOptions.sleepDeadline - Date.now();
-  if (left <= 0) {
-    audio.pause();
-    playbackOptions.sleepDeadline = 0;
-    $('#sleepSelect').value = '0';
-    $('#sleepStatus').textContent = '';
-    toast('Таймер сна остановил воспроизведение.');
-  } else {
-    $('#sleepStatus').textContent = 'Осталось примерно ' + Math.ceil(left / 60000) + ' мин.';
-    playbackOptions.sleepTimer = setTimeout(checkSleepTimer, Math.min(left, 60000));
-  }
-}
 $('#optionsButton').addEventListener('click', event => {
   event.stopPropagation();
   showPlaybackOptions($('#playbackOptions').classList.contains('hidden'));
@@ -806,13 +792,6 @@ $('#repeatButton').addEventListener('click', () => {
 $('#seekSlider').addEventListener('input', event => {
   if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(event.target.value) / 100;
 });
-$('#sleepSelect').addEventListener('change', event => {
-  clearTimeout(playbackOptions.sleepTimer);
-  const minutes = Number(event.target.value);
-  playbackOptions.sleepDeadline = minutes ? Date.now() + minutes * 60000 : 0;
-  $('#sleepStatus').textContent = '';
-  checkSleepTimer();
-});
 onAudio('timeupdate', updateSeek);
 onAudio('durationchange', updateSeek);
 $('#vkQuality').value = playbackOptions.quality;
@@ -826,12 +805,6 @@ $('#fadeEnabled').addEventListener('change', event => {
   playbackOptions.fade = event.target.checked;
   if (!playbackOptions.fade) finishHandoff();
   savePlaybackOptions();
-});
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && playbackOptions.sleepDeadline) {
-    clearTimeout(playbackOptions.sleepTimer);
-    checkSleepTimer();
-  }
 });
 savePlaybackOptions();
 

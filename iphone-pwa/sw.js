@@ -1,6 +1,6 @@
-const CACHE = 'mex-player-pwa-v17';
+const CACHE = 'mex-player-pwa-v18';
 const FONT_AWESOME_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/';
-const SHELL = ['./', './index.html', './style.css?v=2.4.1', './hls.min.js', './playback.js?v=2.4.0', './app.js?v=2.4.2', './update.js?v=2.4.0', './manifest.webmanifest', './radio-stations.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './index.html', './style.css?v=2.4.1', './hls.min.js', './playback.js?v=2.4.0', './app.js?v=2.4.3', './update.js?v=2.4.0', './manifest.webmanifest', './radio-stations.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {

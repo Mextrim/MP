@@ -11,7 +11,6 @@ path = "src/main.rs"
 [dependencies]
 dioxus = { version = "0.7.0", default-features = false, features = ["web", "minimal"] }
 gloo-net = { version = "0.6", features = ["http"] }
-gloo-timers = { version = "0.3", features = ["futures"] }
 js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

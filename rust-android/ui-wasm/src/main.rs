@@ -1,6 +1,5 @@
 use dioxus::prelude::*;
 use gloo_net::http::Request;
-use gloo_timers::future::TimeoutFuture;
 use js_sys::{Array, Function, Reflect};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::closure::Closure;
@@ -193,9 +192,6 @@ fn App() -> Element {
     let mut eq_gains = use_signal(|| vec![0i32; 10]);
     let update_info = use_signal(|| None::<UpdateInfo>);
     let checking_update = use_signal(|| false);
-    let mut sleep_minutes = use_signal(|| 30u32);
-    let mut sleep_active = use_signal(|| false);
-    let mut sleep_generation = use_signal(|| 0u64);
 
     use_effect(move || {
         let queue = playback_queue;
@@ -583,50 +579,6 @@ fn App() -> Element {
                             }, span { "Виброотклик" } span { class: "toggle-indicator" } }
                         }
                         button { class: "secondary-button", onclick: move |_| { let _ = native_call("openBatterySettings", &[]); }, "Настроить работу в фоне" }
-                    }
-                    section { class: "settings-panel",
-                        h2 { "Таймер сна" }
-                        p { "Плеер остановит музыку по окончании выбранного времени." }
-                        div { class: "sleep-timer-controls",
-                            select { value: "{sleep_minutes}", disabled: sleep_active(), onchange: move |event| sleep_minutes.set(event.value().parse().unwrap_or(30)),
-                                option { value: "15", "15 минут" }
-                                option { value: "30", "30 минут" }
-                                option { value: "45", "45 минут" }
-                                option { value: "60", "1 час" }
-                                option { value: "90", "1 ч 30 мин" }
-                                option { value: "120", "2 часа" }
-                            }
-                            if sleep_active() {
-                                button { class: "secondary-button", onclick: move |_| {
-                                    sleep_generation.set(sleep_generation() + 1);
-                                    sleep_active.set(false);
-                                    notice.set("Таймер сна остановлен".to_owned());
-                                }, "Остановить" }
-                            } else {
-                                button { class: "primary-button", onclick: move |_| {
-                                    let generation = sleep_generation() + 1;
-                                    sleep_generation.set(generation);
-                                    sleep_active.set(true);
-                                    notice.set(format!("Таймер сна: {} мин.", sleep_minutes()));
-                                    let minutes = sleep_minutes();
-                                    let mut sleep_active = sleep_active;
-                                    let sleep_generation = sleep_generation;
-                                    let mut notice = notice;
-                                    spawn(async move {
-                                        TimeoutFuture::new(minutes.saturating_mul(60_000)).await;
-                                        if sleep_generation() == generation {
-                                            if let Some(audio) = web_sys::window()
-                                                .and_then(|window| window.document())
-                                                .and_then(|document| document.get_element_by_id("rust-player"))
-                                                .and_then(|element| element.dyn_into::<HtmlAudioElement>().ok())
-                                            { let _ = audio.pause(); }
-                                            sleep_active.set(false);
-                                            notice.set("Таймер сна остановил воспроизведение".to_owned());
-                                        }
-                                    });
-                                }, "Запустить" }
-                            }
-                        }
                     }
                     section { class: "settings-panel update-panel",
                         h2 { "Обновление приложения" }

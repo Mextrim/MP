@@ -1656,7 +1656,7 @@ body {
   height: 100%;
 }
 
-/* Modal Windows (Equalizer, Sleep Timer, Auth) */
+/* Modal Windows (Equalizer, Auth) */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -1784,35 +1784,6 @@ body {
   border-color: var(--accent);
 }
 
-/* Sleep Timer Options */
-.sleep-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.sleep-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 14px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sleep-btn:hover, .sleep-btn.active {
-  background: rgba(39, 135, 245, 0.15);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* Auth Modal Form */
 .form-group {
   margin-bottom: 16px;
@@ -1848,30 +1819,6 @@ body {
   color: var(--text-muted);
   line-height: 1.4;
   margin-top: 6px;
-}
-
-/* Mini Player Mode Layout */
-body.mini-mode .sidebar,
-body.mini-mode .main-content,
-body.mini-mode .titlebar-center,
-body.mini-mode .player-right {
-  display: none !important;
-}
-
-body.mini-mode .titlebar {
-  height: 32px;
-  border-bottom: none;
-}
-
-body.mini-mode .player-bar {
-  height: calc(100vh - 32px);
-  grid-template-columns: 1fr;
-  border-top: none;
-  padding: 10px 16px;
-}
-
-body.mini-mode .player-center {
-  max-width: 100%;
 }
 
 /* Toast Notifications */
@@ -2895,7 +2842,6 @@ html[data-theme="light"] {
 }
 
 [data-theme="light"] .eq-preset-btn,
-[data-theme="light"] .sleep-btn,
 [data-theme="light"] .obs-bg-btn,
 [data-theme="light"] .obs-style-card,
 [data-theme="light"] .obs-controls-bar,
@@ -3662,7 +3608,6 @@ body.no-animations *::after {
    ========================================== */
 body.android-app .window-controls,
 body.android-app .tb-btn[onclick*="obs"],
-body.android-app .tb-btn[onclick*="toggleMiniPlayer"],
 body.android-app #tab-obs,
 body.android-app #view-obs,
 body.android-app .discord-settings-card,
@@ -4910,10 +4855,6 @@ body.android-app .track-act-btn:active {
 body.android-app .dl-status-pill {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-
-body.mini-mode .dl-status-pill {
-  display: none;
 }
 
 @media (max-width: 768px) {

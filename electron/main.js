@@ -427,19 +427,6 @@ ipcMain.on('ipc-message', (event, msg) => {
     case 'open_vk_login':
       shell.openExternal("https://oauth.vk.com/authorize?client_id=6463690&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&revoke=1");
       break;
-    case 'toggle_mini_player':
-      if (mainWindow) {
-        if (msg.mini) {
-          mainWindow.setMinimumSize(360, 130);
-          mainWindow.setSize(380, 140);
-          mainWindow.setAlwaysOnTop(true);
-        } else {
-          mainWindow.setMinimumSize(960, 600);
-          mainWindow.setSize(1240, 820);
-          mainWindow.setAlwaysOnTop(false);
-        }
-      }
-      break;
     case 'save_track':
       if (msg.url && mainWindow) {
         mainWindow.webContents.downloadURL(msg.url);
