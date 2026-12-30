@@ -4,7 +4,7 @@ use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::Sha256;
-use std::{fs, io::{self, Write}, net::TcpStream, path::Path, sync::Mutex, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{fs, io::{self, Write}, net::TcpStream, path::Path, sync::{Mutex, OnceLock}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 const API: &str = "https://api.music.yandex.net";
 const DESKTOP_KEY: &str = "kzqU4XhfCaY6B6JTHODeq5";
@@ -15,6 +15,7 @@ const OAUTH_CLIENT_SECRET: &str = "53bc75238f0c4d08a118e51fe9203300";
 
 struct DeviceFlow {
     device_code: String,
+    pending_token: Option<String>,
     verification_url: String,
     deadline: Instant,
     next_poll: Instant,
@@ -22,6 +23,40 @@ struct DeviceFlow {
 }
 
 static DEVICE_FLOW: Mutex<Option<DeviceFlow>> = Mutex::new(None);
+
+struct LibraryCache {
+    token: String,
+    uid: String,
+    ids: Vec<String>,
+    expires: Instant,
+}
+
+static LIBRARY_CACHE: Mutex<Option<LibraryCache>> = Mutex::new(None);
+static API_AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+
+fn api_agent() -> &'static ureq::Agent {
+    API_AGENT.get_or_init(|| ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .build().new_agent())
+}
+
+fn http_error(status: u16) -> &'static str {
+    match status {
+        401 => "auth_required",
+        403 => "access_denied",
+        429 => "rate_limited",
+        451 => "legal_restriction",
+        500..=599 => "service_unavailable",
+        _ => "api_error",
+    }
+}
+
+fn request_error(error: ureq::Error) -> &'static str {
+    match error {
+        ureq::Error::StatusCode(status) => http_error(status),
+        _ => "network",
+    }
+}
 
 fn verification_url_allowed(value: &str) -> bool {
     let Ok(url) = url::Url::parse(value) else { return false; };
@@ -60,7 +95,7 @@ fn device_api(dir: &Path, path: &str) -> Value {
         }
         let now = Instant::now();
         *DEVICE_FLOW.lock().unwrap() = Some(DeviceFlow {
-            device_code: code.to_owned(), verification_url: verification_url.to_owned(),
+            device_code: code.to_owned(), pending_token: None, verification_url: verification_url.to_owned(),
             deadline: now + Duration::from_secs(expires), next_poll: now + Duration::from_secs(interval),
             interval: Duration::from_secs(interval),
         });
@@ -83,6 +118,7 @@ fn device_api(dir: &Path, path: &str) -> Value {
     if path != "/api/yandex/device/poll" { return error("unknown_endpoint"); }
     if Instant::now() < flow.next_poll { return json!({"ok":true,"pending":true}); }
     flow.next_poll = Instant::now() + flow.interval;
+    if flow.pending_token.is_none() {
     let data = match oauth_form("https://oauth.yandex.ru/token", &[
         ("grant_type", "device_code"), ("code", &flow.device_code),
         ("client_id", OAUTH_CLIENT_ID), ("client_secret", OAUTH_CLIENT_SECRET),
@@ -105,7 +141,9 @@ fn device_api(dir: &Path, path: &str) -> Value {
         *state = None;
         return error(kind);
     }
-    let body = json!({"token":token}).to_string();
+    flow.pending_token = Some(token.to_owned());
+    }
+    let body = json!({"token":flow.pending_token.as_deref().unwrap_or("")}).to_string();
     let result = api(dir, "POST", "/api/yandex/connect", "", &body);
     if result["ok"] == true { *state = None; }
     result
@@ -143,13 +181,10 @@ pub fn allowed_request(request: &str) -> bool {
 
 fn get(path: &str, token: &str, desktop: bool) -> Result<Value, &'static str> {
     let url = format!("{API}{path}");
-    let mut req = ureq::get(&url).header("User-Agent", "Yandex-Music-API")
+    let mut req = api_agent().get(&url).header("User-Agent", "Yandex-Music-API")
         .header("X-Yandex-Music-Client", if desktop { DESKTOP_CLIENT } else { "YandexMusicAndroid/24023621" });
     if !token.is_empty() { req = req.header("Authorization", &format!("OAuth {token}")); }
-    let response = req.call().map_err(|e| match e {
-        ureq::Error::StatusCode(401 | 403) => "auth_required",
-        _ => "network",
-    })?;
+    let response = req.call().map_err(request_error)?;
     let text = response.into_body().read_to_string().map_err(|_| "invalid_response")?;
     let data: Value = serde_json::from_str(&text).map_err(|_| "invalid_response")?;
     if data["error"].is_object() { return Err("api_error"); }
@@ -220,6 +255,7 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
             if let Err(e) = fs::remove_file(session_path(dir)) {
                 if e.kind() != io::ErrorKind::NotFound { return error("storage"); }
             }
+            *LIBRARY_CACHE.lock().unwrap() = None;
             json!({"ok":true})
         }
         ("GET", "/api/yandex/search") => {
@@ -233,30 +269,64 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
         }
         ("GET", "/api/yandex/library") => {
             if !valid_id(&session.uid) || session.token.is_empty() { return error("auth_required"); }
-            let likes = match get(&format!("/users/{}/likes/tracks", session.uid), &session.token, false) {
-                Ok(v) => v, Err(e) => return error(e),
+            let offset = match params.get("offset") {
+                Some(s) => match s.parse::<usize>() { Ok(n) => n, Err(_) => return error("invalid_offset") },
+                None => 0,
             };
-            let ids: Vec<String> = likes["library"]["tracks"].as_array().into_iter().flatten()
-                .filter_map(|t| {
+            let cached = LIBRARY_CACHE.lock().unwrap().as_ref()
+                .filter(|_| offset != 0)
+                .filter(|c| c.token == session.token && c.uid == session.uid && Instant::now() < c.expires)
+                .map(|c| c.ids.clone());
+            let ids = if let Some(ids) = cached { ids } else {
+                let likes = match get(&format!("/users/{}/likes/tracks?if-modified-since-revision=0", session.uid), &session.token, false) {
+                    Ok(v) => v, Err(e) => {
+                        if e == "auth_required" && load(dir).token == session.token {
+                            let _ = fs::remove_file(session_path(dir));
+                        }
+                        return error(e);
+                    }
+                };
+                let Some(refs) = likes["library"]["tracks"].as_array() else { return error("invalid_response"); };
+                let ids: Vec<String> = refs.iter().filter_map(|t| {
                     let id = id_string(&t["id"]);
                     let album = id_string(&t["albumId"]);
                     if !valid_id(&id) { None }
                     else if valid_id(&album) { Some(format!("{id}:{album}")) }
                     else { Some(id) }
                 }).collect();
+                *LIBRARY_CACHE.lock().unwrap() = Some(LibraryCache {
+                    token: session.token.clone(), uid: session.uid.clone(), ids: ids.clone(),
+                    expires: Instant::now() + Duration::from_secs(60),
+                });
+                ids
+            };
+            if offset > ids.len() { return error("invalid_offset"); }
+            let end = offset.saturating_add(40).min(ids.len());
             let mut tracks = Vec::new();
-            for batch in ids.chunks(100) {
-                // The client uses POST /tracks for batches.
-                let response = ureq::post(&format!("{API}/tracks"))
+            if end > offset {
+                let fields = std::iter::once(("with-positions", "True"))
+                    .chain(ids[offset..end].iter().map(|id| ("track-ids", id.as_str())));
+                let response = match api_agent().post(&format!("{API}/tracks"))
                     .header("Authorization", &format!("OAuth {}", session.token))
+                    .header("User-Agent", "Yandex-Music-API")
                     .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
-                    .send_form(batch.iter().map(|id| ("track-ids", id.as_str())));
-                let Ok(response) = response else { return error("network"); };
+                    .send_form(fields) {
+                        Ok(r) => r, Err(e) => {
+                            let kind = request_error(e);
+                            if kind == "auth_required" && load(dir).token == session.token {
+                                let _ = fs::remove_file(session_path(dir));
+                                *LIBRARY_CACHE.lock().unwrap() = None;
+                            }
+                            return error(kind);
+                        }
+                    };
                 let Ok(text) = response.into_body().read_to_string() else { return error("invalid_response"); };
                 let Ok(data): Result<Value, _> = serde_json::from_str(&text) else { return error("invalid_response"); };
+                if !data["result"].is_array() { return error("invalid_response"); }
                 tracks.extend(tracks_from(data["result"].as_array()));
             }
-            json!({"ok":true,"tracks":tracks})
+            let next = if end < ids.len() { end as i64 } else { -1 };
+            json!({"ok":true,"tracks":tracks,"total":ids.len(),"nextOffset":next})
         }
         ("POST", "/api/yandex/like") => {
             if session.token.is_empty() || !valid_id(&session.uid) { return error("auth_required"); }
@@ -267,11 +337,11 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
             let track_id = if valid_id(album) { format!("{id}:{album}") } else { id.to_owned() };
             let action = if v["liked"].as_bool().unwrap_or(true) { "add-multiple" } else { "remove" };
             let url = format!("{API}/users/{}/likes/tracks/{action}", session.uid);
-            match ureq::post(&url).header("Authorization", &format!("OAuth {}", session.token))
+            match api_agent().post(&url).header("Authorization", &format!("OAuth {}", session.token))
                 .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
                 .send_form([("track-ids", track_id.as_str())]) {
                 Ok(_) => json!({"ok":true}),
-                Err(_) => error("api_error"),
+                Err(e) => error(request_error(e)),
             }
         }
         _ => error("unknown_endpoint"),
@@ -334,6 +404,15 @@ pub fn stream(dir: &Path, raw_query: &str, range: Option<&str>, output: &mut Tcp
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn classifies_http_failures() {
+        assert_eq!(http_error(401), "auth_required");
+        assert_eq!(http_error(403), "access_denied");
+        assert_eq!(http_error(429), "rate_limited");
+        assert_eq!(http_error(451), "legal_restriction");
+        assert_eq!(http_error(503), "service_unavailable");
+        assert_eq!(http_error(400), "api_error");
+    }
     #[test]
     fn normalize_track() {
         let t = json!({"id":123,"title":"Test","artists":[{"name":"A"},{"name":"B"}],"durationMs":123000,"albums":[{"title":"Album","coverUri":"example.test/%%"}]});

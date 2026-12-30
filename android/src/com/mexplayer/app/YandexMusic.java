@@ -25,6 +25,7 @@ final class YandexMusic {
     private static final String SIGN_KEY = "kzqU4XhfCaY6B6JTHODeq5";
     private final SharedPreferences prefs;
     private String deviceCode;
+    private String pendingToken;
     private long deadline, nextPoll, interval;
     private final Object libraryLock = new Object();
     private ArrayList<String> libraryRefs;
@@ -45,6 +46,14 @@ final class YandexMusic {
     private static JSONObject error(String code) { return object("ok", false, "error", code); }
     private static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
     private static boolean id(String s) { return s != null && s.matches("[0-9]{1,20}"); }
+    private static final class ApiException extends java.io.IOException {
+        final String code;
+        ApiException(int status) {
+            code = status == 401 ? "auth_required" : status == 403 ? "access_denied" :
+                status == 429 ? "rate_limited" : status == 451 ? "legal_restriction" :
+                status >= 500 ? "service_unavailable" : "api_error";
+        }
+    }
     private static String read(InputStream in) throws Exception {
         if (in == null) return "";
         try (InputStream input = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -72,9 +81,8 @@ final class YandexMusic {
                 try (OutputStream out = c.getOutputStream()) { out.write(form.getBytes(StandardCharsets.UTF_8)); }
             }
             int status = c.getResponseCode();
-            if ((status == 401 || status == 403) && url.startsWith(API + "/")) throw new SecurityException();
+            if (status >= 400 && url.startsWith(API + "/")) throw new ApiException(status);
             String text = read(status >= 400 ? c.getErrorStream() : c.getInputStream());
-            if (status >= 400 && url.startsWith(API + "/")) throw new java.io.IOException();
             return new JSONObject(text);
         } finally { c.disconnect(); }
     }
@@ -139,9 +147,9 @@ final class YandexMusic {
         try {
             synchronized (libraryLock) {
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (libraryRefs == null || !activeToken.equals(libraryToken) ||
+                if (offset == 0 || libraryRefs == null || !activeToken.equals(libraryToken) ||
                     !activeUid.equals(libraryUid) || now >= libraryExpires) {
-                    JSONObject result = request(API + "/users/" + activeUid + "/likes/tracks",
+                    JSONObject result = request(API + "/users/" + activeUid + "/likes/tracks?if-modified-since-revision=0",
                         activeToken, null, false).getJSONObject("result");
                     JSONObject library = result.optJSONObject("library");
                     if (library == null && !result.has("library")) return error("invalid_response");
@@ -172,9 +180,9 @@ final class YandexMusic {
                 return object("ok", true, "tracks", tracks, "total", libraryRefs.size(),
                     "nextOffset", end < libraryRefs.size() ? end : -1);
             }
-        } catch (SecurityException e) {
-            if (activeToken.equals(token())) prefs.edit().clear().apply();
-            return error("auth_required");
+        } catch (ApiException e) {
+            if ("auth_required".equals(e.code) && activeToken.equals(token())) prefs.edit().clear().apply();
+            return error(e.code);
         }
           catch (org.json.JSONException e) { return error("invalid_response"); }
           catch (Exception e) { return error("network"); }
@@ -191,6 +199,7 @@ final class YandexMusic {
                 return object("ok", true, "connected", !token().isEmpty(), "name", prefs.getString("name", ""));
             if ("POST".equals(method) && path.equals("/api/yandex/disconnect")) {
                 deviceCode = null;
+                pendingToken = null;
                 prefs.edit().clear().apply();
                 return object("ok", true);
             }
@@ -198,6 +207,7 @@ final class YandexMusic {
                 return connect(new JSONObject(body).optString("token", ""));
             if ("POST".equals(method) && path.equals("/api/yandex/device/start")) {
                 deviceCode = null;
+                pendingToken = null;
                 String form = "client_id=" + CLIENT + "&device_id=" + UUID.randomUUID().toString().replace("-", "").substring(0, 10) + "&device_name=Mex%20Player";
                 JSONObject r = request("https://oauth.yandex.ru/device/code", "", form, false);
                 String url = r.optString("verification_url", "");
@@ -217,13 +227,15 @@ final class YandexMusic {
             }
             if ("POST".equals(method) && path.equals("/api/yandex/device/cancel")) {
                 deviceCode = null;
+                pendingToken = null;
                 return object("ok", true);
             }
             if ("POST".equals(method) && path.equals("/api/yandex/device/poll")) {
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (deviceCode == null || now >= deadline) { deviceCode = null; return error("expired_token"); }
+                if (deviceCode == null || now >= deadline) { deviceCode = null; pendingToken = null; return error("expired_token"); }
                 if (now < nextPoll) return object("ok", true, "pending", true);
                 nextPoll = now + interval * 1000;
+                if (pendingToken == null) {
                 String form = "grant_type=device_code&code=" + enc(deviceCode) + "&client_id=" + CLIENT + "&client_secret=" + SECRET;
                 JSONObject r = request("https://oauth.yandex.ru/token", "", form, false);
                 String e = r.optString("error", "");
@@ -237,8 +249,10 @@ final class YandexMusic {
                     deviceCode = null;
                     return error(e.equals("expired_token") || e.equals("access_denied") ? e : "oauth_error");
                 }
-                JSONObject result = connect(r.optString("access_token", ""));
-                if (result.optBoolean("ok")) deviceCode = null;
+                pendingToken = r.optString("access_token", "");
+                }
+                JSONObject result = connect(pendingToken);
+                if (result.optBoolean("ok")) { deviceCode = null; pendingToken = null; }
                 return result;
             }
             if ("GET".equals(method) && path.equals("/api/yandex/search")) {
@@ -262,7 +276,8 @@ final class YandexMusic {
                 return object("ok", true);
             }
             return error("unknown_endpoint");
-        } catch (SecurityException e) { return error("auth_required"); }
+        } catch (ApiException e) { return error(e.code); }
+          catch (org.json.JSONException e) { return error("invalid_response"); }
           catch (Exception e) { return error("network"); }
     }
     synchronized String playbackUrl(String track, String album) {
