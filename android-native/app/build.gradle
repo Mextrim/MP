@@ -6,12 +6,14 @@ plugins {
 
 def signingPropertiesFile = rootProject.file('../android/signing/mexplayer-next-signing.properties')
 def signingProperties = new Properties()
-if (signingPropertiesFile.exists()) {
+def useReleaseSigning = !providers.gradleProperty('skipReleaseSigning').isPresent() && signingPropertiesFile.exists()
+if (useReleaseSigning) {
     signingPropertiesFile.withInputStream { signingProperties.load(it) }
 }
 
 def webSourceDir = project.file('../../ui')
 def androidSourceDir = project.file('../../android/src')
+def previewBuild = providers.gradleProperty('previewBuild').isPresent()
 def stagedWebAssets = layout.buildDirectory.dir('generated/mexplayerAssets')
 def stagedAndroidSources = layout.buildDirectory.dir('generated/mexplayerJava')
 
@@ -30,6 +32,7 @@ tasks.register('stageWebAssets', Copy) {
 }
 
 tasks.register('stageAndroidSources', Copy) {
+    inputs.property('previewBuild', previewBuild)
     from androidSourceDir
     into stagedAndroidSources
     doLast {
@@ -38,6 +41,7 @@ tasks.register('stageAndroidSources', Copy) {
                 .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.7"')
                 .replace('PORT = 37457', 'PORT = 37501')
                 .replace('getFilesDir(), "mplayer"', 'getFilesDir(), "mplayer-next"')
+        if (previewBuild) text = text.replace('PORT = 37501', 'PORT = 37502')
         serverFile.setText(text, 'UTF-8')
     }
 }
@@ -64,7 +68,7 @@ android {
 
     signingConfigs {
         release {
-            if (signingPropertiesFile.exists()) {
+            if (useReleaseSigning) {
                 storeFile rootProject.file(signingProperties.getProperty('storeFile'))
                 storePassword signingProperties.getProperty('storePassword')
                 keyAlias signingProperties.getProperty('keyAlias')
@@ -74,9 +78,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+        }
         release {
             minifyEnabled false
-            if (signingPropertiesFile.exists()) {
+            if (useReleaseSigning) {
                 signingConfig signingConfigs.release
             }
         }
