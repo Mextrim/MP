@@ -49,7 +49,6 @@ public class LocalServer {
     public static final int PORT = 37457;
     private static final String WEB_PATH = "/mplayer";
     public static final String APP_VERSION = "1.9.17";
-    private static final String GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/Mextrim/Mex-Player-VK/releases/latest";
     private static final String[] VK_UAS = new String[] {
         "Marusia/1.76.1 (Android 14; ru)",
         "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)"
@@ -312,7 +311,7 @@ public class LocalServer {
                 return;
             }
             if (path.equals("/api/check_update")) {
-                sendJson(out, checkGithubUpdate());
+                sendJson(out, GithubUpdater.check(context).toString());
                 return;
             }
             if (path.equals("/api/radio_metadata")) {
@@ -1475,103 +1474,6 @@ public class LocalServer {
         return out;
     }
 
-    private boolean isNewerVersion(String current, String latest) {
-        String[] a = current.replaceFirst("^[vV]", "").split("\\.");
-        String[] b = latest.replaceFirst("^[vV]", "").split("\\.");
-        int len = Math.max(a.length, b.length);
-        for (int i = 0; i < len; i++) {
-            int av = 0, bv = 0;
-            try { if (i < a.length) av = Integer.parseInt(a[i].replaceAll("[^0-9].*$", "")); } catch (Exception ignored) {}
-            try { if (i < b.length) bv = Integer.parseInt(b[i].replaceAll("[^0-9].*$", "")); } catch (Exception ignored) {}
-            if (bv > av) return true;
-            if (bv < av) return false;
-        }
-        return false;
-    }
-
-    private String checkGithubUpdate() {
-        HttpsURLConnection conn = null;
-        try {
-            URL url = new URL(GITHUB_LATEST_RELEASE_API);
-            conn = (HttpsURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(6000);
-            conn.setReadTimeout(10000);
-            conn.setRequestProperty("Accept", "application/vnd.github+json");
-            conn.setRequestProperty("User-Agent", "MexPlayer-Android/" + APP_VERSION);
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) {
-                return "{\"ok\":false,\"current_version\":\"" + APP_VERSION + "\",\"error\":\"http_" + code + "\"}";
-            }
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            try (InputStream is = conn.getInputStream()) {
-                byte[] buf = new byte[4096];
-                int n;
-                while ((n = is.read(buf)) > 0) baos.write(buf, 0, n);
-            }
-            JSONObject rel = new JSONObject(new String(baos.toByteArray(), StandardCharsets.UTF_8));
-            String tag = rel.optString("tag_name", "").trim();
-            if (tag.isEmpty()) {
-                return "{\"ok\":true,\"platform\":\"android\",\"current_version\":\"" + APP_VERSION + "\",\"latest_version\":\"" + APP_VERSION + "\",\"has_update\":false}";
-            }
-            String latest = tag.replaceFirst("^[vV]", "");
-            String releaseUrl = rel.optString("html_url", "https://github.com/Mextrim/Mex-Player-VK/releases");
-            String notes = rel.optString("body", "");
-            String releasePackage = "";
-            String releaseAssetName = "";
-            String releaseVersion = "";
-            boolean hasPackageMetadata = false;
-            boolean packageMatches = false;
-            String installedPackage = context.getPackageName();
-            for (String line : notes.split("\\R")) {
-                String trimmed = line.trim();
-                if (trimmed.startsWith("Android-Package:")) {
-                    hasPackageMetadata = true;
-                    releasePackage = trimmed.substring("Android-Package:".length()).trim();
-                    if (releasePackage.equals(installedPackage)) packageMatches = true;
-                } else if (trimmed.startsWith("Android-Asset:")) {
-                    String assetForPackage = trimmed.substring("Android-Asset:".length()).trim();
-                    if (releasePackage.equals(installedPackage)) releaseAssetName = assetForPackage;
-                } else if (trimmed.startsWith("Android-Version:")) {
-                    String versionForPackage = trimmed.substring("Android-Version:".length()).trim();
-                    if (releasePackage.equals(installedPackage)) releaseVersion = versionForPackage;
-                }
-            }
-            if (hasPackageMetadata && !packageMatches) {
-                return "{\"ok\":true,\"platform\":\"android\",\"current_version\":\"" + APP_VERSION
-                        + "\",\"latest_version\":\"" + APP_VERSION + "\",\"has_update\":false}";
-            }
-            String appLatestVersion = releaseVersion.isEmpty() ? latest : releaseVersion;
-            String downloadUrl = "";
-            JSONArray assets = rel.optJSONArray("assets");
-            if (assets != null) {
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject as = assets.optJSONObject(i);
-                    if (as == null) continue;
-                    String assetName = as.optString("name", "");
-                    String name = assetName.toLowerCase();
-                    if (name.endsWith(".apk") && (releaseAssetName.isEmpty() || releaseAssetName.equalsIgnoreCase(assetName))) {
-                        downloadUrl = as.optString("browser_download_url", "");
-                        break;
-                    }
-                }
-            }
-            JSONObject out = new JSONObject();
-            out.put("ok", true);
-            out.put("platform", "android");
-            out.put("current_version", APP_VERSION);
-            out.put("latest_version", appLatestVersion);
-            out.put("has_update", isNewerVersion(APP_VERSION, appLatestVersion) && !downloadUrl.isEmpty());
-            out.put("download_url", downloadUrl);
-            out.put("release_url", releaseUrl);
-            out.put("notes", notes);
-            return out.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"current_version\":\"" + APP_VERSION + "\",\"error\":\"network\"}";
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
 
     private String fetchTvoeFmMetadata() {
         HttpsURLConnection conn = null;

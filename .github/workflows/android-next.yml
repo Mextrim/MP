@@ -3,6 +3,7 @@ name: Mex Player Android APK
 on:
   push:
     branches: [master]
+    tags: ['v*-android']
     paths:
       - 'android-native/**'
       - 'android/src/**'
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -71,12 +72,22 @@ jobs:
           apk='android-native/app/build/outputs/apk/release/app-release.apk'
           test -s "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          mkdir -p artifacts/android-v3.0.8
-          cp "$apk" artifacts/android-v3.0.8/MexPlayer-Android.apk
+          mkdir -p artifacts/android
+          cp "$apk" artifacts/android/MexPlayer-Android.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MexPlayer-Android-v3.0.8
-          path: artifacts/android-v3.0.8/MexPlayer-Android.apk
+          name: MexPlayer-Android
+          path: artifacts/android/MexPlayer-Android.apk
           if-no-files-found: error
+
+      - name: Publish Android release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android-native/app/build.gradle)
+          test "$GITHUB_REF_NAME" = "v${version}-android"
+          printf 'Android-Package: com.mexplayer.next\nAndroid-Asset: MexPlayer-Android.apk\nAndroid-Version: %s\n' "$version" > release-notes.txt
+          gh release create "$GITHUB_REF_NAME" artifacts/android/MexPlayer-Android.apk --title "Mex Player Android $version" --notes-file release-notes.txt

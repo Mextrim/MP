@@ -17,16 +17,29 @@ def previewBuild = providers.gradleProperty('previewBuild').isPresent()
 def stagedWebAssets = layout.buildDirectory.dir('generated/mexplayerAssets')
 def stagedAndroidSources = layout.buildDirectory.dir('generated/mexplayerJava')
 
-tasks.register('stageWebAssets', Copy) {
+tasks.register('stageWebAssets', Sync) {
     from webSourceDir
+    exclude 'obs_widget.html'
     into stagedWebAssets.map { it.dir('www') }
     doLast {
         def indexFile = stagedWebAssets.get().file('www/index.html').asFile
         def appJsFile = stagedWebAssets.get().file('www/app.js').asFile
         [indexFile, appJsFile].each { file ->
             def text = file.getText('UTF-8')
-                    .replace('v1.9.20', 'v3.0.9')
-                    .replace('v1.9.17</span>', 'v3.0.9</span>')
+                    .replace('v1.9.20', 'v3.0.10')
+                    .replace('v1.9.17</span>', 'v3.0.10</span>')
+            if (file == indexFile) {
+                text = text.replaceAll('(?s)<!-- View: OBS Stream Widget -->.*?(?=      <!-- View: Settings -->)', '')
+                    .replaceAll('(?s)<button class="tb-btn" title="Виджет для OBS".*?</button>', '')
+                    .replaceAll('(?s)<div class="nav-section-title">Стрим & Инструменты</div>\\s*<div class="nav-item"[^>]*id="tab-obs".*?</div>', '')
+                    .replaceAll('(?m)^\\s*<button[^>]*data-mobile-tab="obs".*?</button>\\s*$', '')
+                    .replaceAll('(?m)^\\s*<span class="hero-chip">.*?OBS Виджет</span>\\s*$', '')
+            } else {
+                def start = text.indexOf('// --- OBS Stream Widget Controls & Studio Playground ---')
+                def end = text.indexOf('// --- VK Charts, VK Search & Add to VK Page ---', start)
+                if (start < 0 || end < 0) throw new GradleException('OBS code boundaries not found')
+                text = text.substring(0, start) + text.substring(end)
+            }
             file.setText(text, 'UTF-8')
         }
     }
@@ -39,7 +52,7 @@ tasks.register('stageAndroidSources', Copy) {
     doLast {
         def serverFile = stagedAndroidSources.get().file('com/mexplayer/app/LocalServer.java').asFile
         def text = serverFile.getText('UTF-8')
-                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.9"')
+                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.10"')
                 .replace('PORT = 37457', 'PORT = 37501')
                 .replace('getFilesDir(), "mplayer"', 'getFilesDir(), "mplayer-next"')
         if (previewBuild) text = text.replace('PORT = 37501', 'PORT = 37502')
@@ -55,8 +68,8 @@ android {
         applicationId 'com.mexplayer.next'
         minSdk 21
         targetSdk 35
-        versionCode 10
-        versionName '3.0.9'
+        versionCode 11
+        versionName '3.0.10'
     }
 
     sourceSets {

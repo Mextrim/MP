@@ -202,6 +202,7 @@ async function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
     const data = await yandexRequest('library?offset=' + offset);
     if (seq !== yandexLibrarySeq) return;
     if (!Array.isArray(data.tracks)) throw new Error('invalid_response');
+    const previousLength = yandexLibrary.length;
     for (const track of data.tracks.map(mapYandexTrack)) {
       if (!yandexLikedIds.has(track.yandexId)) {
         yandexLikedIds.add(track.yandexId);
@@ -209,7 +210,7 @@ async function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
       }
     }
     yandexLibraryOffset = Number.isInteger(data.nextOffset) && data.nextOffset > offset ? data.nextOffset : -1;
-    renderTrackList(yandexLibrary, 'yandexLibraryList');
+    renderTrackList(yandexLibrary, 'yandexLibraryList', previousLength);
     message.textContent = yandexLibrary.length
       ? `Загружено треков: ${yandexLibrary.length}${Number.isInteger(data.total) ? ' из ' + data.total : ''}`
       : 'В коллекции пока нет треков.';

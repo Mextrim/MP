@@ -2478,10 +2478,11 @@ function toggleMiniPlayer() {
 }
 
 // --- UI Rendering Functions ---
-function renderTrackList(tracks, targetElementId) {
+function renderTrackList(tracks, targetElementId, appendFrom = 0) {
   const container = document.getElementById(targetElementId);
   if (!container) return;
-  container.innerHTML = '';
+  const append = appendFrom > 0 && container.children.length === appendFrom;
+  if (!append) container.innerHTML = '';
 
   if (!tracks || tracks.length === 0) {
     if (targetElementId === 'myMusicTrackList') {
@@ -2604,11 +2605,12 @@ function renderTrackList(tracks, targetElementId) {
   };
 
   // Chunked progressive rendering: first 80 rows instantly, remaining on animation frames
-  const INITIAL_CHUNK = 80;
-  const BATCH_SIZE = 120;
-  const firstEnd = Math.min(tracks.length, INITIAL_CHUNK);
+  const INITIAL_CHUNK = isAndroid ? 40 : 80;
+  const BATCH_SIZE = isAndroid ? 40 : 120;
+  const start = append ? appendFrom : 0;
+  const firstEnd = Math.min(tracks.length, start + INITIAL_CHUNK);
   const firstFrag = document.createDocumentFragment();
-  for (let i = 0; i < firstEnd; i++) {
+  for (let i = start; i < firstEnd; i++) {
     firstFrag.appendChild(buildRow(tracks[i], i));
   }
   container.appendChild(firstFrag);
@@ -2936,6 +2938,7 @@ function startTvoeFmMetadataPoller(track) {
 // Navigation Tabs
 let lastActiveTab = 'home';
 function switchTab(tabId) {
+  if (tabId === 'obs' && (window.MexAndroid || document.body.classList.contains('android-app'))) tabId = 'home';
   if (typeof updateMobileNavigation === 'function') updateMobileNavigation(tabId);
   if (tabId === 'yandex') openYandexView();
   lastActiveTab = tabId;
@@ -2951,7 +2954,7 @@ function switchTab(tabId) {
   if (tabId === 'favradio') {
     renderFavRadioGrid();
   }
-  if (tabId !== 'obs') {
+  if (tabId !== 'obs' && typeof obsPreviewState !== 'undefined') {
     clearTimeout(obsPreviewState.timer);
     const prevIframe = document.getElementById('obsPreviewIframe');
     if (prevIframe && prevIframe.getAttribute('src') !== 'about:blank') {
@@ -2972,7 +2975,7 @@ function switchTab(tabId) {
     renderTrackList(myMusicTracks, 'myMusicTrackList');
   } else if (tabId === 'local') {
     renderTrackList(localTracks, 'localTrackList');
-  } else if (tabId === 'obs') {
+  } else if (tabId === 'obs' && typeof updateObsWidgetUrl === 'function') {
     syncTrackState(null, true);
     updateObsWidgetUrl();
   }
@@ -5661,6 +5664,18 @@ function initApp() {
 // ==========================================
 let latestUpdateInfo = null;
 let isInstallingUpdate = false;
+let lastAndroidUpdateCheck = 0;
+let updateCheckRunning = false;
+
+window.onAndroidUpdateStatus = message => {
+  const status = document.getElementById('updateStatusText');
+  if (status) status.textContent = message;
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (window.MexAndroid && !document.hidden && Date.now() - lastAndroidUpdateCheck > 6 * 60 * 60 * 1000)
+    checkForAppUpdates(false);
+});
 
 function dismissUpdateBanner() {
   const b = document.getElementById('updateBanner');
@@ -5668,6 +5683,9 @@ function dismissUpdateBanner() {
 }
 
 async function checkForAppUpdates(manual = false) {
+  if (updateCheckRunning) return;
+  updateCheckRunning = true;
+  if (window.MexAndroid) lastAndroidUpdateCheck = Date.now();
   const statusEl = document.getElementById('updateStatusText');
   const btnCheck = document.getElementById('btnCheckUpdates');
   const btnInstall = document.getElementById('btnInstallUpdate');
@@ -5720,12 +5738,14 @@ async function checkForAppUpdates(manual = false) {
       if (bSub) bSub.textContent = needsLegacyReinstall
         ? 'Сначала удалите старую версию — ключ подписи изменился.'
         : window.MexAndroid
-        ? 'Откроется загрузка APK; после неё запустите файл и выберите «Установить»'
+        ? 'APK будет проверен перед установкой. Android запросит подтверждение.'
         : 'Нажмите «Обновить» — плеер скачает новую версию и перезапустится';
       if (banner) banner.style.display = 'flex';
       if (manual) {
         showToast(`Найдено обновление v${data.latest_version}!`, 'fa-solid fa-cloud-arrow-down');
       }
+      if (!manual && window.MexAndroid && window.MexAndroid.prepareGithubUpdate)
+        window.MexAndroid.prepareGithubUpdate();
     } else {
       if (btnInstall) btnInstall.style.display = 'none';
       if (statusEl) {
@@ -5741,6 +5761,7 @@ async function checkForAppUpdates(manual = false) {
       showToast('Ошибка проверки обновлений', 'fa-solid fa-triangle-exclamation');
     }
   } finally {
+    updateCheckRunning = false;
     if (btnCheck) btnCheck.disabled = false;
   }
 }
@@ -5760,6 +5781,10 @@ async function installAppUpdate() {
     return;
   }
 
+  if (window.MexAndroid && window.MexAndroid.installGithubUpdate) {
+    window.MexAndroid.installGithubUpdate();
+    return;
+  }
   if (window.MexAndroid && window.MexAndroid.openExternalUrl) {
     dismissUpdateBanner();
     showToast(`Открываем загрузку Mex Player v${ver}...`, 'fa-solid fa-cloud-arrow-down');

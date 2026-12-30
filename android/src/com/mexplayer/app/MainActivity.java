@@ -357,6 +357,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        GithubUpdater.resume(this);
         if (webView != null) {
             try {
                 webView.onResume();
@@ -500,9 +501,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    void updateStatus(String message) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (webView != null) {
+                webView.evaluateJavascript("if (window.onAndroidUpdateStatus) window.onAndroidUpdateStatus(" +
+                    org.json.JSONObject.quote(message) + ");", null);
+            }
+        });
+    }
+
     private static class AndroidBridge {
         private final MainActivity activity;
         AndroidBridge(MainActivity act) { this.activity = act; }
+
+        @JavascriptInterface
+        public void prepareGithubUpdate() { GithubUpdater.update(activity, false); }
+
+        @JavascriptInterface
+        public void installGithubUpdate() { GithubUpdater.update(activity, true); }
 
         @JavascriptInterface
         public void openExternalUrl(String url) {

@@ -27,6 +27,12 @@
         android:hardwareAccelerated="true"
         android:enableOnBackInvokedCallback="true">
 
+        <provider
+            android:name="com.mexplayer.app.UpdateProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Android Auto Media App Support -->
         <meta-data
             android:name="com.google.android.gms.car.application"
