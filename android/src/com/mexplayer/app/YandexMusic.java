@@ -140,6 +140,7 @@ final class YandexMusic {
         String itemId = v.optString(type.equals("album") ? "id" : "kind", "");
         JSONObject owner = v.optJSONObject("owner");
         String ownerId = owner == null ? "" : owner.optString("uid", "");
+        if (!id(ownerId)) ownerId = v.optString("uid", "");
         String uuid = v.optString("playlistUuid", "");
         if (!uuid.matches("[A-Za-z0-9-]{1,80}")) uuid = "";
         if (type.equals("album") ? !id(itemId) : !(id(itemId) && id(ownerId)) && uuid.isEmpty()) return null;

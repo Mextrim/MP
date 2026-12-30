@@ -234,7 +234,10 @@ fn cover_url(raw: &str) -> String {
 
 fn collection_item(v: &Value, kind: &str) -> Option<Value> {
     let id = id_string(if kind == "album" { &v["id"] } else { &v["kind"] });
-    let owner = id_string(&v["owner"]["uid"]);
+    let owner = {
+        let nested = id_string(&v["owner"]["uid"]);
+        if valid_id(&nested) { nested } else { id_string(&v["uid"]) }
+    };
     let uuid = v["playlistUuid"].as_str().unwrap_or("");
     let uuid = if !uuid.is_empty() && uuid.len() <= 80 && uuid.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') { uuid } else { "" };
     if kind == "album" && !valid_id(&id) || kind == "playlist" && !(valid_id(&id) && valid_id(&owner) || !uuid.is_empty()) { return None; }
@@ -535,6 +538,8 @@ mod tests {
             "title":"Mix","cover":{"uri":"img.example/%%"}}), "playlist").unwrap();
         assert_eq!(playlist["owner"], "42");
         assert_eq!(playlist["id"], "7");
+        let owner_only = collection_item(&json!({"kind":8,"uid":42,"title":"Mix"}), "playlist").unwrap();
+        assert_eq!(owner_only["owner"], "42");
         assert!(collection_item(&json!({"kind":7}), "playlist").is_none());
     }
     #[test]
