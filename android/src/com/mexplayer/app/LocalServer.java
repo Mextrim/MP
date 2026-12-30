@@ -242,7 +242,7 @@ public class LocalServer {
                 }
                 Map<String, String> params = parseQuery(query);
                 if (path.equals("/api/yandex/stream") && method.equals("GET")) {
-                    String url = yandex.playbackUrl(params.get("id"), params.get("album"));
+                    String url = yandex.playbackUrl(params.get("id"), params.get("album"), params.get("quality"));
                     if (url.isEmpty()) sendResponse(out, 503, "text/plain", new byte[0], false);
                     else proxyAudioStream(out, url, rangeHeader);
                 } else {

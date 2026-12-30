@@ -6,7 +6,7 @@
   <title>MP</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=2.1.3">
+  <link rel="stylesheet" href="style.css?v=2.1.4">
   <link rel="stylesheet" href="studio.css?v=1">
 </head>
 <body>
@@ -95,13 +95,13 @@
         <span class="desktop-nav-label">VK Музыка</span><span class="mobile-nav-label">VK Музыка</span>
         <span class="badge" id="myMusicCount">0</span>
       </div>
-      <div class="nav-item" onclick="switchTab('local')" id="tab-local">
-        <i class="fa-solid fa-folder-open"></i>
-        <span>Локальные треки</span>
-      </div>
       <div class="nav-item" onclick="switchTab('yandex')" id="tab-yandex">
         <i class="fa-solid fa-music"></i>
         <span>Яндекс Музыка</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('local')" id="tab-local">
+        <i class="fa-solid fa-folder-open"></i>
+        <span>Локальные треки</span>
       </div>
 
       <!-- platform:windows -->
@@ -139,8 +139,8 @@
       <div class="mobile-nav-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileNavTitle">
         <div class="mobile-nav-heading"><strong id="mobileNavTitle">Разделы</strong><button type="button" id="mobileNavClose" aria-label="Закрыть">×</button></div>
         <button type="button" data-mobile-tab="charts"><i class="fa-solid fa-fire-flame-curved"></i> Чарты VK</button>
-        <button type="button" data-mobile-tab="local"><i class="fa-solid fa-folder-open"></i> Локальные треки</button>
         <button type="button" data-mobile-tab="yandex"><i class="fa-solid fa-music"></i> Яндекс Музыка</button>
+        <button type="button" data-mobile-tab="local"><i class="fa-solid fa-folder-open"></i> Локальные треки</button>
         <!-- platform:windows -->
         <button type="button" data-mobile-tab="obs"><i class="fa-solid fa-tower-broadcast"></i> Виджет для OBS</button>
         <!-- /platform:windows -->
@@ -993,6 +993,7 @@
                 <option value="home">Главная</option>
                 <option value="radio">Радио</option>
                 <option value="mymusic">VK Музыка</option>
+                <option value="yandex">Яндекс Музыка</option>
                 <option value="local">Локальные треки</option>
               </select>
             </div>
@@ -1067,6 +1068,14 @@
                 <input type="checkbox" id="settingFadeTransitions" checked onchange="updateAppSetting('fadeTransitions', this.checked)">
                 <span class="slider"></span>
               </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-label"><i class="fa-solid fa-sliders"></i> Качество музыки</div>
+                <div class="setting-sub">Параметры потоков Яндекс Музыки и VK</div>
+              </div>
+              <button type="button" class="btn-ghost" onclick="openMusicQuality()">Выбрать</button>
             </div>
 
             <div class="setting-row">
@@ -1263,6 +1272,9 @@
     <!-- Center: Playback Controls -->
     <div class="player-center">
       <div class="controls-row">
+        <button type="button" class="ctrl-btn" id="btnMusicQuality" title="Качество музыки" aria-label="Качество музыки" onclick="openMusicQuality()">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        </button>
         <button class="ctrl-btn" id="btnShuffle" title="Случайный порядок" onclick="toggleShuffle()">
           <i class="fa-solid fa-shuffle"></i>
         </button>
@@ -1323,6 +1335,29 @@
       </div>
     </div>
   </footer>
+
+  <div class="modal-overlay" id="musicQualityModal" onclick="closeModalOnBackdrop(event, 'musicQualityModal')">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="musicQualityTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="musicQualityTitle">Качество музыки</h3>
+        <button class="modal-close" aria-label="Закрыть" onclick="closeModal('musicQualityModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-label">Яндекс Музыка</div><div class="setting-sub">Запрашиваемое качество MP3</div></div>
+          <select class="setting-select" id="yandexMusicQuality" aria-label="Качество Яндекс Музыки" onchange="setMusicQuality('yandex', this.value)">
+            <option value="hq">Высокое</option><option value="nq">Среднее</option><option value="lq">Экономия</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><div class="setting-label">VK Музыка</div><div class="setting-sub" id="vkQualityNote">Выбор применяется, если поток содержит несколько вариантов HLS.</div></div>
+          <select class="setting-select" id="vkMusicQuality" aria-label="Качество VK Музыки" onchange="setMusicQuality('vk', this.value)">
+            <option value="auto">Автоматически</option><option value="high">Высокое</option><option value="medium">Среднее</option><option value="low">Экономия</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: 10-Band Equalizer -->
   <div class="modal-overlay" id="eqModal" onclick="closeModalOnBackdrop(event, 'eqModal')">
@@ -1613,9 +1648,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.1.3"></script>
+  <script src="app.js?v=2.1.4"></script>
   <script src="mobile-nav.js?v=3.0.8"></script>
-  <script src="yandex.js?v=2.1.3"></script>
+  <script src="yandex.js?v=2.1.4"></script>
 </body>
 </html>
 

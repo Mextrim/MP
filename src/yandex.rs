@@ -222,10 +222,17 @@ fn tracks_from(items: Option<&Vec<Value>>) -> Vec<Value> {
     items.into_iter().flatten().filter_map(compact).collect()
 }
 
-fn sign(timestamp: &str, id: &str) -> String {
+fn sign(timestamp: &str, id: &str, quality: &str) -> String {
     let mut mac = Hmac::<Sha256>::new_from_slice(DESKTOP_KEY.as_bytes()).expect("HMAC key");
-    mac.update(format!("{timestamp}{id}hqmp3raw").as_bytes());
+    mac.update(format!("{timestamp}{id}{quality}mp3raw").as_bytes());
     STANDARD.encode(mac.finalize().into_bytes()).trim_end_matches('=').to_owned()
+}
+
+fn stream_quality(value: &str) -> &str {
+    match value {
+        "lq" | "nq" | "hq" => value,
+        _ => "hq",
+    }
 }
 
 /// Handles JSON endpoints only. Never returns the OAuth token to the UI.
@@ -348,15 +355,16 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
     }
 }
 
-fn audio_url(dir: &Path, id: &str, album: &str) -> Result<String, &'static str> {
+fn audio_url(dir: &Path, id: &str, album: &str, quality: &str) -> Result<String, &'static str> {
     if !valid_id(id) { return Err("invalid_id"); }
     let session = load(dir);
     if session.token.is_empty() { return Err("auth_required"); }
     let track_id = if valid_id(album) { format!("{id}:{album}") } else { id.to_owned() };
     let ts = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| "clock")?.as_secs().to_string();
-    let signature = sign(&ts, &track_id);
+    let quality = stream_quality(quality);
+    let signature = sign(&ts, &track_id, quality);
     let path = format!("/get-file-info?{}", query(&[
-        ("ts", &ts), ("trackId", &track_id), ("quality", "hq"), ("codecs", "mp3"),
+        ("ts", &ts), ("trackId", &track_id), ("quality", quality), ("codecs", "mp3"),
         ("transports", "raw"), ("sign", &signature),
     ]));
     let info = get(&path, &session.token, true)?;
@@ -367,7 +375,7 @@ fn audio_url(dir: &Path, id: &str, album: &str) -> Result<String, &'static str> 
 }
 
 pub fn playback_url(dir: &Path, id: &str, album: &str) -> Result<String, &'static str> {
-    audio_url(dir, id, album)
+    audio_url(dir, id, album, "hq")
 }
 
 /// Streams only a URL obtained from the authenticated API. OAuth is never sent to the CDN.
@@ -375,7 +383,8 @@ pub fn stream(dir: &Path, raw_query: &str, range: Option<&str>, output: &mut Tcp
     let params: std::collections::HashMap<String, String> = url::form_urlencoded::parse(raw_query.as_bytes()).into_owned().collect();
     let result = (|| {
         let url = audio_url(dir, params.get("id").map(String::as_str).unwrap_or(""),
-            params.get("album").map(String::as_str).unwrap_or(""))?;
+            params.get("album").map(String::as_str).unwrap_or(""),
+            params.get("quality").map(String::as_str).unwrap_or("hq"))?;
         let mut req = ureq::get(&url);
         if let Some(range) = range.filter(|s| s.starts_with("bytes=") && s.bytes().all(|b| b.is_ascii_digit() || b"=bytes-,".contains(&b))) {
             req = req.header("Range", range);
@@ -426,7 +435,10 @@ mod tests {
     #[test]
     fn query_and_signature() {
         assert_eq!(query(&[("text", "a & b")]), "text=a+%26+b");
-        assert_eq!(sign("123", "456").len(), 43);
+        assert_eq!(sign("123", "456", "hq").len(), 43);
+        assert_ne!(sign("123", "456", "hq"), sign("123", "456", "lq"));
+        assert_eq!(stream_quality("nq"), "nq");
+        assert_eq!(stream_quality("unexpected"), "hq");
         assert!(!valid_id("1\r\n"));
     }
     #[test]

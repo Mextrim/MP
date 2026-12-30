@@ -280,16 +280,17 @@ final class YandexMusic {
           catch (org.json.JSONException e) { return error("invalid_response"); }
           catch (Exception e) { return error("network"); }
     }
-    synchronized String playbackUrl(String track, String album) {
+    synchronized String playbackUrl(String track, String album, String requestedQuality) {
         if (!id(track) || token().isEmpty()) return "";
+        String quality = "lq".equals(requestedQuality) || "nq".equals(requestedQuality) ? requestedQuality : "hq";
         try {
             String trackId = track + (id(album) ? ":" + album : "");
             String ts = Long.toString(System.currentTimeMillis() / 1000);
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(SIGN_KEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            String signature = Base64.encodeToString(mac.doFinal((ts + trackId + "hqmp3raw").getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP | Base64.NO_PADDING);
+            String signature = Base64.encodeToString(mac.doFinal((ts + trackId + quality + "mp3raw").getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP | Base64.NO_PADDING);
             JSONObject info = get("/get-file-info?ts=" + ts + "&trackId=" + enc(trackId) +
-                "&quality=hq&codecs=mp3&transports=raw&sign=" + enc(signature), true).optJSONObject("downloadInfo");
+                "&quality=" + quality + "&codecs=mp3&transports=raw&sign=" + enc(signature), true).optJSONObject("downloadInfo");
             if (info == null) return "";
             String url = info.optString("url", "");
             JSONArray urls = info.optJSONArray("urls");

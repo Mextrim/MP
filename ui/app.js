@@ -1279,6 +1279,69 @@ function updateRadioQualityButton() {
   }
 }
 
+function musicQualityPreference(provider) {
+  const value = appSettings[provider === 'yandex' ? 'yandexQuality' : 'vkQuality'];
+  return provider === 'yandex'
+    ? (['hq', 'nq', 'lq'].includes(value) ? value : 'hq')
+    : (['auto', 'high', 'medium', 'low'].includes(value) ? value : 'auto');
+}
+
+// HLS levels may arrive in any order. Keep the original index for hls.js.
+function musicQualityLevel(levels, preference) {
+  if (preference === 'auto' || !Array.isArray(levels) || levels.length < 2) return -1;
+  const ranked = levels.map((level, index) => ({ index, bitrate: Number(level.bitrate || level.averageBitrate) || 0 }))
+    .sort((a, b) => a.bitrate - b.bitrate);
+  if (preference === 'low') return ranked[0].index;
+  if (preference === 'high') return ranked[ranked.length - 1].index;
+  return ranked[Math.floor((ranked.length - 1) / 2)].index;
+}
+
+function applyVkMusicQuality(hls, track) {
+  if (!hls || !track || track.source !== 'vk') return;
+  const level = musicQualityLevel(hls.levels, musicQualityPreference('vk'));
+  hls.currentLevel = level;
+}
+
+function openMusicQuality() {
+  const yandex = document.getElementById('yandexMusicQuality');
+  const vk = document.getElementById('vkMusicQuality');
+  if (yandex) yandex.value = musicQualityPreference('yandex');
+  if (vk) vk.value = musicQualityPreference('vk');
+  const note = document.getElementById('vkQualityNote');
+  if (note) {
+    const levels = window.currentHls && window.currentHls.levels;
+    note.textContent = currentTrack && currentTrack.source === 'vk'
+      ? (levels && levels.length > 1
+        ? `Доступно вариантов HLS: ${levels.length}.`
+        : 'У текущего трека нет доступных вариантов качества.')
+      : 'Выбор применяется, если VK отдаёт несколько вариантов HLS.';
+  }
+  openModal('musicQualityModal');
+}
+
+function setMusicQuality(provider, value) {
+  const valid = provider === 'yandex' ? ['hq', 'nq', 'lq'] : provider === 'vk' ? ['auto', 'high', 'medium', 'low'] : [];
+  if (!valid.includes(value) || musicQualityPreference(provider) === value) return;
+  appSettings[provider === 'yandex' ? 'yandexQuality' : 'vkQuality'] = value;
+  saveAppSettings();
+  if (provider === 'vk') {
+    applyVkMusicQuality(window.currentHls, currentTrack);
+  } else if (currentTrack && currentTrack.source === 'yandex' && audio && audio.getAttribute('src')) {
+    const track = currentTrack;
+    const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    const resume = isPlaying;
+    finishAudioHandoff();
+    audio.addEventListener('loadedmetadata', () => {
+      if (currentTrack !== track) return;
+      try { audio.currentTime = position; } catch (_) {}
+      if (resume && isPlaying) audio.play().catch(() => {});
+    }, { once: true });
+    audio.src = getEffectiveTrackSrc(track);
+    audio.load();
+  }
+  showToast('Настройка качества сохранена', 'fa-solid fa-sliders');
+}
+
 let myMusicTracks = readStoredArray('vk_my_music');
 let favoriteTracks = readStoredArray('vk_favorites');
 let localTracks = [];
@@ -1366,6 +1429,9 @@ function playTrack(track, playlist = null) {
     try {
       safeStorage.set('vkplayer_last_track', JSON.stringify({
         id: track.id,
+        source: track.source,
+        yandexId: track.yandexId,
+        yandexAlbumId: track.yandexAlbumId,
         stationId: track.stationId,
         stationTitle: track.stationTitle,
         title: track.title,
@@ -1455,6 +1521,7 @@ function playTrack(track, playlist = null) {
             });
             hls.currentLevel = best;
           }
+          applyVkMusicQuality(hls, track);
           beginAudioPlay();
         });
         hls.on(HlsLib.Events.ERROR, (_, d) => {
@@ -3372,6 +3439,7 @@ function mapVkApiTrack(t, idx) {
   const rawCover = t.cover || (t.album && t.album.thumb && (t.album.thumb.photo_300 || t.album.thumb.photo_68)) || '';
   return {
     id: t.id || `vk-${idx}`,
+    source: 'vk',
     owner_id: t.owner_id || null,
     title,
     artist,
@@ -3778,6 +3846,11 @@ function isTrackCached(track) {
 
 function getEffectiveTrackSrc(track) {
   if (!track) return '';
+  if (track.source === 'yandex' && track.src) {
+    const url = new URL(track.src, LOCAL_API_BASE);
+    url.searchParams.set('quality', musicQualityPreference('yandex'));
+    return url.toString();
+  }
   if (!track.isRadio && (window.MexAndroid || document.body.classList.contains('android-app'))) {
     const key = getTrackCacheKey(track);
     const cached = key ? cachedTracksMap.get(key) : null;
@@ -5161,6 +5234,8 @@ const DEFAULT_APP_SETTINGS = {
   startupTab: 'home',
   audioOutputDevice: 'default',
   fadeTransitions: true,
+  yandexQuality: 'hq',
+  vkQuality: 'auto',
   rememberTrack: true,
   autoplayOnStart: false,
   compactMode: false,
