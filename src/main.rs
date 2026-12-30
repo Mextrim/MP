@@ -1292,7 +1292,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                             notify_signal(&discord_sig_clone);
 
                             let txt_content = if title.is_empty() {
-                                "MP (MEX PLAYER)".to_string()
+                                "MP".to_string()
                             } else if duration == 0.0 {
                                 if is_playing {
                                     format!("🔴 [В ЭФИРЕ] {}", title)
@@ -1799,7 +1799,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                         let txt = {
                             let lock = state_clone.read().unwrap();
                             if lock.title.is_empty() {
-                                "MP (MEX PLAYER)".to_string()
+                                "MP".to_string()
                             } else if lock.duration == 0.0 {
                                 format!("🔴 [В ЭФИРЕ] {}", lock.title)
                             } else {
@@ -2056,8 +2056,8 @@ fn main() {
     }));
 
     let obs_state = Arc::new(RwLock::new(CurrentTrackState {
-        title: "MP (MEX PLAYER)".to_string(),
-        artist: "MP (MEX PLAYER)".to_string(),
+        title: "MP".to_string(),
+        artist: "MP".to_string(),
         album: "Стрим".to_string(),
         cover: "https://cdn.discordapp.com/app-assets/1575029335943946250/1575029411252539552.png".to_string(),
         ..Default::default()
@@ -2112,15 +2112,15 @@ fn main() {
     let is_headless = std::env::args().any(|arg| arg == "--core" || arg == "--headless" || arg == "--server" || arg == "-c");
 
     if is_headless {
-        log_msg("Mex Player Core running in background daemon mode on 127.0.0.1:37456");
-        println!("Mex Player Core active on 127.0.0.1:37456 (Press Ctrl+C to exit)");
+        log_msg("MP Core running in background daemon mode on 127.0.0.1:37456");
+        println!("MP Core active on 127.0.0.1:37456 (Press Ctrl+C to exit)");
         loop {
             std::thread::sleep(std::time::Duration::from_secs(3600));
         }
     }
 
     let window = WindowBuilder::new()
-        .with_title("MP (MEX PLAYER)")
+        .with_title("MP")
         .with_decorations(false)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1240.0, 820.0))
@@ -2223,7 +2223,7 @@ fn main() {
                             if let Some(ip) = msg.is_playing { lock.is_playing = ip; }
 
                             let text = if lock.title.is_empty() {
-                                "MP (MEX PLAYER)".to_string()
+                                "MP".to_string()
                             } else if lock.duration == 0.0 {
                                 if lock.is_playing {
                                     format!("🔴 [В ЭФИРЕ] {}", lock.title)

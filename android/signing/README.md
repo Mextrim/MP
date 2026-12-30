@@ -1,4 +1,4 @@
-# Mex Player Android build
+# MP Android build
 
 Reproducible APK build without Gradle. Requires the Android SDK
 (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, or the default

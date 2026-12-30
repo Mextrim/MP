@@ -43,7 +43,7 @@ fn page(state: &DiscordActivityState, style: usize) -> String {
     img,.disc{{width:70px;height:70px;border-radius:12px;object-fit:cover;flex:none}}.disc{{display:grid;place-items:center;background:#59cdb6;color:#172528;font-size:32px}}
     .text{{min-width:0}}.title,.artist{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.title{{font-size:20px;font-weight:650}}.artist{{color:#bec6ce;margin-top:3px}}.status{{font-size:10px;letter-spacing:2px;color:#59cdb6;margin-top:4px}}
     </style></head><body><div class=\"card\">{cover}<div class=\"text\"><div class=\"title\">{title}</div><div class=\"artist\">{artist}</div><div class=\"status\">{status}</div></div></div></body></html>",
-        bg=backgrounds[style], title=escape(if state.title.is_empty() {"MP (MEX PLAYER)"} else {&state.title}),
+        bg=backgrounds[style], title=escape(if state.title.is_empty() {"MP"} else {&state.title}),
         artist=escape(&state.artist), status=if state.is_playing {"NOW PLAYING"} else {"PAUSED"})
 }
 pub fn start(state: Arc<RwLock<DiscordActivityState>>) -> bool {

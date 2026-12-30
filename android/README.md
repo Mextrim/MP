@@ -1,4 +1,4 @@
-# Mex Player Android build
+# MP Android build
 
 Build the Android APK without Gradle:
 
@@ -20,9 +20,9 @@ installers. Android versions older than 5.0 are not supported.
 Android treats a different application id as a separate app. Existing app data
 and VK sign-in are not transferred automatically.
 
-## Mex Player Next Gradle project
+## MP Next Gradle project
 
-The new Gradle project is in `android-native/`. The `Mex Player Next` build uses
+The new Gradle project is in `android-native/`. The `MP Next` build uses
 application id `com.mexplayer.next`, starts at
 `http://127.0.0.1:37501/mplayer/`, and stores its VK session and offline cache
 under the app's `files/mplayer-next/` directory. It has an independent signing

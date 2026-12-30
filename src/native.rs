@@ -833,7 +833,7 @@ impl App {
         ui.horizontal(|ui| {
             logo(ui, 38.0, self.accent());
             ui.vertical(|ui| {
-                ui.label(RichText::new("MP (MEX PLAYER)").size(21.0).strong());
+                ui.label(RichText::new("MP").size(21.0).strong());
                 ui.label(
                     RichText::new("Music studio")
                         .size(11.0)
@@ -904,7 +904,7 @@ impl App {
                 );
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("Добро пожаловать в MP (MEX PLAYER)")
+                    RichText::new("Добро пожаловать в MP")
                         .size(27.0)
                         .strong(),
                 );
@@ -1311,7 +1311,7 @@ impl App {
         if ui.button("Проверить обновления").clicked() {
             self.task(|| {
                 let r =
-                    ureq::get("https://api.github.com/repos/Mextrim/Mex-Player-VK/releases/latest")
+                    ureq::get("https://api.github.com/repos/Mextrim/MP/releases/latest")
                         .header("User-Agent", "MexPlayer")
                         .call()
                         .map_err(|e| e.to_string())
@@ -1327,7 +1327,7 @@ impl App {
             });
         }
         if ui.button("Открыть релизы на GitHub").clicked() {
-            open_url("https://github.com/Mextrim/Mex-Player-VK/releases");
+            open_url("https://github.com/Mextrim/MP/releases");
         }
         ui.label(format!(
             "Прослушиваний в этой версии: {}",
@@ -1671,7 +1671,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "MP (MEX PLAYER)",
+        "MP",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
     )

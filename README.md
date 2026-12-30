@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="ui/logo.svg" alt="Mex Player" width="116" height="116" />
+<img src="ui/logo.svg" alt="MP" width="116" height="116" />
 
-# Mex Player
+# MP
 
 ## Windows · классическое оформление
 
-Основная Windows-версия использует прежний интерфейс Mex Player в окне Rust с WebView2. Для запуска нужен Microsoft Edge WebView2 Runtime. Node.js и Python не требуются.
+Основная Windows-версия использует прежний интерфейс MP в окне Rust с WebView2. Для запуска нужен Microsoft Edge WebView2 Runtime. Node.js и Python не требуются.
 
 В интерфейсе доступны темы оформления, поиск и коллекции VK и Яндекс Музыки, радио, локальные файлы, очередь, избранное, эквалайзер, Discord Rich Presence и виджеты OBS.
 
@@ -25,18 +25,18 @@ cargo build --release --locked
 **Быстрый и стильный музыкальный плеер для Windows, Android и Android Auto**  
 VK Музыка • Офлайн-кэш на Android • Скачивание MP3 • 61 радиостанция • 8 полных тем • 10-полосный эквалайзер • Виджеты OBS • Discord Rich Presence • Автообновление
 
-[![Release](https://img.shields.io/github/v/release/Mextrim/Mex-Player-VK?style=for-the-badge&color=2787F5&label=Релиз)](https://github.com/Mextrim/Mex-Player-VK/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-VKPlayer.exe%20(4.0%20MB)-00D4FF?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/Mex-Player-VK/releases/latest)
-[![Android](https://img.shields.io/badge/Android-APK-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/Mex-Player-VK/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Mextrim/MP?style=for-the-badge&color=2787F5&label=Релиз)](https://github.com/Mextrim/MP/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-VKPlayer.exe%20(4.0%20MB)-00D4FF?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/latest)
+[![Android](https://img.shields.io/badge/Android-APK-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/latest)
 [![Android Auto](https://img.shields.io/badge/Android%20Auto-Поддерживается-7C3AED?style=for-the-badge&logo=androidauto&logoColor=white)](#-android--android-auto)
 
 <br/>
 
-[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/Mex-Player-VK/releases/latest/download/VKPlayer.exe) &nbsp;•&nbsp;
-[📱 Скачать APK для Android](https://github.com/Mextrim/Mex-Player-VK/releases/latest/download/MexPlayer-Android.apk) &nbsp;•&nbsp;
-[🧹 Скачать очистку кэша Android](https://github.com/Mextrim/Mex-Player-VK/releases/latest/download/MexPlayer-Cache-Cleaner-v1.0.0.apk) &nbsp;•&nbsp;
-[🍎 Открыть веб-приложение для iPhone](https://mextrim.github.io/Mex-Player-VK/) &nbsp;•&nbsp;
-[📦 Все релизы](https://github.com/Mextrim/Mex-Player-VK/releases)
+[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/MP/releases/tag/v2.1.2-windows) &nbsp;•&nbsp;
+[📱 Скачать APK для Android](https://github.com/Mextrim/MP/releases/tag/v3.1.2-android) &nbsp;•&nbsp;
+[🧹 Скачать очистку кэша Android](https://github.com/Mextrim/MP/releases/download/v1.9.20/MexPlayer-Cache-Cleaner-v1.0.0.apk) &nbsp;•&nbsp;
+[🍎 Открыть веб-приложение для iPhone](https://mextrim.github.io/MP/) &nbsp;•&nbsp;
+[📦 Все релизы](https://github.com/Mextrim/MP/releases)
 
 </div>
 
@@ -47,7 +47,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 ### 💻 Windows (ПК)
 
 <p align="center">
-  <img src="promo/screenshot_pc_home.png" alt="Mex Player — Главная на Windows" width="100%" />
+  <img src="promo/screenshot_pc_home.png" alt="MP — Главная на Windows" width="100%" />
 </p>
 
 | Радио и миксы (61 станция) | Студия виджетов OBS (10 стилей) |
@@ -59,9 +59,9 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 <div align="center">
   <table>
     <tr>
-      <td align="center"><img src="promo/screenshot_android_home.png" alt="Mex Player Android — Главная" width="240" /><br/><sub><b>Главная и Чарты VK</b></sub></td>
-      <td align="center"><img src="promo/screenshot_android_radio.png" alt="Mex Player Android — Радио" width="240" /><br/><sub><b>61 радиостанция</b></sub></td>
-      <td align="center"><img src="promo/screenshot_android_local.png" alt="Mex Player Android — Локальная музыка и Кэш" width="240" /><br/><sub><b>Офлайн-кэш и Локальные файлы</b></sub></td>
+      <td align="center"><img src="promo/screenshot_android_home.png" alt="MP Android — Главная" width="240" /><br/><sub><b>Главная и Чарты VK</b></sub></td>
+      <td align="center"><img src="promo/screenshot_android_radio.png" alt="MP Android — Радио" width="240" /><br/><sub><b>61 радиостанция</b></sub></td>
+      <td align="center"><img src="promo/screenshot_android_local.png" alt="MP Android — Локальная музыка и Кэш" width="240" /><br/><sub><b>Офлайн-кэш и Локальные файлы</b></sub></td>
     </tr>
   </table>
 </div>
@@ -69,7 +69,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 ### 🚗 Android Auto
 
 <p align="center">
-  <img src="promo/screenshot_android_auto_preview.png" alt="Mex Player в Android Auto" width="88%" />
+  <img src="promo/screenshot_android_auto_preview.png" alt="MP в Android Auto" width="88%" />
 </p>
 
 ---
@@ -119,7 +119,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 ### Отдельная очистка кэша Android
 
-[Скачать Mex Cache Cleaner для Android](https://github.com/Mextrim/Mex-Player-VK/releases/latest/download/MexPlayer-Cache-Cleaner-v1.0.0.apk). Утилита передаёт очистку системным настройкам Android: на Android 11 и новее нужно разрешить специальный доступ и подтвердить действие. На старых версиях она открывает настройки хранилища. Очистить кэш только Mex Player можно через отдельную кнопку в приложении.
+[Скачать Mex Cache Cleaner для Android](https://github.com/Mextrim/MP/releases/latest/download/MexPlayer-Cache-Cleaner-v1.0.0.apk). Утилита передаёт очистку системным настройкам Android: на Android 11 и новее нужно разрешить специальный доступ и подтвердить действие. На старых версиях она открывает настройки хранилища. Очистить кэш только MP можно через отдельную кнопку в приложении.
 
 Утилита не удаляет личные файлы, музыку, фотографии или данные приложений.
 
@@ -135,26 +135,26 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
   - Управление кнопками на руле, автопауза при отключении Bluetooth и синхронизация с плеером на телефоне.
 - **Проверка обновлений APK** — приложение открывает страницу загрузки GitHub, а установку выполняет системный установщик Android.
 
-> Mex Player для Android использует пакет com.mexplayer.next и собственный ключ подписи. Данные разных пакетов между собой не переносятся.
+> MP для Android использует пакет com.mexplayer.next и собственный ключ подписи. Данные разных пакетов между собой не переносятся.
 
 ## 🍎 iPhone — веб-приложение
 
-- **Mex Player PWA** открывается в Safari и добавляется на экран «Домой» как отдельное приложение.
+- **MP PWA** открывается в Safari и добавляется на экран «Домой» как отдельное приложение.
 - Включает **VK Музыку** (личная коллекция, плейлисты, популярное, поиск, переключение треков и воспроизведение), **61 радиостанцию**, избранное и аудиофайлы из приложения «Файлы».
 - В iPhone громкость регулируется системными кнопками или через Пункт управления iOS; на других поддерживаемых устройствах доступен ползунок в плеере.
 - Оболочка и логотипы сохраняются для повторного запуска без сети; радио требует интернет.
-- Войдите в VK из вкладки **VK Музыка**. После авторизации скопируйте адрес возврата VK и вставьте его в поле токена. Токен хранится в локальном Safari на устройстве и не отправляется на сервер Mex Player.
+- Войдите в VK из вкладки **VK Музыка**. После авторизации скопируйте адрес возврата VK и вставьте его в поле токена. Токен хранится в локальном Safari на устройстве и не отправляется на сервер MP.
 - MP3-загрузка в браузерную версию не входит.
-- [**Открыть Mex Player для iPhone**](https://mextrim.github.io/Mex-Player-VK/). В Safari нажмите **Поделиться → На экран Домой**.
+- [**Открыть MP для iPhone**](https://mextrim.github.io/MP/). В Safari нажмите **Поделиться → На экран Домой**.
 
-### 🚗 Как включить Mex Player в Android Auto
+### 🚗 Как включить MP в Android Auto
 Так как APK устанавливается напрямую (не из Google Play), один раз разрешите сторонние приложения в Android Auto:
 1. Откройте на телефоне **Настройки → Android Auto**.
 2. Пролистайте в самый низ и нажмите **10 раз** на пункт **«Версия»** (включится режим разработчика).
 3. Нажмите меню **⋮** в правом верхнем углу → **«Для разработчиков»**.
 4. Поставьте галочку **«Неизвестные источники»**.
 
-После этого **Mex Player** появится в списке музыкальных приложений на экране автомобиля.
+После этого **MP** появится в списке музыкальных приложений на экране автомобиля.
 
 ---
 
@@ -171,19 +171,19 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 ## 🚀 Быстрый старт
 
 ### Windows
-1. Скачайте **`VKPlayer.exe`** из раздела [Releases](https://github.com/Mextrim/Mex-Player-VK/releases/latest).
+1. Скачайте **`VKPlayer.exe`** из раздела [Releases](https://github.com/Mextrim/MP/releases/latest).
 2. Запустите файл двойным кликом.
 3. *(Опционально)* Подключите аккаунт VK через **«Вход через VK ID»** для доступа к чартам и вашей музыке.
 
 ### Android
 1. Новый APK ставится как отдельное приложение, поэтому удалять старую версию не нужно. Данные и вход VK из старой версии автоматически не переносятся.
-2. Нажмите [**Скачать Mex Player для Android**](https://github.com/Mextrim/Mex-Player-VK/releases/latest/download/MexPlayer-Android.apk) и откройте APK из загрузок.
+2. Нажмите [**Скачать MP для Android**](https://github.com/Mextrim/MP/releases/tag/v3.1.2-android) и откройте APK из загрузок.
 3. При запросе Android разрешите установку приложений для браузера или файлового менеджера, которым скачали APK, затем вернитесь к установщику и нажмите **Установить**.
 
 ---
 
 <div align="center">
 
-Сделано с ❤️ для любителей музыки и стримеров • **[Mex Player](https://github.com/Mextrim/Mex-Player-VK)**
+Сделано с ❤️ для любителей музыки и стримеров • **[MP](https://github.com/Mextrim/MP)**
 
 </div>

@@ -90,3 +90,8 @@ try {
     }
     foreach ($image in $images) { $writer.Write([byte[]]$image) }
 } finally { $writer.Dispose(); $stream.Dispose() }
+
+foreach ($size in @(180, 192, 512)) {
+    $path = Join-Path $root "iphone-pwa/icon-$size.png"
+    [System.IO.File]::WriteAllBytes($path, (Get-BrandPng $size))
+}

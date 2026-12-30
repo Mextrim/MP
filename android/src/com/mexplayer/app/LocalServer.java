@@ -64,7 +64,7 @@ public class LocalServer {
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private volatile boolean running = false;
     private ServerSocket serverSocket;
-    private volatile String currentTrackJson = "{\"title\":\"Mex Player\",\"artist\":\"Mex Player\",\"album\":\"\",\"cover\":\"\",\"duration\":0,\"current_time\":0,\"is_playing\":false}";
+    private volatile String currentTrackJson = "{\"title\":\"MP\",\"artist\":\"MP\",\"album\":\"\",\"cover\":\"\",\"duration\":0,\"current_time\":0,\"is_playing\":false}";
 
     public LocalServer(Context ctx) {
         this.context = ctx.getApplicationContext();

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mex Player — радио и музыка",
-  "short_name": "Mex Player",
+  "name": "MP — радио и музыка",
+  "short_name": "MP",
   "description": "VK Музыка, радиостанции и избранное на iPhone и Android.",
   "lang": "ru",
   "start_url": "./",

@@ -40,13 +40,13 @@ process.on('uncaughtException', (err) => {
   try {
     fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] Uncaught: ${err.stack || err}\n`);
   } catch (_) {}
-  console.error('[Mex Player Uncaught]', err);
+  console.error('[MP Uncaught]', err);
 });
 process.on('unhandledRejection', (reason) => {
   try {
     fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] Rejection: ${reason}\n`);
   } catch (_) {}
-  console.error('[Mex Player Rejection]', reason);
+  console.error('[MP Rejection]', reason);
 });
 
 // Helper to check if local audio core HTTP server is already running and up-to-date
@@ -82,12 +82,12 @@ function checkCoreServerHealth() {
 async function ensureCoreDaemon() {
   const status = await checkCoreServerHealth();
   if (status.up && status.healthy) {
-    console.log('[Mex Player] Audio Core is already running on port', CORE_PORT);
+    console.log('[MP] Audio Core is already running on port', CORE_PORT);
     return;
   }
 
   if (status.up && !status.healthy) {
-    console.warn('[Mex Player] Stale Audio Core detected on port', CORE_PORT, '- restarting...');
+    console.warn('[MP] Stale Audio Core detected on port', CORE_PORT, '- restarting...');
     try {
       spawn('taskkill', ['/im', 'VKPlayer.exe', '/f'], { windowsHide: true });
       await new Promise(r => setTimeout(r, 400));
@@ -103,11 +103,11 @@ async function ensureCoreDaemon() {
 
   let exePath = possiblePaths.find(p => fs.existsSync(p));
   if (!exePath) {
-    console.warn('[Mex Player] Could not find VKPlayer.exe.');
+    console.warn('[MP] Could not find VKPlayer.exe.');
     return;
   }
 
-  console.log(`[Mex Player] Spawning Audio Core daemon: ${exePath} --core`);
+  console.log(`[MP] Spawning Audio Core daemon: ${exePath} --core`);
   coreProcess = spawn(exePath, ['--core'], {
     cwd: APP_DIR,
     detached: false,
@@ -116,7 +116,7 @@ async function ensureCoreDaemon() {
   });
 
   coreProcess.on('error', (err) => {
-    console.error('[Mex Player] Failed to start Audio Core daemon:', err);
+    console.error('[MP] Failed to start Audio Core daemon:', err);
   });
 
   // Give core server a moment to bind to port
@@ -124,7 +124,7 @@ async function ensureCoreDaemon() {
     await new Promise(r => setTimeout(r, 250));
     const check = await checkCoreServerHealth();
     if (check.up && check.healthy) {
-      console.log('[Mex Player] Audio Core daemon started and responding.');
+      console.log('[MP] Audio Core daemon started and responding.');
       break;
     }
   }
@@ -158,7 +158,7 @@ function createWindow() {
     minHeight: 600,
     frame: false,
     backgroundColor: '#0c0d14',
-    title: 'Mex Player',
+    title: 'MP',
     icon: winIcon || APP_ICON_PNG,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -223,7 +223,7 @@ function createWindow() {
   });
 }
 
-// Create System Tray with Mex Player logo
+// Create System Tray with MP logo
 function setupTray() {
   try {
     let trayIcon = fs.existsSync(APP_ICON_ICO) ? APP_ICON_ICO : loadAppIcon(true);
@@ -237,10 +237,10 @@ function setupTray() {
     }
 
     tray = new Tray(trayIcon);
-    tray.setToolTip('Mex Player');
+    tray.setToolTip('MP');
 
     const contextMenu = Menu.buildFromTemplate([
-      { label: '🎵 Mex Player', enabled: false },
+      { label: '🎵 MP', enabled: false },
       { type: 'separator' },
       {
         label: '⏯️ Воспроизведение / Пауза',
@@ -280,7 +280,7 @@ function setupTray() {
       }
     });
   } catch (err) {
-    console.warn('[Mex Player] Could not setup system tray:', err.message);
+    console.warn('[MP] Could not setup system tray:', err.message);
   }
 }
 
@@ -300,7 +300,7 @@ function setupMediaKeys() {
       if (mainWindow) mainWindow.webContents.send('player-action', 'toggle_play');
     });
   } catch (e) {
-    console.warn('[Mex Player] Global media shortcuts notice:', e.message);
+    console.warn('[MP] Global media shortcuts notice:', e.message);
   }
 }
 
@@ -360,7 +360,7 @@ ipcMain.on('open-path', (event, targetPath) => {
 ipcMain.on('notify-track', (event, { title, artist }) => {
   if (Notification.isSupported()) {
     new Notification({
-      title: title || 'Mex Player',
+      title: title || 'MP',
       body: artist ? `Исполнитель: ${artist}` : 'Сейчас играет',
       silent: true,
     }).show();
@@ -481,7 +481,7 @@ app.whenReady().then(async () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (coreProcess && coreProcess.pid) {
-    console.log('[Mex Player] Terminating Audio Core daemon...');
+    console.log('[MP] Terminating Audio Core daemon...');
     try {
       spawn('taskkill', ['/pid', coreProcess.pid.toString(), '/f', '/t'], { windowsHide: true });
     } catch (_) {

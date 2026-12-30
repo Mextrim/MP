@@ -1,7 +1,7 @@
 {
   "name": "mexplayer",
   "version": "1.0.0",
-  "description": "Современный музыкальный плеер Mex Player с Hi-Fi звуком, чартами VK и онлайн-радио",
+  "description": "Современный музыкальный плеер MP с Hi-Fi звуком, чартами VK и онлайн-радио",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -17,7 +17,7 @@
     "radio",
     "audio"
   ],
-  "author": "Mex Player",
+  "author": "MP",
   "license": "MIT",
   "devDependencies": {
     "electron": "^45.4.1"

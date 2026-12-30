@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>MP (MEX PLAYER) OBS Stream Widget</title>
+  <title>MP OBS Stream Widget</title>
   <style>
     :root {
       --accent: #b6a4ff;
@@ -692,7 +692,7 @@
       <div class="track-details">
         <div class="badge-row">
           <span class="stream-badge" id="sourceBadge">
-            <span id="badgeText">MP (MEX PLAYER)</span>
+            <span id="badgeText">MP</span>
           </span>
           <div class="eq-wave" id="eqWave">
             <div class="eq-bar"></div>
@@ -703,7 +703,7 @@
         </div>
 
         <div class="track-title-wrap" id="titleWrap">
-          <div class="track-title" id="titleText">MP (MEX PLAYER)</div>
+          <div class="track-title" id="titleText">MP</div>
         </div>
         <div class="track-artist" id="artistText">Готов к эфиру</div>
 
@@ -853,7 +853,7 @@
             widget.classList.add('hidden');
           } else {
             widget.classList.remove('hidden');
-            titleText.textContent = 'MP (MEX PLAYER)';
+            titleText.textContent = 'MP';
             artistText.textContent = 'Готов к эфиру';
             coverImg.src = DEFAULT_COVER;
             if (artBackdrop) artBackdrop.style.backgroundImage = '';
@@ -871,10 +871,10 @@
           widget.classList.remove('hidden');
         }
 
-        const isIdleDefault = data.title === 'MP (MEX PLAYER)' && data.artist === 'MP (MEX PLAYER)';
+        const isIdleDefault = data.title === 'MP' && data.artist === 'MP';
         const isLiveRadio = !isIdleDefault && (data.is_radio === true || data.duration === 0 || !data.duration);
-        const nextTitle = data.title || 'MP (MEX PLAYER)';
-        const nextArtist = isIdleDefault ? 'Выберите трек в плеере' : (data.artist || data.album || (isLiveRadio ? 'Прямой эфир' : 'MP (MEX PLAYER)'));
+        const nextTitle = data.title || 'MP';
+        const nextArtist = isIdleDefault ? 'Выберите трек в плеере' : (data.artist || data.album || (isLiveRadio ? 'Прямой эфир' : 'MP'));
         const radioQuality = (data.quality && String(data.quality).trim()) ? String(data.quality).trim() : '';
 
         widget.classList.toggle('is-radio', isLiveRadio);
@@ -900,7 +900,7 @@
           badgeText.innerHTML = `<span class="live-dot"></span> РАДИО • LIVE${qHtml}`;
         } else {
           sourceBadge.className = 'stream-badge';
-          badgeText.textContent = style === 'arcade' ? '1UP AUDIO' : (style === 'cassette' ? 'HI-FI TAPE' : 'MP (MEX PLAYER)');
+          badgeText.textContent = style === 'arcade' ? '1UP AUDIO' : (style === 'cassette' ? 'HI-FI TAPE' : 'MP');
         }
 
         const rawObsCover = data.obs_cover && data.obs_cover.trim() ? data.obs_cover.trim() : '';
@@ -949,7 +949,7 @@
     setInterval(updateTrack, 400);
     updateTrack();
 
-    // Tell the MP (MEX PLAYER) preview frame that the widget document is alive
+    // Tell the MP preview frame that the widget document is alive
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'mex-widget-ready', style: style }, '*');

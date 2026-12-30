@@ -192,7 +192,7 @@ async function refreshTvoeFmTrack() {
 function setMediaSession(title, artist, artwork) {
   if (!('mediaSession' in navigator)) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'Mex Player', artwork: [{ src: artwork, sizes: '512x512' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'MP', artwork: [{ src: artwork, sizes: '512x512' }] });
     navigator.mediaSession.setActionHandler('play', () => audio.play().catch(() => {}));
     navigator.mediaSession.setActionHandler('pause', () => audio.pause());
     navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
@@ -669,7 +669,7 @@ $('#vkTokenInput').addEventListener('keydown', event => { if (event.key === 'Ent
 $('#vkDisconnectButton').addEventListener('click', () => {
   if (state.currentType === 'vk') {
     audio.pause(); audio.removeAttribute('src'); state.currentType = null; state.currentId = null;
-    $('#playerTitle').textContent = 'Выберите станцию'; $('#playerSubtitle').textContent = 'Mex Player';
+    $('#playerTitle').textContent = 'Выберите станцию'; $('#playerSubtitle').textContent = 'MP';
     $('#playerArt').src = './icon-180.png'; $('#liveLabel').textContent = 'ГОТОВ К ВОСПРОИЗВЕДЕНИЮ'; $('#playButton').disabled = true;
   }
   state.vkToken = ''; state.vkUserId = ''; state.vkTracks = []; state.vkPlaylists = []; state.vkQueue = []; state.vkOffset = 0;
@@ -806,7 +806,7 @@ window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   state.installPrompt = event;
   $('#installButton').innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i> Установить приложение';
-  $('#installNote').textContent = 'Нажмите кнопку — Android установит Mex Player как приложение.';
+  $('#installNote').textContent = 'Нажмите кнопку — Android установит MP как приложение.';
 });
 window.addEventListener('appinstalled', () => {
   state.installPrompt = null;

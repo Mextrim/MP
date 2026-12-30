@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
             if (dm != null) {
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle(safeName);
-                req.setDescription("MP (MEX PLAYER)");
+                req.setDescription("MP");
                 req.setMimeType("audio/mpeg");
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName);
@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void updatePlaybackFull(String title, String artist, boolean playing, boolean isRadio, String cover, long durationSec) {
-            updatePlaybackMetadata(title, artist, isRadio ? "Радио" : "MP (MEX PLAYER)", playing, isRadio, cover, durationSec);
+            updatePlaybackMetadata(title, artist, isRadio ? "Радио" : "MP", playing, isRadio, cover, durationSec);
         }
 
         @JavascriptInterface
@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
             Intent svc = new Intent(activity, AudioService.class);
             svc.putExtra(AudioService.EXTRA_TITLE, title);
             svc.putExtra(AudioService.EXTRA_ARTIST, artist);
-            svc.putExtra(AudioService.EXTRA_ALBUM, stationName != null && !stationName.trim().isEmpty() ? stationName : (isRadio ? "Радио" : "MP (MEX PLAYER)"));
+            svc.putExtra(AudioService.EXTRA_ALBUM, stationName != null && !stationName.trim().isEmpty() ? stationName : (isRadio ? "Радио" : "MP"));
             svc.putExtra(AudioService.EXTRA_COVER, cover != null ? cover : "");
             svc.putExtra(AudioService.EXTRA_DURATION, durationSec > 0 ? durationSec * 1000L : 0L);
             svc.putExtra(AudioService.EXTRA_PLAYING, playing);
@@ -808,7 +808,7 @@ public class MainActivity extends Activity {
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
-                i.putExtra(Intent.EXTRA_SUBJECT, title != null ? title : "MP (MEX PLAYER)");
+                i.putExtra(Intent.EXTRA_SUBJECT, title != null ? title : "MP");
                 i.putExtra(Intent.EXTRA_TEXT, text != null ? text : "");
                 act.startActivity(Intent.createChooser(i, "Поделиться треком"));
             } catch (Exception ignored) {}

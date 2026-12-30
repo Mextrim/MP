@@ -27,8 +27,8 @@ import java.util.concurrent.Executors;
 
 /** Downloads only this repository's APKs and checks the installed app's signature. */
 final class GithubUpdater {
-    private static final String RELEASES = "https://api.github.com/repos/Mextrim/Mex-Player-VK/releases?per_page=100";
-    private static final String DOWNLOAD = "https://github.com/Mextrim/Mex-Player-VK/releases/download/";
+    private static final String RELEASES = "https://api.github.com/repos/Mextrim/MP/releases?per_page=100";
+    private static final String DOWNLOAD = "https://github.com/Mextrim/MP/releases/download/";
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static final long MAX_APK = 300L * 1024 * 1024;
     private static volatile boolean awaitingPermission;

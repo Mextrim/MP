@@ -4,8 +4,8 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, process::Command,
     sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
 
-const RELEASES: &str = "https://api.github.com/repos/Mextrim/Mex-Player-VK/releases?per_page=100";
-const DOWNLOAD: &str = "https://github.com/Mextrim/Mex-Player-VK/releases/download/";
+const RELEASES: &str = "https://api.github.com/repos/Mextrim/MP/releases?per_page=100";
+const DOWNLOAD: &str = "https://github.com/Mextrim/MP/releases/download/";
 const MAX_BYTES: u64 = 300 * 1024 * 1024;
 static PREPARED: Mutex<Option<Prepared>> = Mutex::new(None);
 
@@ -246,8 +246,8 @@ mod tests {
     #[test] fn versions_and_urls() {
         assert!(version("v2.0.3-windows") > version("2.0.2"));
         assert!(version("v3.0.10-preview").is_none());
-        assert!(!valid_url("https://github.com.evil.test/Mextrim/Mex-Player-VK/releases/download/x"));
-        assert!(valid_url("https://github.com/Mextrim/Mex-Player-VK/releases/download/v2.0.3/VKPlayer.exe"));
+        assert!(!valid_url("https://github.com.evil.test/Mextrim/MP/releases/download/x"));
+        assert!(valid_url("https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"));
     }
     #[test] fn origin_required() {
         assert!(allowed_post("POST / HTTP/1.1\r\nHost: 127.0.0.1:37456\r\nOrigin: http://127.0.0.1:37456\r\n\r\n", 37456));
@@ -257,7 +257,7 @@ mod tests {
         let releases = json!([
             {"tag_name":"v3.0.10","assets":[{"name":"MexPlayer-Android.apk"}]},
             {"tag_name":"v2.0.3","assets":[{"name":"VKPlayer.exe","digest":format!("sha256:{}", "a".repeat(64)),
-             "browser_download_url":"https://github.com/Mextrim/Mex-Player-VK/releases/download/v2.0.3/VKPlayer.exe"}]}
+             "browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"}]}
         ]);
         assert_eq!(select_release(&releases, "2.0.2").unwrap()["latest_version"], "2.0.3");
     }
