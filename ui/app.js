@@ -21,8 +21,6 @@ let sleepTimeRemaining = 0;
 let isMiniMode = false;
 let currentRadioFilter = 'all';
 let liveRadioTracks = {};
-let activeRadioPollerTimer = null;
-let radioMetadataRequestId = 0;
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -435,17 +433,8 @@ function isLegacyDemoTrack(t) {
   return !!(t && t.src && String(t.src).includes('soundhelix.com'));
 }
 
-// Verified High Quality 24/7 Live Radio Stations (61 Stations)
+// Verified High Quality 24/7 Live Radio Stations (60 Stations)
 const radioStations = [
-  {
-    id: "tvoefm",
-    title: "ТВОЁ ФМ",
-    subtitle: "Твоё радио, которое точно тебе понравится",
-    genre: "top",
-    badge: "LIVE 24/7",
-    cover: "/radio_logos/tvoefm.svg?v=1.9.17",
-    src: "https://tvoefm.fun/stream"
-  },
   {
     id: "ep",
     title: "Европа Плюс",
@@ -1455,15 +1444,6 @@ function playTrack(track, playlist = null) {
     track.artist = "🔴 Прямой эфир";
   }
 
-  if (isRadio) {
-    stopActiveRadioPoller();
-    delete track.radioArtist;
-    delete track.radioSongTitle;
-    if (track.stationId === 'tvoefm') startTvoeFmMetadataPoller(track);
-  } else {
-    stopActiveRadioPoller();
-  }
-
   ipcSend('log', {
     log: `playTrack: "${track.title}" by "${track.artist}", isRadio=${isRadio}, src="${track.src}"`
   });
@@ -1657,7 +1637,6 @@ function togglePlay() {
     }
     ipcSend('log', { log: `togglePlay: paused "${currentTrack.title}"` });
     isPlaying = false;
-    stopActiveRadioPoller();
     updatePlayerUI();
     syncTrackState(false);
   }
@@ -2049,11 +2028,8 @@ function syncTrackState(playingOverride = null, force = false) {
   const dur = isRadio ? 0 : Math.round(audio.duration || currentTrack.duration || 0);
   const curPos = isRadio ? 0 : Math.round(audio.currentTime || 0);
   const stationId = isRadio ? (currentTrack.stationId || String(currentTrack.id || '').replace(/^radio-/, '')) : '';
-  const isTvoeFm = isRadio && stationId === 'tvoefm' && !!currentTrack.radioSongTitle;
-  const titleToSend = isTvoeFm ? currentTrack.radioSongTitle : currentTrack.title;
-  const artistToSend = isRadio
-    ? (isTvoeFm ? (currentTrack.radioArtist || currentTrack.title) : (currentTrack.album || 'Прямой эфир'))
-    : currentTrack.artist;
+  const titleToSend = currentTrack.title;
+  const artistToSend = isRadio ? (currentTrack.album || 'Прямой эфир') : currentTrack.artist;
   const stationObj = stationId ? radioStations.find(s => s.id === stationId) : null;
   const stationName = isRadio ? (stationObj?.title || currentTrack.stationTitle || currentTrack.title || 'Радио') : '';
   const radioQualityShort = stationObj ? (getStationQuality(stationObj).short || '') : '';
@@ -3095,7 +3071,7 @@ function renderGenreGrid() {
   if (!container) return;
   container.innerHTML = '';
   // Featured top stations for Home Screen
-  const featuredIds = ['tvoefm', 'ep', 'record', 'dfm', 'newradio', 'rusradio', 'nashe', 'rec_phonk', 'rec_bighits', 'montecarlo'];
+  const featuredIds = ['ep', 'record', 'dfm', 'newradio', 'rusradio', 'nashe', 'rec_phonk', 'rec_bighits', 'montecarlo'];
   const featured = radioStations.filter(s => featuredIds.includes(s.id));
 
   const frag = document.createDocumentFragment();
@@ -3149,45 +3125,6 @@ function renderRadioGrid(genre = 'all') {
   const frag = document.createDocumentFragment();
   list.forEach(station => frag.appendChild(buildRadioCardElement(station, false)));
   container.appendChild(frag);
-}
-
-function stopActiveRadioPoller() {
-  if (activeRadioPollerTimer) {
-    clearInterval(activeRadioPollerTimer);
-    activeRadioPollerTimer = null;
-  }
-  radioMetadataRequestId++;
-}
-
-function startTvoeFmMetadataPoller(track) {
-  const requestId = radioMetadataRequestId;
-  const refresh = async () => {
-    try {
-      const response = await fetch(`${LOCAL_API_BASE}/api/radio_metadata`, { cache: 'no-store' });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (requestId !== radioMetadataRequestId || currentTrack !== track || !data.ok) return;
-      const title = String(data.title || '').trim();
-      const artist = String(data.artist || '').trim();
-      if (!title) return;
-      const subtitle = artist ? `${artist} — ${title}` : title;
-      if (track.album === subtitle && (!data.cover || track.cover === data.cover)) return;
-      track.radioArtist = artist;
-      track.radioSongTitle = title;
-      track.album = subtitle;
-      if (typeof data.cover === 'string' && /^https?:\/\//i.test(data.cover)) {
-        track.cover = data.cover;
-      }
-      liveRadioTracks.tvoefm = subtitle;
-      document.querySelectorAll('.card-item[data-station-id="tvoefm"] .card-subtitle').forEach(el => {
-        el.textContent = `Сейчас играет: ${subtitle}`;
-      });
-      updatePlayerUI();
-      syncTrackState(isPlaying, true);
-    } catch (_) {}
-  };
-  refresh();
-  activeRadioPollerTimer = setInterval(refresh, 20000);
 }
 
 // Navigation Tabs

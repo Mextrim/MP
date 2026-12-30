@@ -358,17 +358,8 @@ function isLegacyDemoTrack(t) {
   return !!(t && t.src && String(t.src).includes('soundhelix.com'));
 }
 
-// Verified High Quality 24/7 Live Radio Stations (61 Stations)
+// Verified High Quality 24/7 Live Radio Stations (60 Stations)
 const radioStations = [
-  {
-    id: "tvoefm",
-    title: "ТВОЁ ФМ",
-    subtitle: "Твоё радио, которое точно тебе понравится",
-    genre: "top",
-    badge: "LIVE 24/7",
-    cover: "/radio_logos/tvoefm.svg",
-    src: "https://tvoefm.fun/stream"
-  },
   {
     id: "ep",
     title: "Европа Плюс",
@@ -1297,11 +1288,6 @@ function playTrack(track, playlist = null) {
   }
 
   if (isRadio) {
-    stopActiveRadioPoller();
-    delete track.radioArtist;
-    delete track.radioSongTitle;
-  } else {
-    stopActiveRadioPoller();
   }
 
   ipcSend('log', {
@@ -1480,7 +1466,6 @@ function togglePlay() {
     audio.pause();
     ipcSend('log', { log: `togglePlay: paused "${currentTrack.title}"` });
     isPlaying = false;
-    stopActiveRadioPoller();
     updatePlayerUI();
     syncTrackState(false);
   }
@@ -2801,7 +2786,7 @@ function renderGenreGrid() {
   if (!container) return;
   container.innerHTML = '';
   // Featured top stations for Home Screen
-  const featuredIds = ['tvoefm', 'ep', 'record', 'dfm', 'newradio', 'rusradio', 'nashe', 'rec_phonk', 'rec_bighits', 'montecarlo'];
+  const featuredIds = ['ep', 'record', 'dfm', 'newradio', 'rusradio', 'nashe', 'rec_phonk', 'rec_bighits', 'montecarlo'];
   const featured = radioStations.filter(s => featuredIds.includes(s.id));
 
   const frag = document.createDocumentFragment();
@@ -2856,8 +2841,6 @@ function renderRadioGrid(genre = 'all') {
   list.forEach(station => frag.appendChild(buildRadioCardElement(station, false)));
   container.appendChild(frag);
 }
-
-function stopActiveRadioPoller() {}
 
 // Navigation Tabs
 let lastActiveTab = 'home';

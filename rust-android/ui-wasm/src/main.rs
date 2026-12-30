@@ -427,16 +427,10 @@ fn App() -> Element {
                     section { class: "hero-card",
                         div { class: "hero-glow" }
                         div { class: "hero-content",
-                            p { class: "eyebrow", "НОВОЕ · ТВОЁ ФМ 24/7" }
+                            p { class: "eyebrow", "РАДИО · 24/7" }
                             h2 { "Радио, которое точно тебе понравится" }
-                            p { "Включай прямой эфир ТВОЁ ФМ одним касанием — музыка всегда с тобой." }
-                            button { class: "primary-button radio-cta", onclick: move |_| toggle_station(tvoe_fm_station(), current),
-                                if current().as_ref().map(|track| track.is_radio && track.station_id == "tvoefm").unwrap_or(false) { "ТВОЁ ФМ · В ЭФИРЕ" } else { "▶  Слушать ТВОЁ ФМ" }
-                            }
-                        }
-                        div { class: "hero-station-art",
-                            img { src: "/radio_logos/tvoefm.svg", alt: "ТВОЁ ФМ" }
-                            span { "● LIVE 24/7" }
+                            p { "Выбери станцию и слушай прямой эфир." }
+                            button { class: "primary-button radio-cta", onclick: move |_| page.set(Page::Radio), "Все станции" }
                         }
                     }
                 }
@@ -1246,18 +1240,6 @@ fn radio_track(station: RadioStation) -> Track {
         is_radio: true,
         station_id: station.id,
         ..Track::default()
-    }
-}
-
-fn tvoe_fm_station() -> RadioStation {
-    RadioStation {
-        id: "tvoefm".to_owned(),
-        title: "ТВОЁ ФМ".to_owned(),
-        subtitle: "Твоё радио, которое точно тебе понравится".to_owned(),
-        genre: "top".to_owned(),
-        badge: "LIVE 24/7".to_owned(),
-        cover: "/radio_logos/tvoefm.svg".to_owned(),
-        src: "https://tvoefm.fun/stream".to_owned(),
     }
 }
 

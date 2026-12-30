@@ -325,10 +325,6 @@ public class LocalServer {
                 sendJson(out, GithubUpdater.check(context).toString());
                 return;
             }
-            if (path.equals("/api/radio_metadata")) {
-                sendJson(out, fetchTvoeFmMetadata());
-                return;
-            }
             if (path.equals("/api/cache/list")) {
                 sendJson(out, handleCacheList());
                 return;
@@ -1339,55 +1335,6 @@ public class LocalServer {
         return out;
     }
 
-
-    private String fetchTvoeFmMetadata() {
-        HttpsURLConnection conn = null;
-        try {
-            // Read the station's metadata API instead of opening a second copy of
-            // its endless audio stream and waiting for an ICY metadata interval.
-            conn = (HttpsURLConnection) new URL("https://tvoefm.fun/api/now").openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(5000);
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "MexPlayer-Android/" + APP_VERSION);
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) return "{\"ok\":false,\"error\":\"stream_unavailable\"}";
-            try (InputStream input = new BufferedInputStream(conn.getInputStream())) {
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                byte[] buffer = new byte[4096];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    bytes.write(buffer, 0, count);
-                    if (bytes.size() > 256 * 1024) return "{\"ok\":false,\"error\":\"metadata_too_large\"}";
-                }
-                JSONObject source = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
-                String artist = source.optString("artist", "").trim();
-                String title = source.optString("title", "").trim();
-                String raw = source.optString("raw_title", "").trim();
-                if (title.isEmpty() && !raw.isEmpty()) {
-                    int separator = raw.indexOf(" - ");
-                    artist = separator >= 0 ? raw.substring(0, separator).trim() : "";
-                    title = separator >= 0 ? raw.substring(separator + 3).trim() : raw;
-                }
-                if (title.isEmpty()) return "{\"ok\":false,\"error\":\"title_empty\"}";
-                JSONObject result = new JSONObject();
-                result.put("ok", true);
-                result.put("station_id", "tvoefm");
-                result.put("artist", artist);
-                result.put("title", title);
-                result.put("raw", raw.isEmpty() ? (artist.isEmpty() ? title : artist + " - " + title) : raw);
-                String cover = source.optString("cover_url", "").trim();
-                if (cover.startsWith("/")) cover = "https://tvoefm.fun" + cover;
-                if (cover.startsWith("https://") || cover.startsWith("http://")) result.put("cover", cover);
-                return result.toString();
-            }
-        } catch (Exception e) {
-            return "{\"ok\":false,\"error\":\"metadata_unavailable\"}";
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
 
     private boolean readFully(InputStream input, byte[] buffer) throws IOException {
         int offset = 0;

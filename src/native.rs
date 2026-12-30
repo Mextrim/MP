@@ -90,7 +90,6 @@ enum Message {
     UpdateCheck(Value),
     UpdatePrepared(Value),
     Cover(u64, Option<egui::ColorImage>),
-    RadioMetadata(String, Option<(String, String)>),
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -164,8 +163,6 @@ struct App {
     widget_available: bool,
     output_devices: Vec<String>,
     pending_seek: Option<f64>,
-    radio_now: Option<(String, String)>,
-    radio_metadata_due: Option<Instant>,
     update_available: bool,
     update_ready: bool,
     update_busy: bool,
@@ -267,8 +264,6 @@ impl App {
             widget_available,
             output_devices,
             pending_seek: None,
-            radio_now: None,
-            radio_metadata_due: None,
             update_available: false,
             update_ready: false,
             update_busy: true,
@@ -417,8 +412,6 @@ impl App {
         self.playback = Playback::Loading;
         self.cover = None;
         self.pending_cover = None;
-        self.radio_now = None;
-        self.radio_metadata_due = None;
         if track.cover.starts_with("https://") {
             let url = track.cover.clone();
             self.task(move || {
@@ -499,14 +492,9 @@ impl App {
     fn sync_presence(&self) {
         let mut state = self.discord_state.write().unwrap();
         if let Some(t) = &self.current {
-            let (title, artist) = self
-                .radio_now
-                .as_ref()
-                .map(|(title, artist)| (title.clone(), artist.clone()))
-                .unwrap_or_else(|| (t.title.clone(), t.artist.clone()));
             *state = discord::DiscordActivityState {
-                title,
-                artist,
+                title: t.title.clone(),
+                artist: t.artist.clone(),
                 album: t.album.clone(),
                 cover: t.cover.clone(),
                 duration: t.duration,
@@ -718,18 +706,6 @@ impl App {
                         self.pending_cover = Some(img);
                     }
                 }
-                Message::RadioMetadata(id, metadata) => {
-                    if self.current.as_ref().is_some_and(|t| t.id == id) {
-                        self.radio_now = metadata;
-                        if let Some((title, artist)) = &self.radio_now {
-                            let _ = fs::write(
-                                self.dir.join("current_track.txt"),
-                                format!("{artist} — {title}"),
-                            );
-                        }
-                        self.sync_presence();
-                    }
-                }
                 _ => (),
             }
         }
@@ -760,13 +736,6 @@ impl App {
                                 format!("{} — {}", t.artist, t.title),
                             );
                         }
-                    }
-                    if self
-                        .current
-                        .as_ref()
-                        .is_some_and(|t| t.id == "radio-tvoefm")
-                    {
-                        self.radio_metadata_due = Some(Instant::now());
                     }
                     self.sync_presence();
                 }
@@ -810,33 +779,6 @@ impl App {
             let dir = self.dir.clone();
             self.task(move || {
                 Message::DevicePoll(native_api::yandex_request(&dir, "device/poll", json!({})))
-            });
-        }
-        if self.playback == Playback::Playing
-            && self.radio_metadata_due.is_some_and(|t| Instant::now() >= t)
-        {
-            self.radio_metadata_due = Some(Instant::now() + Duration::from_secs(30));
-            let id = self
-                .current
-                .as_ref()
-                .map(|t| t.id.clone())
-                .unwrap_or_default();
-            self.task(move || {
-                let metadata = ureq::get("https://tvoefm.fun/api/now")
-                    .call()
-                    .ok()
-                    .and_then(|r| r.into_body().read_to_string().ok())
-                    .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                    .and_then(|v| {
-                        let title = v["title"].as_str().unwrap_or("").trim().to_owned();
-                        let artist = v["artist"].as_str().unwrap_or("").trim().to_owned();
-                        if !title.is_empty() {
-                            Some((title, artist))
-                        } else {
-                            None
-                        }
-                    });
-                Message::RadioMetadata(id, metadata)
             });
         }
     }
@@ -1017,7 +959,7 @@ impl App {
         ui.heading("Радиостанции");
         let list = self.radio.iter().take(6).cloned().collect();
         self.track_list(ui, list);
-        if ui.button("Все 61 станция").clicked() {
+        if ui.button("Все 60 станций").clicked() {
             self.page = Page::Radio;
         }
     }
@@ -1412,13 +1354,8 @@ impl App {
             ui.vertical(|ui| {
                 ui.set_min_width(180.0);
                 if let Some(t) = &self.current {
-                    let (title, artist) = self
-                        .radio_now
-                        .as_ref()
-                        .map(|(title, artist)| (title.as_str(), artist.as_str()))
-                        .unwrap_or((&t.title, &t.artist));
-                    ui.label(RichText::new(title).size(17.0).strong());
-                    ui.label(RichText::new(artist).color(Color32::GRAY));
+                    ui.label(RichText::new(&t.title).size(17.0).strong());
+                    ui.label(RichText::new(&t.artist).color(Color32::GRAY));
                 } else {
                     ui.label(RichText::new("Ничего не играет").strong());
                 }

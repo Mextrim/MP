@@ -79,7 +79,7 @@ function setSource(src, allowFade = false, onReady = () => {}) {
     onReady();
   }
 }
-const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, tvoeFmTrack: null, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false };
+const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false };
 const playbackOptions = { shuffle: false, repeat: 'off', quality: 'auto', fade: true, history: [], played: [], sleepDeadline: 0, sleepTimer: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem('mex-mobile-playback') || '{}');
@@ -198,7 +198,7 @@ function stationCard(station) {
       <button class="station-play" data-action="play" aria-label="Слушать ${safeText(station.title)}"><i class="fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'}" aria-hidden="true"></i></button>
     </div>
     <button class="station-favorite${state.favorites.has(station.id) ? ' active' : ''}" data-action="favorite" aria-label="${state.favorites.has(station.id) ? 'Убрать из' : 'Добавить в'} избранное"><i class="${state.favorites.has(station.id) ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i></button>
-    <div class="station-meta"><span class="station-title">${safeText(station.title)}</span><span class="station-subtitle">${safeText(station.subtitle)}</span>${station.id === 'tvoefm' && state.tvoeFmTrack ? `<span class="station-now-playing">♫ ${safeText(state.tvoeFmTrack.artist ? `${state.tvoeFmTrack.artist} — ` : '')}${safeText(state.tvoeFmTrack.title)}</span>` : ''}</div>
+    <div class="station-meta"><span class="station-title">${safeText(station.title)}</span><span class="station-subtitle">${safeText(station.subtitle)}</span></div>
   </article>`;
 }
 
@@ -235,37 +235,13 @@ async function playStation(station) {
   state.currentType = 'radio';
   setSource(station.src, false, () => audio.play().catch(() => toast('Нажмите «Воспроизвести», чтобы начать эфир.')));
   $('#playerArt').src = station.cover;
-  const liveTrack = station.id === 'tvoefm' ? state.tvoeFmTrack : null;
-  $('#playerTitle').textContent = liveTrack?.title || station.title;
-  $('#playerSubtitle').textContent = liveTrack ? `${liveTrack.artist ? `${liveTrack.artist} · ` : ''}${station.title}` : station.subtitle;
+  $('#playerTitle').textContent = station.title;
+  $('#playerSubtitle').textContent = station.subtitle;
   $('#liveLabel').textContent = 'ПРЯМОЙ ЭФИР · LIVE';
   $('#playButton').disabled = false;
-  setMediaSession(liveTrack?.title || station.title, liveTrack ? `${liveTrack.artist ? `${liveTrack.artist} · ` : ''}${station.title}` : station.subtitle, station.cover);
+  setMediaSession(station.title, station.subtitle, station.cover);
   renderStations();
   updatePlayerButtons();
-}
-
-async function refreshTvoeFmTrack() {
-  try {
-    const response = await fetch('https://tvoefm.fun/api/now', { cache: 'no-store' });
-    if (!response.ok) return;
-    const data = await response.json();
-    const title = String(data.title || data.raw_title || '').trim();
-    if (!title || data.online === false) return;
-    const track = { title, artist: String(data.artist || '').trim() };
-    if (state.tvoeFmTrack?.title === track.title && state.tvoeFmTrack?.artist === track.artist) return;
-    state.tvoeFmTrack = track;
-    if (state.stations.length) renderStations();
-    if (state.currentType === 'radio' && state.currentId === 'tvoefm') {
-      const station = state.stations.find(item => item.id === 'tvoefm');
-      if (station) {
-        const subtitle = `${track.artist ? `${track.artist} · ` : ''}${station.title}`;
-        $('#playerTitle').textContent = track.title;
-        $('#playerSubtitle').textContent = subtitle;
-        setMediaSession(track.title, subtitle, station.cover);
-      }
-    }
-  } catch { /* The station API must allow CORS for the PWA origin. */ }
 }
 
 function setMediaSession(title, artist, artwork) {
@@ -904,11 +880,6 @@ async function boot() {
     if (!response.ok) throw new Error('Station list unavailable');
     state.stations = await response.json();
     renderStations();
-    refreshTvoeFmTrack();
-    setInterval(refreshTvoeFmTrack, 20000);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) refreshTvoeFmTrack();
-    });
   } catch {
     toast('Не удалось загрузить список радио. Проверьте интернет.');
   }

@@ -298,7 +298,7 @@ mod tests {
     use super::*;
     #[test]
     fn radio_and_tokens() {
-        assert_eq!(radio_tracks().len(), 61);
+        assert_eq!(radio_tracks().len(), 60);
         assert_eq!(
             parse_vk_token("https://example.test/#access_token=abc&user_id=1"),
             "abc"
