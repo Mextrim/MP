@@ -1257,7 +1257,7 @@ function playTrack(track, playlist = null) {
     if (currentIndex < 0) currentIndex = 0;
   }
 
-  const isRadio = !!(track.isRadio || !track.duration);
+  const isRadio = !!(track.isRadio || (!track.duration && track.source !== 'yandex'));
   if (isRadio) {
     if (!track.stationId && track.id) {
       track.stationId = String(track.id).replace(/^radio-/, '');
@@ -2532,7 +2532,7 @@ function renderTrackList(tracks, targetElementId) {
     const canAddToVk = allowAddVk && !track.isRadio && track.owner_id && track.id;
     const alreadyInMy = canAddToVk && isTrackInMyMusic(track);
     const coverPlayIcon = isPlayingCurrent && isPlaying ? 'fa-pause' : 'fa-play';
-    const canCacheOffline = isAndroid && !track.isRadio && track.src && !String(track.id || '').startsWith('local-');
+    const canCacheOffline = isAndroid && track.source !== 'yandex' && !track.isRadio && track.src && !String(track.id || '').startsWith('local-');
     const isCached = canCacheOffline && isTrackCached(track);
     const isFavNow = !!(track.liked || favoriteTracks.some(t => t.id === track.id || (t.title === track.title && t.artist === track.artist)));
     const favBtnTitle = (activeVkPlaylist && track.owner_id && track.id && !isTrackInMyMusic(track))

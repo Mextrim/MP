@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=20261212">
+  <link rel="stylesheet" href="./style.css?v=20261230">
   <title>Mex Player — музыка рядом</title>
 </head>
 <body>
@@ -144,6 +144,7 @@
       <button class="skip-button" id="nextButton" aria-label="Следующий трек" title="Следующий трек" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6l11 6-11 6z"/></svg>
       </button>
+      <button class="volume-button" id="optionsButton" aria-label="Параметры воспроизведения" title="Параметры воспроизведения" aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
       <button class="volume-button" id="volumeButton" aria-label="Громкость" title="Громкость" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path class="volume-waves" d="M16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>
       </button>
@@ -157,9 +158,18 @@
       </div>
       <p class="volume-note" id="volumeNote"></p>
     </div>
+    <div class="volume-popover playback-options hidden" id="playbackOptions" role="group" aria-label="Параметры воспроизведения">
+      <div class="volume-popover-heading"><strong>Воспроизведение</strong><button id="closeOptions" aria-label="Закрыть">×</button></div>
+      <label id="seekLabel" class="hidden">Позиция <input id="seekSlider" type="range" min="0" max="100" value="0" aria-label="Позиция трека"></label>
+      <button id="shuffleButton" aria-pressed="false">Перемешивание · выкл.</button>
+      <button id="repeatButton">Повтор · выкл.</button>
+      <label>Таймер сна <select id="sleepSelect"><option value="0">Выкл.</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
+      <small id="sleepStatus" aria-live="polite"></small>
+    </div>
     <audio id="audioPlayer" preload="none" playsinline></audio>
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=20261212" defer></script>
+  <script src="./playback.js?v=20261230" defer></script>
+  <script src="./app.js?v=20261230" defer></script>
 </body>
 </html>

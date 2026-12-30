@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const { nextIndex } = require('./playback.js');
+assert.equal(nextIndex({ length: 3, index: 2, automatic: true }), -1);
+assert.equal(nextIndex({ length: 3, index: 2, automatic: true, repeat: 'all' }), 0);
+assert.equal(nextIndex({ length: 3, index: 1, automatic: true, repeat: 'one' }), 1);
+assert.equal(nextIndex({ length: 3, index: 1, shuffle: true }, () => 0), 0);
+assert.equal(nextIndex({ length: 3, index: 1, direction: -1, shuffle: true, previous: [2] }), 2);
+assert.equal(nextIndex({ length: 0, index: -1 }), -1);
+assert.equal(nextIndex({ length: 1, index: 0, automatic: true }), -1);
+assert.equal(nextIndex({ length: 3, index: 1, shuffle: true, automatic: true, played: [0, 1] }, () => 0), 2);
+assert.equal(nextIndex({ length: 3, index: 2, shuffle: true, automatic: true, played: [0, 1, 2] }), -1);

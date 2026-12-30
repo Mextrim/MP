@@ -290,3 +290,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .play-button { flex-basis: 41px; width: 41px; height: 41px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+.playback-options { display: grid; gap: 8px; width: min(290px, calc(100vw - 42px)); }
+.playback-options > button, .playback-options select { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--control-bg); color: var(--text); padding: 6px 9px; font: inherit; }
+.playback-options label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
+.playback-options input { width: 100%; accent-color: var(--blue); }
+.playback-options small { color: var(--muted); }
+#shuffleButton[aria-pressed="true"], #optionsButton[aria-expanded="true"] { color: var(--blue); }

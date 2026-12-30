@@ -2,6 +2,12 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const audio = $('#audioPlayer');
 const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, tvoeFmTrack: null, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false };
+const playbackOptions = { shuffle: false, repeat: 'off', history: [], played: [], sleepDeadline: 0, sleepTimer: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem('mex-mobile-playback') || '{}');
+  playbackOptions.shuffle = saved.shuffle === true;
+  if (['off', 'all', 'one'].includes(saved.repeat)) playbackOptions.repeat = saved.repeat;
+} catch { /* optional */ }
 const themeKeys = ['midnight', 'neon', 'emerald', 'sunset', 'arctic'];
 const themeColors = { midnight: '#0b0c12', neon: '#0d0915', emerald: '#08110f', sunset: '#120d0b', arctic: '#edf2fb' };
 let activeTheme = 'midnight';
@@ -66,6 +72,7 @@ function setPlayerVolume(value) {
 }
 
 function showVolumePanel(show = true) {
+  if (show) showPlaybackOptions(false);
   const panel = $('#volumePopover');
   panel.classList.toggle('hidden', !show);
   $('#volumeButton').setAttribute('aria-expanded', String(show));
@@ -482,6 +489,10 @@ function setVkMode(mode) {
 
 function playVkTrack(track, queue = state.vkTracks) {
   if (!track?.src) { toast('VK не вернул ссылку воспроизведения для этого трека.'); return; }
+  if (queue !== state.vkQueue) {
+    playbackOptions.history = [];
+    playbackOptions.played = [queue.indexOf(track)].filter(i => i >= 0);
+  }
   const key = `${track.owner_id}_${track.id}`;
   if (state.currentType === 'vk' && state.currentId === key && !audio.paused) { audio.pause(); return; }
   state.currentId = key;
@@ -500,10 +511,27 @@ function playVkTrack(track, queue = state.vkTracks) {
   audio.play().catch(() => toast('VK не открыл этот трек. Попробуйте обновить список или выбрать другой.'));
 }
 
-function playNextVkTrack(direction) {
-  if (!state.vkQueue.length) return;
-  state.vkQueueIndex = (state.vkQueueIndex + direction + state.vkQueue.length) % state.vkQueue.length;
-  playVkTrack(state.vkQueue[state.vkQueueIndex], state.vkQueue);
+function playNextVkTrack(direction, automatic = false) {
+  const old = state.vkQueueIndex;
+  const previous = playbackOptions.history;
+  const next = MexPlayback.nextIndex({ length: state.vkQueue.length, index: old, direction,
+    automatic, repeat: playbackOptions.repeat, shuffle: playbackOptions.shuffle, previous, played: playbackOptions.played });
+  if (next < 0) return;
+  if (direction > 0) {
+    if (playbackOptions.played.length >= state.vkQueue.length) playbackOptions.played = [];
+    if (!playbackOptions.played.includes(next)) playbackOptions.played.push(next);
+  }
+  if (direction < 0 && playbackOptions.shuffle && previous.length) previous.pop();
+  else if (direction > 0 && next !== old) {
+    previous.push(old);
+    if (previous.length > 200) previous.shift();
+  }
+  if (next === old) {
+    audio.currentTime = 0;
+    audio.play().catch(() => toast('Не удалось повторить трек.'));
+    return;
+  }
+  playVkTrack(state.vkQueue[next], state.vkQueue);
 }
 
 function playNextTrack() {
@@ -623,7 +651,7 @@ themeMenu.addEventListener('click', event => {
   $('#themeToggle').setAttribute('aria-expanded', 'false');
 });
 document.addEventListener('click', event => {
-  if (!event.target.closest('.player')) showVolumePanel(false);
+  if (!event.target.closest('.player')) { showVolumePanel(false); showPlaybackOptions(false); }
   if (!event.target.closest('.theme-picker')) {
     themeMenu.classList.add('hidden');
     $('#themeToggle').setAttribute('aria-expanded', 'false');
@@ -681,14 +709,80 @@ audio.addEventListener('volumechange', () => {
   updateTransportControls();
 });
 audio.addEventListener('ended', () => {
-  if (state.currentType === 'vk' && state.vkQueue.length > 1) playNextVkTrack(1);
-  else updatePlayerButtons();
+  if (state.currentType === 'vk') playNextVkTrack(1, true);
+  updatePlayerButtons();
 });
 audio.addEventListener('error', () => {
   if (!audio.src) return;
   if (state.currentType === 'vk') refreshVkStream();
-  else toast('Не удалось подключиться к потоку. Попробуйте другую станцию.');
+  else toast('Не удалось подключиться к потоку. Попробуйте ещё раз.');
 });
+
+function savePlaybackOptions() {
+  try { localStorage.setItem('mex-mobile-playback', JSON.stringify({ shuffle: playbackOptions.shuffle, repeat: playbackOptions.repeat })); } catch { /* optional */ }
+  $('#shuffleButton').textContent = 'Перемешивание · ' + (playbackOptions.shuffle ? 'вкл.' : 'выкл.');
+  $('#shuffleButton').setAttribute('aria-pressed', String(playbackOptions.shuffle));
+  $('#repeatButton').textContent = 'Повтор · ' + ({ off: 'выкл.', all: 'все', one: 'один' })[playbackOptions.repeat];
+}
+function showPlaybackOptions(show) {
+  $('#playbackOptions').classList.toggle('hidden', !show);
+  $('#optionsButton').setAttribute('aria-expanded', String(show));
+  if (show) showVolumePanel(false);
+}
+function updateSeek() {
+  const available = state.currentType === 'vk' && Number.isFinite(audio.duration) && audio.duration > 0;
+  $('#seekLabel').classList.toggle('hidden', !available);
+  if (available) $('#seekSlider').value = String(Math.round(audio.currentTime / audio.duration * 100));
+}
+function checkSleepTimer() {
+  if (!playbackOptions.sleepDeadline) return;
+  const left = playbackOptions.sleepDeadline - Date.now();
+  if (left <= 0) {
+    audio.pause();
+    playbackOptions.sleepDeadline = 0;
+    $('#sleepSelect').value = '0';
+    $('#sleepStatus').textContent = '';
+    toast('Таймер сна остановил воспроизведение.');
+  } else {
+    $('#sleepStatus').textContent = 'Осталось примерно ' + Math.ceil(left / 60000) + ' мин.';
+    playbackOptions.sleepTimer = setTimeout(checkSleepTimer, Math.min(left, 60000));
+  }
+}
+$('#optionsButton').addEventListener('click', event => {
+  event.stopPropagation();
+  showPlaybackOptions($('#playbackOptions').classList.contains('hidden'));
+});
+$('#closeOptions').addEventListener('click', () => showPlaybackOptions(false));
+$('#playbackOptions').addEventListener('click', event => event.stopPropagation());
+$('#shuffleButton').addEventListener('click', () => {
+  playbackOptions.shuffle = !playbackOptions.shuffle;
+  playbackOptions.history = [];
+  playbackOptions.played = [state.vkQueueIndex].filter(i => i >= 0);
+  savePlaybackOptions();
+});
+$('#repeatButton').addEventListener('click', () => {
+  playbackOptions.repeat = ({ off: 'all', all: 'one', one: 'off' })[playbackOptions.repeat];
+  savePlaybackOptions();
+});
+$('#seekSlider').addEventListener('input', event => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(event.target.value) / 100;
+});
+$('#sleepSelect').addEventListener('change', event => {
+  clearTimeout(playbackOptions.sleepTimer);
+  const minutes = Number(event.target.value);
+  playbackOptions.sleepDeadline = minutes ? Date.now() + minutes * 60000 : 0;
+  $('#sleepStatus').textContent = '';
+  checkSleepTimer();
+});
+audio.addEventListener('timeupdate', updateSeek);
+audio.addEventListener('durationchange', updateSeek);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && playbackOptions.sleepDeadline) {
+    clearTimeout(playbackOptions.sleepTimer);
+    checkSleepTimer();
+  }
+});
+savePlaybackOptions();
 
 function showInstallHelp() {
   $('#installCard').classList.remove('collapsed');

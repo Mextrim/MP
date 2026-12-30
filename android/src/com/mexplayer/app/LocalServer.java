@@ -55,6 +55,7 @@ public class LocalServer {
         "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)"
     };
 
+    private final YandexMusic yandex;
     private final Context context;
     private final AssetManager assets;
     private final File sessionFile;
@@ -69,6 +70,7 @@ public class LocalServer {
     public LocalServer(Context ctx) {
         this.context = ctx.getApplicationContext();
         this.assets = this.context.getAssets();
+        this.yandex = new YandexMusic(this.context);
         File appDataDir = new File(this.context.getFilesDir(), "mplayer");
         if (!appDataDir.exists()) appDataDir.mkdirs();
         this.sessionFile = new File(appDataDir, "vk_session.json");
@@ -217,6 +219,38 @@ public class LocalServer {
                 return;
             }
 
+            if (path.startsWith("/api/yandex/")) {
+                for (String h : headerLines) {
+                    String lower = h.toLowerCase(java.util.Locale.ROOT);
+                    if (lower.startsWith("host:")) {
+                        String host = h.substring(5).trim();
+                        if (!host.equals("127.0.0.1:" + PORT) && !host.equals("localhost:" + PORT)) {
+                            sendJson(out, YandexMusic.object("ok", false, "error", "forbidden").toString());
+                            return;
+                        }
+                    }
+                    if (lower.startsWith("origin:")) {
+                        String origin = h.substring(7).trim();
+                        if (!origin.equals("http://127.0.0.1:" + PORT) && !origin.equals("http://localhost:" + PORT)) {
+                            sendJson(out, YandexMusic.object("ok", false, "error", "forbidden").toString());
+                            return;
+                        }
+                    }
+                    if (lower.startsWith("sec-fetch-site:") && lower.contains("cross-site")) {
+                        sendJson(out, YandexMusic.object("ok", false, "error", "forbidden").toString());
+                        return;
+                    }
+                }
+                Map<String, String> params = parseQuery(query);
+                if (path.equals("/api/yandex/stream") && method.equals("GET")) {
+                    String url = yandex.playbackUrl(params.get("id"), params.get("album"));
+                    if (url.isEmpty()) sendResponse(out, 503, "text/plain", new byte[0], false);
+                    else proxyAudioStream(out, url, rangeHeader);
+                } else {
+                    sendJson(out, yandex.handle(method, path, params, body).toString());
+                }
+                return;
+            }
             if (path.equals("/api/health")) {
                 sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_charts\",\"vk_add\",\"local_music\",\"audio_proxy\",\"mp3_download\"]}");
                 return;

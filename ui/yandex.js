@@ -7,6 +7,7 @@ let yandexSearchSeq = 0;
 let yandexLibrarySeq = 0;
 let yandexLoginSeq = 0;
 let yandexLoginTimer;
+let yandexVerificationUrl = "";
 
 async function yandexRequest(path, body) {
   let response;
@@ -41,7 +42,13 @@ function resetYandexLogin() {
 }
 
 async function openYandexLogin() {
-  try { await yandexRequest('device/open', {}); }
+  try {
+    if (window.MexAndroid && window.MexAndroid.openExternalUrl && yandexVerificationUrl) {
+      window.MexAndroid.openExternalUrl(yandexVerificationUrl);
+      return;
+    }
+    await yandexRequest('device/open', {});
+  }
   catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
 }
 
@@ -60,6 +67,7 @@ async function startYandexLogin() {
   try {
     const data = await yandexRequest('device/start', {});
     if (seq !== yandexLoginSeq) return;
+    yandexVerificationUrl = data.verificationUrl || '';
     document.getElementById('yandexDeviceCode').textContent = data.userCode;
     document.getElementById('yandexDevicePanel').style.display = '';
     message.textContent = 'Ожидаем подтверждения в браузере…';
