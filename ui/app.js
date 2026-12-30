@@ -1354,7 +1354,6 @@ function playTrack(track, playlist = null) {
 
   currentTrack = track;
   radioErrorRetries = 0;
-  recordTrackPlay(track);
   audioErrorRetries = 0;
   if (audioRecoveryTimer) {
     clearTimeout(audioRecoveryTimer);
@@ -5092,8 +5091,6 @@ window.addEventListener('keydown', (e) => {
     toggleMute();
   } else if (e.code === 'KeyF') {
     toggleMiniPlayer();
-  } else if (e.code === 'KeyC' && e.ctrlKey && !String(window.getSelection() || '').trim()) {
-    copyCurrentTrackTitle();
   } else if (e.code === 'Escape') {
     hideDownloadPill();
     closeRadioQualityMenu();
@@ -5267,119 +5264,6 @@ function fadeAudioVolume(fromVol, toVol, durationMs, onDone) {
     }
   }, stepMs);
 }
-
-async function copyCurrentTrackTitle() {
-  if (!currentTrack || !currentTrack.title) {
-    showToast('Сейчас ничего не играет', 'fa-solid fa-music');
-    return;
-  }
-  const artist = (currentTrack.artist || '').trim();
-  const title = (currentTrack.title || '').trim();
-  const text = artist ? `${artist} — ${title}` : title;
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    showToast(`Скопировано: ${text}`, 'fa-solid fa-copy', true);
-  } catch (_) {
-    showToast('Не удалось скопировать название', 'fa-solid fa-triangle-exclamation', true);
-  }
-}
-
-const STATS_STORAGE_KEY = 'vkplayer_listening_stats';
-let listeningStats = { totalPlays: 0, totalSeconds: 0, tracks: {} };
-let statsTickCounter = 0;
-
-function loadListeningStats() {
-  try {
-    const raw = safeStorage.get(STATS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      listeningStats = {
-        totalPlays: Number(parsed.totalPlays) || 0,
-        totalSeconds: Number(parsed.totalSeconds) || 0,
-        tracks: parsed.tracks && typeof parsed.tracks === 'object' ? parsed.tracks : {}
-      };
-    }
-  } catch (_) {}
-  renderListeningStats();
-}
-
-function saveListeningStats() {
-  try {
-    safeStorage.set(STATS_STORAGE_KEY, JSON.stringify(listeningStats));
-  } catch (_) {}
-}
-
-function recordTrackPlay(track) {
-  if (!track || !track.title) return;
-  listeningStats.totalPlays += 1;
-  const label = track.artist ? `${track.artist} — ${track.title}` : track.title;
-  listeningStats.tracks[label] = (listeningStats.tracks[label] || 0) + 1;
-  // Keep top 50 entries so localStorage stays tiny
-  const entries = Object.entries(listeningStats.tracks);
-  if (entries.length > 50) {
-    entries.sort((a, b) => b[1] - a[1]);
-    listeningStats.tracks = Object.fromEntries(entries.slice(0, 50));
-  }
-  saveListeningStats();
-  renderListeningStats();
-}
-
-function formatListeningDuration(totalSec) {
-  const mins = Math.floor((totalSec || 0) / 60);
-  if (mins < 60) return `${mins} мин`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${h} ч ${m} мин`;
-}
-
-function renderListeningStats() {
-  const elPlays = document.getElementById('statTotalPlays');
-  if (elPlays) elPlays.textContent = String(listeningStats.totalPlays);
-  const elTime = document.getElementById('statTotalTime');
-  if (elTime) elTime.textContent = formatListeningDuration(listeningStats.totalSeconds);
-  const elTop = document.getElementById('statTopTracks');
-  if (elTop) {
-    const top = Object.entries(listeningStats.tracks)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3);
-    if (!top.length) {
-      elTop.textContent = 'Пока нет данных — включи пару треков!';
-    } else {
-      elTop.innerHTML = '<div style="margin-bottom:6px;font-weight:600;color:var(--text);">Топ любимых:</div>' +
-        top.map(([name, count], idx) =>
-          `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><span>${idx + 1}. ${escapeHtml(name)}</span><span style="color:var(--accent);font-weight:600;">${count}×</span></div>`
-        ).join('');
-    }
-  }
-}
-
-function resetListeningStats() {
-  listeningStats = { totalPlays: 0, totalSeconds: 0, tracks: {} };
-  saveListeningStats();
-  renderListeningStats();
-  showToast('Статистика сброшена', 'fa-solid fa-trash', true);
-}
-
-setInterval(() => {
-  if (isPlaying && audio && !audio.paused) {
-    listeningStats.totalSeconds += 1;
-    statsTickCounter++;
-    if (statsTickCounter >= 15) {
-      statsTickCounter = 0;
-      saveListeningStats();
-      renderListeningStats();
-    }
-  }
-}, 1000);
 
 async function applyAudioOutputDevice(deviceId) {
   if (window.MexAndroid) return true;
@@ -5690,7 +5574,6 @@ function initApp() {
   loadAppSettings();
   applyAppSettings();
   refreshAudioOutputDevices(false);
-  loadListeningStats();
 
   // Initialize audio volume and unmute state
   audio.volume = volume;

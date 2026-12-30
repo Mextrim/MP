@@ -6,7 +6,7 @@
   <title>MP (MEX PLAYER)</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=2.1.0">
+  <link rel="stylesheet" href="style.css?v=2.1.1">
   <link rel="stylesheet" href="studio.css?v=1">
 </head>
 <body>
@@ -1118,39 +1118,6 @@
           </div>
         </div>
 
-        <div class="settings-card" id="statsSettingsCard" style="margin-bottom:20px">
-          <div class="settings-card-header">
-            <div class="settings-icon-badge" style="background:linear-gradient(135deg,#a855f7,#ec4899)">
-              <i class="fa-solid fa-chart-column"></i>
-            </div>
-            <div>
-              <h3 class="settings-card-title">Твоя статистика</h3>
-              <p class="settings-card-desc">Хранится на этом устройстве. Прослушанные треки, время и топ любимых.</p>
-            </div>
-          </div>
-
-          <div id="listeningStatsContainer" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px;">
-            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:14px;">
-              <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;"><i class="fa-solid fa-play"></i> Треков запущено</div>
-              <div id="statTotalPlays" style="font-size:24px;font-weight:700;">0</div>
-            </div>
-            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:14px;">
-              <div style="font-size:12px;color:var(--text-dim);margin-bottom:4px;"><i class="fa-solid fa-clock"></i> Время с музыкой</div>
-              <div id="statTotalTime" style="font-size:24px;font-weight:700;">0 мин</div>
-            </div>
-          </div>
-
-          <div id="statTopTracks" style="font-size:13px;color:var(--text-dim);margin-bottom:14px;">
-            Пока нет данных — включи пару треков!
-          </div>
-
-          <div class="settings-footer-actions">
-            <button class="btn-ghost" onclick="resetListeningStats()">
-              <i class="fa-solid fa-trash"></i> Сбросить статистику
-            </button>
-          </div>
-        </div>
-
         <div class="hero-banner" style="margin-bottom:20px">
           <h3 style="font-size:16px;margin-bottom:8px"><i class="fa-brands fa-vk" style="color:var(--accent);margin-right:8px"></i> Синхронизация с ВКонтакте</h3>
           <p class="hero-desc">Подключите ваш токен VK для доступа к полному каталогу вашей музыки, плейлистам и рекомендациям.</p>
@@ -1361,10 +1328,6 @@
     <!-- Right: Tools & Volume -->
     <div class="player-right">
       <button class="speed-pill-btn" id="btnRadioQuality" style="display:none" title="Качество потока" onclick="openRadioQualityMenu(currentTrack && currentTrack.stationId, this)"></button>
-
-      <button class="ctrl-btn" id="btnCopyTrack" title="Копировать название трека (Ctrl+C)" onclick="copyCurrentTrackTitle()">
-        <i class="fa-solid fa-copy"></i>
-      </button>
 
       <button class="ctrl-btn" id="btnQueueToggle" title="Очередь воспроизведения" onclick="toggleQueueDrawer()">
         <i class="fa-solid fa-list-ol"></i>
@@ -1680,9 +1643,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.1.0"></script>
+  <script src="app.js?v=2.1.1"></script>
   <script src="mobile-nav.js?v=3.0.8"></script>
-  <script src="yandex.js?v=2.1.0"></script>
+  <script src="yandex.js?v=2.1.1"></script>
 </body>
 </html>
 
