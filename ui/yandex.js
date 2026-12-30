@@ -7,6 +7,7 @@ let yandexSearchSeq = 0;
 let yandexLibrarySeq = 0;
 let yandexLibraryOffset = -1;
 let yandexLibraryLoading = false;
+let yandexLibraryTotal = null;
 let yandexLoginSeq = 0;
 let yandexLoginTimer;
 let yandexResumeLogin = null;
@@ -165,6 +166,20 @@ function setYandexAccount(connected, name = '') {
   document.getElementById('yandexAuth').style.display = connected ? 'none' : '';
   document.getElementById('yandexAccount').style.display = connected ? 'flex' : 'none';
   document.getElementById('yandexAccountName').textContent = connected ? `Аккаунт · ${name}` : '';
+  document.getElementById('yandexCollectionControls').hidden = !connected;
+  document.getElementById('yandexLibraryHeading').hidden = !connected;
+}
+
+function playYandexLibrary(shuffled = false) {
+  const tracks = yandexLibrary.filter(isTrackPlayable);
+  if (!tracks.length) {
+    showToast('Сначала загрузите треки коллекции', 'fa-solid fa-music');
+    return;
+  }
+  if (shuffled && !isShuffle) toggleShuffle(true);
+  if (!shuffled && isShuffle) toggleShuffle(true);
+  const first = shuffled ? tracks[Math.floor(Math.random() * tracks.length)] : tracks[0];
+  playTrack(first, tracks);
 }
 
 async function openYandexView() {
@@ -186,7 +201,9 @@ async function loadYandexLibrary() {
   yandexLikedIds.clear();
   yandexLibraryOffset = 0;
   yandexLibraryLoading = false;
+  yandexLibraryTotal = null;
   document.getElementById('yandexLibraryList').innerHTML = '';
+  document.getElementById('yandexLibraryCount').textContent = '';
   await loadMoreYandexLibrary(seq);
 }
 
@@ -211,6 +228,8 @@ async function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
     }
     yandexLibraryOffset = Number.isInteger(data.nextOffset) && data.nextOffset > offset ? data.nextOffset : -1;
     renderTrackList(yandexLibrary, 'yandexLibraryList', previousLength);
+    if (Number.isInteger(data.total)) yandexLibraryTotal = data.total;
+    document.getElementById('yandexLibraryCount').textContent = String(yandexLibraryTotal ?? yandexLibrary.length);
     message.textContent = yandexLibrary.length
       ? `Загружено треков: ${yandexLibrary.length}${Number.isInteger(data.total) ? ' из ' + data.total : ''}`
       : 'В коллекции пока нет треков.';
@@ -243,6 +262,7 @@ async function disconnectYandex() {
     yandexLibraryLoading = false;
     document.getElementById('yandexMoreButton').hidden = true;
     yandexLibrary = [];
+    yandexLibraryTotal = null;
     yandexLikedIds.clear();
     setYandexAccount(false);
     document.getElementById('yandexLibraryList').innerHTML = '';
@@ -276,7 +296,10 @@ async function toggleYandexLike(event, track, button) {
       renderTrackList(yandexLibrary, 'yandexLibraryList');
     } else {
       yandexLibrary.push(track);
+      renderTrackList(yandexLibrary, 'yandexLibraryList');
     }
+    if (yandexLibraryTotal !== null) yandexLibraryTotal = Math.max(0, yandexLibraryTotal + (liked ? 1 : -1));
+    document.getElementById('yandexLibraryCount').textContent = String(yandexLibraryTotal ?? yandexLibrary.length);
     showToast(liked ? 'Добавлено в Яндекс Музыку' : 'Удалено из Яндекс Музыки', 'fa-solid fa-music');
   } catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
   finally { button.disabled = false; }

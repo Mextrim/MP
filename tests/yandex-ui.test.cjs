@@ -55,3 +55,22 @@ test('supports the desktop response and exposes expired sessions', async () => {
   assert.equal(expired.element('yandexAuth').style.display, '');
   assert.equal(expired.element('yandexMoreButton').hidden, true);
 });
+
+test('collection controls follow account state and play loaded tracks', async () => {
+  const app = await createApp({ 0: { ok: true, tracks: [{ yandexId: '1' }, { yandexId: '2' }], total: 25 } });
+  assert.equal(app.element('yandexCollectionControls').hidden, true);
+  app.run("setYandexAccount(true, 'Listener')");
+  await app.run('loadYandexLibrary()');
+  assert.equal(app.element('yandexCollectionControls').hidden, false);
+  assert.equal(app.element('yandexLibraryCount').textContent, '25');
+  const played = [];
+  app.context.isShuffle = false;
+  app.context.isTrackPlayable = () => true;
+  app.context.toggleShuffle = () => { app.context.isShuffle = !app.context.isShuffle; };
+  app.context.playTrack = (track, list) => played.push([track.yandexId, list.length]);
+  app.run('playYandexLibrary(false)');
+  app.run('playYandexLibrary(true)');
+  assert.deepEqual(played[0], ['1', 2]);
+  assert.equal(played[1][1], 2);
+  assert.equal(app.context.isShuffle, true);
+});

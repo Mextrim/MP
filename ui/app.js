@@ -1799,7 +1799,7 @@ function playMyMusicShuffled() {
   const list = (activeVkPlaylistTracks && activeVkPlaylistTracks.length > 0) ? activeVkPlaylistTracks : myMusicTracks;
   const playable = list.filter(isTrackPlayable);
   if (playable.length === 0) {
-    showToast('Нет доступных треков в Моей музыке VK', 'fa-solid fa-music');
+    showToast('Нет доступных треков в VK Музыке', 'fa-solid fa-music');
     return;
   }
   isShuffle = true;
@@ -2551,7 +2551,7 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     const isCached = canCacheOffline && isTrackCached(track);
     const isFavNow = !!(track.liked || favoriteTracks.some(t => t.id === track.id || (t.title === track.title && t.artist === track.artist)));
     const favBtnTitle = (activeVkPlaylist && track.owner_id && track.id && !isTrackInMyMusic(track))
-      ? 'Лайк и добавить в Мою музыку VK'
+      ? 'Лайк и добавить в VK Музыку'
       : 'Нравится';
 
     row.innerHTML = `
@@ -2570,7 +2570,7 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
       <div class="track-duration">${formatTime(track.duration)}</div>
       <div class="track-actions">
         ${canAddToVk ? `
-          <button class="track-act-btn btn-add-vk ${alreadyInMy ? 'added' : ''}" title="${alreadyInMy ? 'Уже в Моей музыке VK' : 'Добавить к себе на страницу VK'}">
+          <button class="track-act-btn btn-add-vk ${alreadyInMy ? 'added' : ''}" title="${alreadyInMy ? 'Уже в VK Музыке' : 'Добавить к себе на страницу VK'}">
             <i class="fa-solid ${alreadyInMy ? 'fa-check' : 'fa-plus'}"></i>
           </button>` : ''}
         ${canCacheOffline ? `
@@ -3387,7 +3387,7 @@ async function addToVkPage(e, track, btnEl) {
       if (btnEl) {
         btnEl.disabled = false;
         btnEl.classList.add('added');
-        btnEl.title = 'Уже в Моей музыке VK';
+        btnEl.title = 'Уже в VK Музыке';
         btnEl.innerHTML = '<i class="fa-solid fa-check"></i>';
       }
       updatePlayerUI();
@@ -5516,7 +5516,7 @@ function initApp() {
       'tab-radio': 'Радио',
       'tab-favradio': 'Любимое',
       'tab-charts': 'Чарты',
-      'tab-mymusic': 'Музыка',
+      'tab-mymusic': 'VK Музыка',
       'tab-local': 'Файлы',
       'tab-settings': 'Опции'
     };

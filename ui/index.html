@@ -6,7 +6,7 @@
   <title>Mex Player</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=1.9.20">
+  <link rel="stylesheet" href="style.css?v=2.0.5">
 </head>
 <body>
 
@@ -106,8 +106,8 @@
 
       <div class="nav-section-title">Моя коллекция</div>
       <div class="nav-item" onclick="switchTab('mymusic')" id="tab-mymusic">
-        <i class="fa-solid fa-headphones"></i>
-        <span class="desktop-nav-label">Моя музыка</span><span class="mobile-nav-label">Музыка</span>
+        <i class="fa-brands fa-vk"></i>
+        <span class="desktop-nav-label">VK Музыка</span><span class="mobile-nav-label">VK Музыка</span>
         <span class="badge" id="myMusicCount">0</span>
       </div>
       <div class="nav-item" onclick="switchTab('local')" id="tab-local">
@@ -167,8 +167,15 @@
     <main class="main-content" id="mainContent">
 
       <section class="view-section" id="view-yandex">
-        <h2 class="section-title"><span class="section-icon-badge"><i class="fa-solid fa-music"></i></span> Яндекс Музыка</h2>
-        <div id="yandexAuth" style="padding:20px;margin-bottom:20px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px">
+        <div class="section-header">
+          <h2 class="section-title"><span class="section-icon-badge"><i class="fa-solid fa-music"></i></span> Яндекс Музыка</h2>
+          <div class="section-actions yandex-collection-actions" id="yandexCollectionControls" hidden>
+            <button type="button" class="btn-primary" onclick="playYandexLibrary(true)"><i class="fa-solid fa-shuffle"></i> Перемешать</button>
+            <button type="button" class="btn-ghost" onclick="playYandexLibrary(false)"><i class="fa-solid fa-play"></i> Слушать</button>
+          </div>
+        </div>
+        <div id="yandexAuth" class="yandex-panel">
+          <strong>Подключение аккаунта</strong>
           <p style="margin-bottom:12px;color:var(--text-secondary)">Войдите в аккаунт Яндекса в браузере и подтвердите код устройства.</p>
           <button type="button" class="btn-primary" id="yandexLoginBtn" onclick="startYandexLogin()"><i class="fa-solid fa-right-to-bracket"></i> Войти через Яндекс</button>
           <div id="yandexDevicePanel" style="display:none;margin-top:16px">
@@ -188,13 +195,17 @@
             </form>
           </details>
         </div>
-        <div id="yandexAccount" style="display:none;margin-bottom:20px;align-items:center;gap:12px;flex-wrap:wrap">
-          <span id="yandexAccountName"></span>
-          <button class="btn-ghost" onclick="loadYandexLibrary()">Обновить коллекцию</button>
-          <button class="btn-ghost" onclick="disconnectYandex()">Отключить</button>
+        <div id="yandexAccount" class="yandex-panel yandex-account" style="display:none">
+          <span class="yandex-account-label"><i class="fa-solid fa-circle-check"></i> <span id="yandexAccountName"></span></span>
+          <div class="yandex-account-actions">
+            <button class="btn-ghost" onclick="loadYandexLibrary()"><i class="fa-solid fa-arrows-rotate"></i> Обновить</button>
+            <button class="btn-ghost" onclick="disconnectYandex()">Отключить</button>
+          </div>
         </div>
-        <p id="yandexMessage" style="color:var(--text-secondary);margin-bottom:12px"></p>
-        <h3 class="section-title" style="font-size:16px">Мне нравится</h3>
+        <div class="yandex-library-heading" id="yandexLibraryHeading" hidden>
+          <h3>Мне нравится</h3><span id="yandexLibraryCount" class="vk-pl-count-pill"></span>
+        </div>
+        <p id="yandexMessage" class="yandex-status" role="status" aria-live="polite"></p>
         <div class="track-table" id="yandexLibraryList"></div>
         <button type="button" class="btn-ghost" id="yandexMoreButton" hidden>Загрузить ещё</button>
       </section>
@@ -216,7 +227,7 @@
               </button>
               <button class="btn-ghost" onclick="switchTab('mymusic')">
                 <i class="fa-solid fa-headphones"></i>
-                Моя музыка
+                VK Музыка
               </button>
             </div>
             <div class="hero-chips">
@@ -386,9 +397,9 @@
       <!-- View: My Music -->
       <section class="view-section" id="view-mymusic">
         <div class="section-header">
-          <h2 class="section-title"><span class="section-icon-badge" style="color:var(--accent);background:rgba(39,135,245,0.14)"><i class="fa-solid fa-music"></i></span> Моя медиатека</h2>
+          <h2 class="section-title"><span class="section-icon-badge" style="color:var(--accent);background:rgba(39,135,245,0.14)"><i class="fa-brands fa-vk"></i></span> VK Музыка</h2>
           <div class="section-actions">
-            <button class="btn-primary" id="btnMyShuffle" onclick="playMyMusicShuffled()" title="Слушать Мою музыку VK в случайном порядке">
+            <button class="btn-primary" id="btnMyShuffle" onclick="playMyMusicShuffled()" title="Слушать VK Музыку в случайном порядке">
               <i class="fa-solid fa-shuffle"></i>
               Перемешать
             </button>
@@ -1040,7 +1051,7 @@
               <select class="setting-select" id="settingStartupTab" onchange="updateAppSetting('startupTab', this.value)">
                 <option value="home">Главная</option>
                 <option value="radio">Радио</option>
-                <option value="mymusic">Моя музыка</option>
+                <option value="mymusic">VK Музыка</option>
                 <option value="local">Локальные треки</option>
               </select>
             </div>
@@ -1698,9 +1709,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=1.9.20-vk-pagination"></script>
+  <script src="app.js?v=2.0.5"></script>
   <script src="mobile-nav.js?v=3.0.8"></script>
-  <script src="yandex.js"></script>
+  <script src="yandex.js?v=2.0.5"></script>
 </body>
 </html>
 
