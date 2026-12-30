@@ -1389,7 +1389,7 @@ function playTrack(track, playlist = null) {
     const exactIdx = playlist.findIndex(t => t === track);
     currentIndex = exactIdx >= 0
       ? exactIdx
-      : playlist.findIndex(t => (track.id && t.id === track.id && t.owner_id === track.owner_id) || (t.title === track.title && t.artist === track.artist));
+      : playlist.findIndex(t => track.id != null ? String(t.id) === String(track.id) && t.owner_id === track.owner_id && t.source === track.source && t.yandexAlbumId === track.yandexAlbumId : t.title === track.title && t.artist === track.artist);
     if (currentIndex < 0) currentIndex = 0;
   } else {
     const index = currentPlaylist.indexOf(track);
@@ -2657,7 +2657,9 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
   container.dataset.renderedTracks = String(append ? rendered : 0);
 
   if (!tracks || tracks.length === 0) {
-    if (targetElementId === 'myMusicTrackList') {
+    if (targetElementId === 'myMusicTrackList' && activeVkPlaylist) {
+      container.innerHTML = '<p class="collection-empty">В этой коллекции пока нет доступных треков.</p>';
+    } else if (targetElementId === 'myMusicTrackList') {
       container.innerHTML = `
         <div style="text-align:center;padding:48px 24px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;margin-top:16px">
           <div style="width:68px;height:68px;border-radius:50%;background:rgba(39,135,245,0.15);display:inline-flex;align-items:center;justify-content:center;font-size:28px;color:var(--accent);margin-bottom:16px;box-shadow:0 0 20px rgba(39,135,245,0.2)">
@@ -2688,9 +2690,10 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
   const isAndroid = !!(window.MexAndroid || document.body.classList.contains('android-app'));
 
   const buildRow = (track, index) => {
-    const isPlayingCurrent = isTrackMatchingCurrent(track);
+    const isPlayingCurrent = isTrackRowCurrent(track, tracks, index);
     const row = document.createElement('div');
     row.className = `track-row ${isPlayingCurrent ? 'playing' : ''}`;
+    row._track = track; row._trackList = tracks; row._trackIndex = index;
     row.dataset.trackId = track.id !== undefined && track.id !== null ? String(track.id) : '';
     row.dataset.trackTitle = track.title || '';
     row.dataset.trackArtist = track.artist || '';
@@ -2784,7 +2787,7 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
 
     row.addEventListener('click', (e) => {
       if (!e.target.closest('.track-act-btn')) {
-        if (isTrackMatchingCurrent(track)) {
+        if (isTrackRowCurrent(track, tracks, index)) {
           togglePlay();
         } else {
           playTrack(track, tracks);
@@ -2848,21 +2851,32 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
 
 function isTrackMatchingCurrent(track) {
   if (!currentTrack || !track) return false;
+  if (track === currentTrack) return true;
   if (track.source && currentTrack.source && track.source !== currentTrack.source) return false;
   if (track.owner_id != null && currentTrack.owner_id != null && String(track.owner_id) !== String(currentTrack.owner_id)) return false;
-  if (track.id != null && String(track.id) !== '' && currentTrack.id != null && String(currentTrack.id) !== '') {
-    return String(track.id) === String(currentTrack.id);
-  }
-  return track.title === currentTrack.title && track.artist === currentTrack.artist;
+  if (track.yandexAlbumId && currentTrack.yandexAlbumId && String(track.yandexAlbumId) !== String(currentTrack.yandexAlbumId)) return false;
+  if (Number(track.duration) > 0 && Number(currentTrack.duration) > 0 && Math.abs(Number(track.duration) - Number(currentTrack.duration)) > 1) return false;
+  if (track.id != null && String(track.id) && currentTrack.id != null && String(currentTrack.id)) return String(track.id) === String(currentTrack.id);
+  return !!track.title && track.title === currentTrack.title && track.artist === currentTrack.artist;
 }
-
+const currentRowIndexCache = new WeakMap();
+function isTrackRowCurrent(track, list, index) {
+  if (!currentTrack || !Array.isArray(list)) return false;
+  if (list === currentPlaylist && list[currentIndex] === currentTrack) return index === currentIndex;
+  let cached = currentRowIndexCache.get(list);
+  if (!cached || cached.track !== currentTrack || cached.length !== list.length) {
+    cached = { track: currentTrack, length: list.length, index: list.findIndex(t => t === currentTrack || isTrackMatchingCurrent(t)) };
+    currentRowIndexCache.set(list, cached);
+  }
+  return index === cached.index;
+}
 function updateActiveRows() {
   document.querySelectorAll('.track-row').forEach(row => {
     const id = row.dataset.trackId;
     const title = row.dataset.trackTitle ?? row.querySelector('.track-title')?.textContent ?? '';
     const artist = row.dataset.trackArtist ?? row.querySelector('.track-artist')?.textContent ?? '';
-    const isCurrent = isTrackMatchingCurrent({ id, title, artist, source: row.dataset.trackSource,
-      owner_id: row.dataset.trackOwner || null });
+    const isCurrent = row._track ? isTrackRowCurrent(row._track, row._trackList, row._trackIndex)
+      : isTrackMatchingCurrent({ id, title, artist, source: row.dataset.trackSource, owner_id: row.dataset.trackOwner || null });
 
     row.classList.toggle('playing', isCurrent);
     const playOverlay = row.querySelector('.track-cover-play');
@@ -4363,49 +4377,103 @@ async function loadVkPlaylists(force = false) {
   }
 }
 
-function renderVkPlaylistsShelf() {
-  const sec = document.getElementById('vkPlaylistsSection');
-  const row = document.getElementById('vkPlaylistsRow');
-  const cnt = document.getElementById('vkPlaylistsCount');
-  if (!sec || !row) return;
-  if (!vkPlaylistsList || vkPlaylistsList.length === 0) {
-    sec.style.display = 'none';
-    return;
-  }
-  sec.style.display = 'block';
-  if (cnt) cnt.textContent = String(vkPlaylistsList.length);
-  row.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  vkPlaylistsList.forEach(pl => {
-    const card = document.createElement('div');
-    const isActive = activeVkPlaylist && activeVkPlaylist.id === pl.id && activeVkPlaylist.owner_id === pl.owner_id;
-    card.className = `vk-pl-card ${isActive ? 'active' : ''}`;
-    const coverSrc = pl.cover || getFallbackCover(pl.title, pl.artist || 'VK Альбом');
-    const subParts = [];
-    if (pl.artist) subParts.push(pl.artist);
-    if (pl.year) subParts.push(String(pl.year));
-    if (pl.count) subParts.push(`${pl.count} тр.`);
-    const subText = subParts.join(' · ') || 'Плейлист VK';
-    card.innerHTML = `
-      <div class="vk-pl-cover-wrap">
-        <img src="${coverSrc}" alt="Album" loading="lazy" decoding="async" onerror="this.src=getFallbackCover('${escapeXml(pl.title)}', '${escapeXml(pl.artist || 'VK Альбом')}')">
-        <span class="vk-pl-type">${pl.is_album ? 'АЛЬБОМ' : 'ПЛЕЙЛИСТ'}</span>
-        <div class="vk-pl-play"><i class="fa-solid fa-play"></i></div>
-      </div>
-      <div class="vk-pl-title" title="${escapeHtml(pl.title)}">${escapeHtml(pl.title)}</div>
-      <div class="vk-pl-sub" title="${escapeHtml(subText)}">${escapeHtml(subText)}</div>
-    `;
-    card.addEventListener('click', (e) => {
-      const clickedPlay = !!e.target.closest('.vk-pl-play');
-      openVkPlaylist(pl, clickedPlay);
-    });
-    frag.appendChild(card);
-  });
-  row.appendChild(frag);
-  bindVkPlaylistsScroll();
-  updateVkPlaylistsNavState();
+// Shared collection cards and browsing controls for VK and Yandex.
+const collectionShelfState = { vk: { filter: "all", expanded: false }, yandex: { filter: "all", expanded: false } };
+function collectionKind(item) { return item.type === "album" || item.is_album ? "album" : "playlist"; }
+function collectionKey(item) { return [collectionKind(item), item.owner_id ?? item.owner ?? "", item.id ?? "", item.uuid ?? ""].join(":"); }
+function setCollectionShelfFilter(provider, filter) {
+  collectionShelfState[provider].filter = filter;
+  if (provider === "vk") renderVkPlaylistsShelf(); else renderYandexCollections();
 }
-
+function toggleCollectionShelfGrid(provider) {
+  collectionShelfState[provider].expanded = !collectionShelfState[provider].expanded;
+  if (provider === "vk") renderVkPlaylistsShelf(); else renderYandexCollections();
+}
+function renderCollectionShelf(provider, row, items, active, open) {
+  const state = collectionShelfState[provider];
+  let controls = row.parentElement.previousElementSibling;
+  if (!controls || controls.dataset.collectionControls !== provider) {
+    controls = document.createElement("div");
+    controls.className = "collection-filters";
+    controls.dataset.collectionControls = provider;
+    row.parentElement.before(controls);
+  }
+  controls.replaceChildren();
+  for (const [filter, label] of [["all", "Все"], ["album", "Альбомы"], ["playlist", "Плейлисты"]]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(state.filter === filter));
+    button.onclick = () => {
+      setCollectionShelfFilter(provider, filter);
+      row.parentElement.previousElementSibling.querySelector('[data-collection-filter="' + filter + '"]')?.focus();
+    };
+    button.dataset.collectionFilter = filter;
+    controls.appendChild(button);
+  }
+  const grid = document.createElement("button");
+  grid.type = "button";
+  grid.className = "collection-grid-toggle";
+  grid.textContent = state.expanded ? "Лента" : "Сетка";
+  grid.setAttribute("aria-pressed", String(state.expanded));
+  grid.onclick = () => {
+    toggleCollectionShelfGrid(provider);
+    row.parentElement.previousElementSibling.querySelector('.collection-grid-toggle')?.focus();
+  };
+  controls.appendChild(grid);
+  row.classList.toggle("collection-grid", state.expanded);
+  const scroll = row.scrollLeft;
+  row.replaceChildren();
+  const visible = items.filter(item => state.filter === "all" || collectionKind(item) === state.filter);
+  for (const item of visible) {
+    const card = document.createElement("div");
+    card.className = "vk-pl-card" + (active && collectionKey(active) === collectionKey(item) ? " active" : "");
+    const cover = document.createElement("div");
+    cover.className = "vk-pl-cover-wrap";
+    const enter = document.createElement("button");
+    enter.type = "button";
+    enter.className = "collection-cover-open";
+    enter.setAttribute("aria-label", "Открыть " + (item.title || "коллекцию"));
+    const image = document.createElement("img");
+    image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+    const fallback = () => getFallbackCover(item.title || "", item.artist || (provider === "vk" ? "VK Музыка" : "Яндекс Музыка"));
+    image.onerror = () => { image.onerror = null; image.src = fallback(); };
+    image.src = item.cover || fallback();
+    enter.appendChild(image);
+    const badge = document.createElement("span");
+    badge.className = "vk-pl-type";
+    badge.textContent = collectionKind(item) === "album" ? "АЛЬБОМ" : "ПЛЕЙЛИСТ";
+    const play = document.createElement("button");
+    play.type = "button"; play.className = "vk-pl-play";
+    play.setAttribute("aria-label", "Слушать " + (item.title || "коллекцию"));
+    play.innerHTML = '<i class="fa-solid fa-play"></i>';
+    cover.append(enter, badge, play);
+    const title = document.createElement("div");
+    title.className = "vk-pl-title"; title.textContent = item.title || "Без названия"; title.title = title.textContent;
+    const sub = document.createElement("div");
+    sub.className = "vk-pl-sub";
+    sub.textContent = [item.artist, Number(item.year) > 0 ? item.year : "", Number(item.count) > 0 ? item.count + " тр." : ""].filter(Boolean).join(" · ") || (collectionKind(item) === "album" ? "Альбом" : "Плейлист");
+    sub.title = sub.textContent;
+    card.append(cover, title, sub);
+    card.addEventListener("click", event => open(item, !!event.target.closest(".vk-pl-play")));
+    row.appendChild(card);
+  }
+  if (!visible.length) {
+    const empty = document.createElement("p"); empty.className = "collection-empty";
+    empty.textContent = "В этом разделе пока ничего нет."; row.appendChild(empty);
+  }
+  row.scrollLeft = scroll;
+}
+function renderVkPlaylistsShelf() {
+  const sec = document.getElementById("vkPlaylistsSection");
+  const row = document.getElementById("vkPlaylistsRow");
+  if (!sec || !row) return;
+  sec.style.display = vkPlaylistsList.length ? "block" : "none";
+  if (!vkPlaylistsList.length) return;
+  document.getElementById("vkPlaylistsCount").textContent = String(vkPlaylistsList.length);
+  renderCollectionShelf("vk", row, vkPlaylistsList, activeVkPlaylist, openVkPlaylist);
+  bindVkPlaylistsScroll(); updateVkPlaylistsNavState();
+}
 function scrollVkPlaylists(dir) {
   const row = document.getElementById('vkPlaylistsRow');
   if (!row) return;
@@ -4484,6 +4552,7 @@ async function openVkPlaylist(pl, autoPlay = false) {
   const cacheKey = `${pl.owner_id}_${pl.id}`;
   if (vkPlaylistTracksCache[cacheKey]) {
     activeVkPlaylistTracks = vkPlaylistTracksCache[cacheKey];
+    if (sub) sub.textContent = (pl.artist ? pl.artist + " · " : "") + activeVkPlaylistTracks.length + " треков";
     syncVkAlbumDownloadButton(false);
     renderTrackList(activeVkPlaylistTracks, 'myMusicTrackList');
     if (autoPlay) playActiveVkPlaylist(false);
@@ -4498,6 +4567,7 @@ async function openVkPlaylist(pl, autoPlay = false) {
     const resp = await fetch(url);
     const data = await resp.json();
     if (reqSeq !== vkPlaylistReqSeq) return;
+    if (!resp.ok || !data.ok || !Array.isArray(data.tracks)) throw new Error("collection");
     const mapped = (data && Array.isArray(data.tracks))
       ? data.tracks.map((t, idx) => {
           const mt = mapVkApiTrack(t, idx);
@@ -4519,11 +4589,19 @@ async function openVkPlaylist(pl, autoPlay = false) {
   } catch (e) {
     if (reqSeq !== vkPlaylistReqSeq) return;
     syncVkAlbumDownloadButton(false);
-    if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-muted)">Не удалось загрузить треки альбома</div>';
+    if (listEl) {
+      listEl.replaceChildren();
+      const message = document.createElement("p"); message.className = "collection-empty";
+      message.textContent = "Не удалось загрузить треки коллекции.";
+      const retry = document.createElement("button"); retry.className = "btn-ghost";
+      retry.textContent = "Повторить"; retry.onclick = () => openVkPlaylist(pl, autoPlay);
+      listEl.append(message, retry);
+    }
   }
 }
 
 function closeVkPlaylistView() {
+  ++vkPlaylistReqSeq;
   activeVkPlaylist = null;
   activeVkPlaylistTracks = [];
   syncVkAlbumDownloadButton(false);

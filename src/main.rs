@@ -1325,13 +1325,13 @@ fn start_obs_server(deps: ObsServerDeps) {
                                             })
                                             .unwrap_or_default();
                                         let cover = item.get("photo")
-                                            .and_then(|p| p.get("photo_300").or_else(|| p.get("photo_600")).or_else(|| p.get("photo_270")))
+                                            .and_then(|p| p.get("photo_600").filter(|v| v.as_str().is_some_and(|s| !s.is_empty())).or_else(|| p.get("photo_300").filter(|v| v.as_str().is_some_and(|s| !s.is_empty()))).or_else(|| p.get("photo_270")))
                                             .and_then(|v| v.as_str())
                                             .or_else(|| {
                                                 item.get("thumbs")
                                                     .and_then(|t| t.as_array())
                                                     .and_then(|a| a.first())
-                                                    .and_then(|p| p.get("photo_300").or_else(|| p.get("photo_600")).or_else(|| p.get("photo_270")))
+                                                    .and_then(|p| p.get("photo_600").filter(|v| v.as_str().is_some_and(|s| !s.is_empty())).or_else(|| p.get("photo_300").filter(|v| v.as_str().is_some_and(|s| !s.is_empty()))).or_else(|| p.get("photo_270")))
                                                     .and_then(|v| v.as_str())
                                             })
                                             .unwrap_or("");

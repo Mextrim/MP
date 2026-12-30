@@ -6,7 +6,7 @@
   <title>MP (MEX PLAYER)</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=2.0.12">
+  <link rel="stylesheet" href="style.css?v=2.0.13">
   <link rel="stylesheet" href="studio.css?v=1">
 </head>
 <body>
@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-icon" title="MP (MEX PLAYER)"><img src="logo.svg" alt=""></div>
         <span class="brand-name"><b>MP (MEX PLAYER)</b></span>
-        <span class="badge-brand" id="titlebarVersionBadge">v2.0.12</span>
+        <span class="badge-brand" id="titlebarVersionBadge">v2.0.13</span>
       </div>
     </div>
 
@@ -177,7 +177,7 @@
           <div class="vk-playlists-wrap"><div class="vk-playlists-row" id="yandexCollectionsRow"></div></div>
           <p class="yandex-status" id="yandexCollectionsStatus" role="status"></p>
         </div>
-        <div class="vk-album-bar" id="yandexCollectionDetail" style="display:none">
+        <div class="vk-album-bar collection-detail" id="yandexCollectionDetail" style="display:none">
           <button type="button" class="btn-ghost" onclick="closeYandexCollection()"><i class="fa-solid fa-arrow-left"></i> К коллекции</button>
           <img id="yandexDetailCover" class="vk-album-bar-cover" alt="">
           <div class="vk-album-bar-meta"><div class="vk-album-bar-title" id="yandexDetailTitle"></div><div class="vk-album-bar-sub" id="yandexDetailSub"></div></div>
@@ -344,7 +344,7 @@
         </div>
 
         <!-- Active Album / Playlist Header Bar -->
-        <div class="vk-album-bar" id="vkAlbumDetailBar" style="display:none">
+        <div class="vk-album-bar collection-detail" id="vkAlbumDetailBar" style="display:none">
           <button class="btn-ghost" onclick="closeVkPlaylistView()" style="padding:7px 12px;font-size:12px">
             <i class="fa-solid fa-arrow-left"></i> Все треки
           </button>
@@ -976,7 +976,7 @@
               <i class="fa-solid fa-cloud-arrow-down"></i>
             </div>
             <div style="flex:1">
-              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.12</span></h3>
+              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.13</span></h3>
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
@@ -1451,9 +1451,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.12"></script>
+  <script src="app.js?v=2.0.13"></script>
   <script src="mobile-nav.js?v=3.0.9"></script>
-  <script src="yandex.js?v=2.0.12"></script>
+  <script src="yandex.js?v=2.0.13"></script>
 </body>
 </html>
 

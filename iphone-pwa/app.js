@@ -465,10 +465,18 @@ async function loadVkPlaylists() {
     const data = getVkItems(response);
     state.vkPlaylists = data.items.map(item => ({
       id: String(item.id || ''), owner_id: String(item.owner_id || state.vkUserId),
-      title: String(item.title || 'Плейлист'), access_key: String(item.access_key || ''), count: Number(item.count || 0)
+      title: String(item.title || 'Плейлист'), access_key: String(item.access_key || ''), count: Number(item.count || 0),
+      isAlbum: Number(item.type) === 1 || Number(item.year) > 0,
+      cover: [item.photo, ...(Array.isArray(item.thumbs) ? item.thumbs : [])].filter(Boolean)
+        .map(photo => photo.photo_600 || photo.photo_300 || photo.photo_270 || photo.photo_135 || '').find(url => /^https:\/\//i.test(url)) || ''
     })).filter(item => item.id);
     if (!state.vkPlaylists.length) return;
-    wrap.innerHTML = state.vkPlaylists.map((playlist, index) => `<button class="vk-playlist" data-playlist-index="${index}">${safeText(playlist.title)} · ${playlist.count}</button>`).join('');
+    wrap.innerHTML = state.vkPlaylists.map((playlist, index) =>
+      '<button class="vk-playlist" data-playlist-index="' + index + '">' +
+      '<img src="' + safeText(playlist.cover || "./icon-180.png") + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'./icon-180.png\'">' +
+      '<span class="vk-playlist-kind">' + (playlist.isAlbum ? "Альбом" : "Плейлист") + '</span>' +
+      '<strong>' + safeText(playlist.title) + '</strong><small>' + playlist.count + ' треков</small></button>'
+    ).join("");
     wrap.classList.remove('hidden');
   } catch { /* Some tokens grant audio access without playlist access. */ }
 }

@@ -247,8 +247,9 @@ fn collection_item(v: &Value, kind: &str) -> Option<Value> {
     if kind == "album" && !valid_id(&id) || kind == "playlist" && !(valid_id(&id) && valid_id(&owner) || !uuid.is_empty()) { return None; }
     let artist = v["artists"].as_array().map(|a| a.iter().filter_map(|x| x["name"].as_str()).collect::<Vec<_>>().join(", "))
         .filter(|s| !s.is_empty()).unwrap_or_else(|| v["owner"]["name"].as_str().unwrap_or("").to_owned());
-    let cover = v["coverUri"].as_str().or_else(|| v["ogImage"].as_str())
-        .or_else(|| v["cover"]["uri"].as_str()).or_else(|| v["cover"]["itemsUri"][0].as_str()).unwrap_or("");
+    let cover = [v["coverUri"].as_str(), v["ogImage"].as_str(),
+        v["cover"]["uri"].as_str(), v["cover"]["itemsUri"][0].as_str()]
+        .into_iter().flatten().find(|s| !s.trim().is_empty()).unwrap_or("");
     let title = v["title"].as_str().filter(|s| !s.is_empty()).unwrap_or(if kind == "album" { "Альбом" } else { "Плейлист" });
     Some(json!({"type":kind,"id":id,"owner":owner,"uuid":uuid,"title":title,"artist":artist,
         "cover":cover_url(cover),"year":v["year"],"count":v["trackCount"].as_u64().unwrap_or(0)}))

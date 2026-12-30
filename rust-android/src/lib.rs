@@ -419,7 +419,7 @@ fn vk_playlists() -> String {
     };
     let playlists: Vec<_> = root["response"]["items"].as_array().into_iter().flatten().map(|item| {
         let photo = &item["photo"];
-        let cover = ["photo_300", "photo_600", "photo_270"].iter().find_map(|key| photo[*key].as_str().filter(|v| !v.is_empty())).unwrap_or("");
+        let cover = ["photo_600", "photo_300", "photo_270"].iter().find_map(|key| photo[*key].as_str().filter(|v| !v.is_empty())).unwrap_or("");
         serde_json::json!({"id":item["id"],"owner_id":item["owner_id"],"access_key":item["access_key"],"title":item["title"],"artist":"","count":item["count"],"year":item["year"],"is_album":item["type"].as_i64()==Some(1),"cover":cover})
     }).collect();
     serde_json::json!({"ok":true,"playlists":playlists}).to_string()

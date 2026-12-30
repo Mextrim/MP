@@ -16,6 +16,7 @@ test('opening a Yandex album loads its tracks and starts the album queue', async
   const context = vm.createContext({
     document, URLSearchParams, LOCAL_API_BASE: 'http://127.0.0.1:37456',
     getFallbackCover: () => 'fallback', toggleShuffle() {}, isShuffle: false,
+    renderCollectionShelf() {},
     renderTrackList: (tracks, target) => { rendered = { tracks, target }; },
     playTrack: (track, queue) => { played = { track, queue }; },
   });

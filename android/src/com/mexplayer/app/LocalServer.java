@@ -885,6 +885,11 @@ public class LocalServer {
         }
     }
 
+    private static String firstNonEmpty(String... values) {
+        for (String value : values) if (value != null && !value.isEmpty()) return value;
+        return "";
+    }
+
     private String fetchVkPlaylists() {
         try {
             JSONObject sess = loadSession();
@@ -928,13 +933,13 @@ public class LocalServer {
                         String cover = "";
                         JSONObject photo = item.optJSONObject("photo");
                         if (photo != null) {
-                            cover = photo.optString("photo_300", photo.optString("photo_600", photo.optString("photo_270", "")));
+                            cover = firstNonEmpty(photo.optString("photo_600"), photo.optString("photo_300"), photo.optString("photo_270"));
                         }
                         if (cover.isEmpty()) {
                             JSONArray thumbs = item.optJSONArray("thumbs");
                             if (thumbs != null && thumbs.length() > 0) {
                                 JSONObject t0 = thumbs.optJSONObject(0);
-                                if (t0 != null) cover = t0.optString("photo_300", t0.optString("photo_600", t0.optString("photo_270", "")));
+                                if (t0 != null) cover = firstNonEmpty(t0.optString("photo_600"), t0.optString("photo_300"), t0.optString("photo_270"));
                             }
                         }
                         JSONObject pl = new JSONObject();

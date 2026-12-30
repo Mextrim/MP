@@ -207,45 +207,10 @@ async function loadYandexCollections() {
 }
 
 function renderYandexCollections() {
-  const row = document.getElementById('yandexCollectionsRow');
-  row.replaceChildren();
-  document.getElementById('yandexCollectionsCount').textContent = String(yandexCollections.length);
-  for (const item of yandexCollections) {
-    const card = document.createElement('div');
-    card.className = 'vk-pl-card';
-    card.tabIndex = 0;
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', item.title);
-    const cover = document.createElement('div');
-    cover.className = 'vk-pl-cover-wrap';
-    const image = document.createElement('img');
-    image.alt = '';
-    image.loading = 'lazy';
-    image.src = item.cover || getFallbackCover(item.title, item.artist || 'Яндекс Музыка');
-    image.onerror = () => { image.onerror = null; image.src = getFallbackCover(item.title, item.artist || 'Яндекс Музыка'); };
-    const badge = document.createElement('span');
-    badge.className = 'vk-pl-type';
-    badge.textContent = item.type === 'album' ? 'АЛЬБОМ' : 'ПЛЕЙЛИСТ';
-    const play = document.createElement('div');
-    play.className = 'vk-pl-play';
-    play.innerHTML = '<i class="fa-solid fa-play"></i>';
-    cover.append(image, badge, play);
-    const title = document.createElement('div');
-    title.className = 'vk-pl-title';
-    title.textContent = item.title;
-    const sub = document.createElement('div');
-    sub.className = 'vk-pl-sub';
-    sub.textContent = [item.artist, item.year || '', item.count ? item.count + ' тр.' : ''].filter(Boolean).join(' · ')
-      || (item.type === 'album' ? 'Альбом' : 'Плейлист');
-    card.append(cover, title, sub);
-    card.addEventListener('click', event => openYandexCollection(item, !!event.target.closest('.vk-pl-play')));
-    card.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openYandexCollection(item); }
-    });
-    row.appendChild(card);
-  }
+  const row = document.getElementById("yandexCollectionsRow");
+  document.getElementById("yandexCollectionsCount").textContent = String(yandexCollections.length);
+  renderCollectionShelf("yandex", row, yandexCollections, yandexActiveCollection, openYandexCollection);
 }
-
 function scrollYandexCollections(direction) {
   document.getElementById('yandexCollectionsRow').scrollBy({ left: direction * 360, behavior: 'smooth' });
 }
@@ -254,7 +219,7 @@ async function openYandexCollection(item, autoplay = false) {
   const seq = ++yandexDetailSeq;
   yandexActiveCollection = item;
   yandexCollectionTracks = [];
-  document.getElementById('yandexCollectionsSection').style.display = 'none';
+  renderYandexCollections();
   document.getElementById('yandexLibraryArea').style.display = 'none';
   document.getElementById('yandexCollectionControls').hidden = true;
   document.getElementById('yandexCollectionDetail').style.display = 'flex';
@@ -296,6 +261,7 @@ function closeYandexCollection() {
   document.getElementById('yandexLibraryArea').style.display = '';
   document.getElementById('yandexCollectionsSection').style.display = yandexConnected ? 'block' : 'none';
   document.getElementById('yandexCollectionControls').hidden = !yandexConnected;
+  if (yandexConnected && yandexCollections.length) renderYandexCollections();
 }
 
 function playYandexCollection(shuffled = false) {

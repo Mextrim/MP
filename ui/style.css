@@ -6466,3 +6466,118 @@ button:focus-visible, input:focus-visible, select:focus-visible, .nav-item:focus
   .yandex-panel { padding: 14px; margin-bottom: 14px; }
   .yandex-account-actions { gap: 6px; }
 }
+/* Collection browsing */
+.collection-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 4px 0 8px;
+}
+
+.collection-filters button {
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.collection-filters button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+}
+
+.collection-filters .collection-grid-toggle { margin-left: auto; }
+
+.vk-pl-card {
+  flex: 0 0 170px;
+  width: 170px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 15px;
+}
+
+.collection-cover-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vk-pl-type { pointer-events: none; }
+.vk-pl-play {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.vk-pl-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  line-height: 1.3;
+  min-height: 2.6em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.vk-pl-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.vk-playlists-row.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  overflow: visible;
+  gap: 12px;
+}
+
+.collection-grid .vk-pl-card { width: auto; }
+.collection-empty { color: var(--text-secondary); padding: 12px; }
+.collection-detail {
+  padding: 14px;
+  gap: 14px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 10%, var(--bg-card)), var(--bg-card));
+}
+
+.collection-detail .vk-album-bar-cover {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+}
+
+.collection-detail .vk-album-bar-title {
+  font-size: clamp(16px, 2vw, 22px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.collection-cover-open:focus-visible,
+.vk-pl-play:focus-visible,
+.collection-filters button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (max-width: 768px) {
+  .vk-pl-card { flex-basis: 145px; width: 145px; padding: 8px; }
+  .vk-playlists-row.collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .collection-detail { gap: 10px; padding: 10px; }
+  .collection-detail .vk-album-bar-cover { width: 56px; height: 56px; }
+  .collection-detail .vk-album-bar-meta { flex: 1 1 100px; }
+  .collection-detail .vk-album-bar-actions { flex-wrap: wrap; }
+}
