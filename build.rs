@@ -3,6 +3,26 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+fn platform_html(input: &str, platform: &str) -> String {
+    let mut result = String::new();
+    let mut rest = input;
+    while let Some(start) = rest.find("<!-- platform:") {
+        result.push_str(&rest[..start]);
+        let marker = &rest[start..];
+        let (name, body) = marker.strip_prefix("<!-- platform:").unwrap()
+            .split_once(" -->").expect("invalid platform marker");
+        assert!(matches!(name, "windows" | "android"), "unknown platform: {name}");
+        let close = format!("<!-- /platform:{name} -->");
+        let (content, after) = body.split_once(&close).expect("unclosed platform marker");
+        assert!(!content.contains("<!-- platform:"), "nested platform markers");
+        if name == platform { result.push_str(content); }
+        rest = after;
+    }
+    assert!(!rest.contains("<!-- /platform:"), "unexpected closing platform marker");
+    result.push_str(rest);
+    result
+}
+
 fn mime_for_ext(ext: &str) -> &'static str {
     match ext.to_ascii_lowercase().as_str() {
         "html" => "text/html; charset=utf-8",
@@ -59,7 +79,13 @@ fn generate_embedded_assets(manifest_dir: &Path, out_dir: &Path) {
             .and_then(|e| e.to_str())
             .unwrap_or("");
         let mime = mime_for_ext(ext);
-        let escaped_abs = abs_path.to_string_lossy().replace('\\', "/");
+        let asset_path = if web_path == "/index.html" {
+            let html = fs::read_to_string(abs_path).expect("read index.html");
+            let generated = out_dir.join("windows-index.html");
+            fs::write(&generated, platform_html(&html, "windows")).expect("write Windows index");
+            generated
+        } else { abs_path.clone() };
+        let escaped_abs = asset_path.to_string_lossy().replace('\\', "/");
         code.push_str(&format!(
             "        {:?} => Some(({:?}, include_bytes!({:?}))),\n",
             web_path, mime, escaped_abs

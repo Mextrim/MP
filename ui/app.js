@@ -2485,6 +2485,7 @@ function updateSleepBadge() {
 
 // --- Mini Player Toggle ---
 function toggleMiniPlayer() {
+  if (window.MexAndroid) return;
   isMiniMode = !isMiniMode;
   document.body.classList.toggle('mini-mode', isMiniMode);
   ipcSend('toggle_mini_player', { mini: isMiniMode });
@@ -4318,8 +4319,7 @@ function downloadActiveVkPlaylist(button) {
 
 // Local Music Scan via local HTTP / IPC
 function scanLocalMusic() {
-  ipcSend('get_local_music');
-  showToast("Сканируем папку «Музыка»...", "fa-solid fa-arrows-rotate");
+  showToast(window.MexAndroid ? 'Сканируем медиатеку телефона…' : 'Сканируем папку «Музыка»…', 'fa-solid fa-arrows-rotate');
   fetch(`${LOCAL_API_BASE}/api/local_music`)
     .then(r => r.json())
     .then(data => {
@@ -5237,6 +5237,7 @@ setInterval(() => {
 }, 1000);
 
 async function applyAudioOutputDevice(deviceId) {
+  if (window.MexAndroid) return true;
   const rawId = deviceId || 'default';
   const sinkId = rawId === 'default' ? '' : rawId;
   let applied = false;
@@ -5337,7 +5338,7 @@ async function setAudioOutputDevice(deviceId) {
   }
 }
 
-if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+if (!window.MexAndroid && navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
   navigator.mediaDevices.addEventListener('devicechange', () => {
     refreshAudioOutputDevices(false);
   });
@@ -5606,11 +5607,13 @@ function initApp() {
       syncPlaybackModeUI();
       updateFavRadioBadges();
       renderFavRadioGrid();
-      initAndroidPerks();
-      bindAndroidSwipeGestures();
+      if (window.MexAndroid) {
+        initAndroidPerks();
+        bindAndroidSwipeGestures();
+        loadCachedTracks(true);
+      }
       loadVkCharts('top100');
       loadSavedSession();
-      loadCachedTracks(true);
       bindSeekbarDrag('seekbarContainer');
       bindSeekbarDrag('npSeekbarContainer');
 

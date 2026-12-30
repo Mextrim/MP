@@ -45,9 +45,11 @@
     </div>
 
     <div class="titlebar-right">
+      <!-- platform:windows -->
       <button class="tb-btn" title="Виджет для OBS" onclick="switchTab('obs')">
         <i class="fa-solid fa-tower-broadcast"></i>
       </button>
+      <!-- /platform:windows -->
 
       <button class="tb-btn" title="Таймер сна" id="btnSleepTimer" onclick="openModal('sleepModal')">
         <i class="fa-solid fa-moon"></i>
@@ -58,6 +60,7 @@
         <i class="fa-solid fa-sliders"></i>
       </button>
 
+      <!-- platform:windows -->
       <button class="tb-btn" title="Мини-плеер" onclick="toggleMiniPlayer()">
         <i class="fa-solid fa-clone"></i>
       </button>
@@ -73,6 +76,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
+      <!-- /platform:windows -->
     </div>
   </header>
 
@@ -115,12 +119,14 @@
         <span>Яндекс Музыка</span>
       </div>
 
+      <!-- platform:windows -->
       <div class="nav-section-title">Стрим & Инструменты</div>
       <div class="nav-item" onclick="switchTab('obs')" id="tab-obs">
         <i class="fa-solid fa-tower-broadcast"></i>
         <span>Виджет для OBS</span>
         <span class="badge" style="background:rgba(39,135,245,0.25);color:var(--accent);font-weight:700">OBS</span>
       </div>
+      <!-- /platform:windows -->
       <div class="nav-item" onclick="switchTab('settings')" id="tab-settings">
         <i class="fa-solid fa-gear"></i>
         <span>Параметры & VK</span>
@@ -150,7 +156,9 @@
         <button type="button" data-mobile-tab="charts"><i class="fa-solid fa-fire-flame-curved"></i> Чарты VK</button>
         <button type="button" data-mobile-tab="local"><i class="fa-solid fa-folder-open"></i> Локальные треки</button>
         <button type="button" data-mobile-tab="yandex"><i class="fa-solid fa-music"></i> Яндекс Музыка</button>
+        <!-- platform:windows -->
         <button type="button" data-mobile-tab="obs"><i class="fa-solid fa-tower-broadcast"></i> Виджет для OBS</button>
+        <!-- /platform:windows -->
         <button type="button" data-mobile-tab="settings"><i class="fa-solid fa-gear"></i> Параметры &amp; VK</button>
       </div>
     </div>
@@ -215,7 +223,9 @@
               <span class="hero-chip"><i class="fa-solid fa-bolt" style="color:#00d4ff"></i> Hi-Fi Движок</span>
               <span class="hero-chip"><i class="fa-solid fa-sliders" style="color:#38bdf8"></i> 10-Band EQ</span>
               <span class="hero-chip"><i class="fa-solid fa-tower-broadcast" style="color:#ef4444"></i> 24/7 Live FM</span>
+              <!-- platform:windows -->
               <span class="hero-chip"><i class="fa-solid fa-video" style="color:#a78bfa"></i> OBS Виджет</span>
+              <!-- /platform:windows -->
             </div>
           </div>
           <div class="hero-emblem" aria-hidden="true">
@@ -386,18 +396,22 @@
               <i class="fa-solid fa-repeat"></i>
               Повтор 1 трека
             </button>
+            <!-- platform:windows -->
             <button class="btn-ghost pc-only" id="btnDownloadAllVkMusic" onclick="downloadAllVkMusic(this)" title="Скачать все доступные треки из Моей музыки VK">
               <i class="fa-solid fa-download"></i>
               Скачать всю музыку
             </button>
+            <!-- /platform:windows -->
             <button class="btn-ghost" onclick="syncVkMusic()" title="Запросить аудиозаписи и альбомы из VK заново">
               <i class="fa-solid fa-arrows-rotate"></i>
               Обновить
             </button>
+            <!-- platform:android -->
             <button class="btn-ghost android-only" id="btnCacheAllVk" onclick="toggleCacheAllVk()" title="Сохранить треки VK в кэш для прослушивания без интернета">
               <i class="fa-solid fa-cloud-arrow-down"></i>
               В кэш (офлайн)
             </button>
+            <!-- /platform:android -->
             <button class="btn-ghost" onclick="openModal('authModal')" title="Подключить или сменить аккаунт VK">
               <i class="fa-brands fa-vk"></i>
               VK ID
@@ -409,6 +423,7 @@
           </div>
         </div>
 
+        <!-- platform:windows -->
         <div class="download-folder-bar pc-only" id="downloadFolderBar">
           <div class="download-folder-symbol"><i class="fa-solid fa-folder-open"></i></div>
           <div class="download-folder-info">
@@ -424,6 +439,7 @@
             </button>
           </div>
         </div>
+        <!-- /platform:windows -->
 
         <!-- VK Added Albums & Playlists Shelf -->
         <div class="vk-playlists-section" id="vkPlaylistsSection" style="display:none">
@@ -475,19 +491,23 @@
       <!-- View: Local Files -->
       <section class="view-section" id="view-local">
         <div class="section-header">
-          <h2 class="section-title"><span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-laptop-file"></i></span> Локальная музыка на компьютере</h2>
+          <h2 class="section-title"><span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-folder-open"></i></span> Локальная музыка<!-- platform:windows --> на компьютере<!-- /platform:windows --><!-- platform:android --> на телефоне<!-- /platform:android --></h2>
           <div class="section-actions">
             <button class="btn-primary" onclick="scanLocalMusic()">
               <i class="fa-solid fa-arrows-rotate"></i>
-              Сканировать папку «Музыка»
+              <!-- platform:windows -->Сканировать папку «Музыка»<!-- /platform:windows -->
+              <!-- platform:android -->Сканировать музыку на телефоне<!-- /platform:android -->
             </button>
+            <!-- platform:windows -->
             <button class="btn-ghost pc-only" onclick="openDownloadsFolder()" title="Открыть папку со скачанными MP3">
               <i class="fa-solid fa-folder-open"></i>
               Папка загрузок MP3
             </button>
+            <!-- /platform:windows -->
           </div>
         </div>
 
+        <!-- platform:android -->
         <!-- Android Offline VK Audio Cache -->
         <div class="offline-cache-card android-only" id="offlineCacheCard">
           <div class="offline-cache-header">
@@ -512,16 +532,26 @@
           <div class="track-table" id="cachedTrackList"></div>
         </div>
 
+        <!-- /platform:android -->
+        <!-- platform:windows -->
         <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
           <i class="fa-solid fa-cloud-arrow-up"></i>
           <h3>Перетащите аудиофайлы сюда</h3>
           <p>Поддерживаются форматы MP3, WAV, FLAC, OGG, AAC</p>
           <input type="file" id="fileInput" multiple accept="audio/*" style="display:none" onchange="handleFileSelect(event)">
         </div>
+        <!-- /platform:windows -->
+        <!-- platform:android -->
+        <div class="settings-card" style="margin-bottom:16px">
+          <strong>Музыка на устройстве</strong>
+          <p class="settings-card-desc">Список обновляется из медиатеки Android. Для доступа разрешите приложению читать аудиофайлы.</p>
+        </div>
+        <!-- /platform:android -->
 
         <div class="track-table" id="localTrackList"></div>
       </section>
 
+      <!-- platform:windows -->
       <!-- View: OBS Stream Widget -->
       <section class="view-section" id="view-obs">
         <div class="section-header">
@@ -788,6 +818,7 @@
         </div>
       </section>
 
+      <!-- /platform:windows -->
       <!-- View: Settings -->
       <section class="view-section" id="view-settings">
         <div class="section-header">
@@ -912,6 +943,7 @@
           </div>
         </div>
 
+        <!-- platform:android -->
         <!-- Android Exclusive Perks Card -->
         <div class="settings-card android-only-block" id="androidPerksCard" style="margin-bottom:20px">
           <div class="settings-card-header">
@@ -986,6 +1018,7 @@
           </div>
         </div>
 
+        <!-- /platform:android -->
         <!-- Program Settings Card -->
         <div class="settings-card" style="margin-bottom:20px">
           <div class="settings-card-header">
@@ -1012,6 +1045,7 @@
               </select>
             </div>
 
+            <!-- platform:windows -->
             <div class="setting-row" id="audioOutputSettingRow">
               <div class="setting-info">
                 <div class="setting-label"><i class="fa-solid fa-volume-high"></i> Устройство вывода звука</div>
@@ -1027,6 +1061,7 @@
               </div>
             </div>
 
+            <!-- /platform:windows -->
             <div class="setting-row">
               <div class="setting-info">
                 <div class="setting-label"><i class="fa-solid fa-clock-rotate-left"></i> Запоминать последний трек</div>
@@ -1063,7 +1098,7 @@
             <div class="setting-row">
               <div class="setting-info">
                 <div class="setting-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Анимации и плавные эффекты</div>
-                <div class="setting-sub">Отключите для максимального быстродействия на слабых ПК</div>
+                <div class="setting-sub"><!-- platform:windows -->Отключите для максимального быстродействия на слабых ПК<!-- /platform:windows --><!-- platform:android -->Отключите для снижения нагрузки на телефон<!-- /platform:android --></div>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="settingAnimations" checked onchange="updateAppSetting('animations', this.checked)">
@@ -1108,7 +1143,7 @@
             </div>
             <div>
               <h3 class="settings-card-title">Твоя статистика</h3>
-              <p class="settings-card-desc">Считается локально на этом ПК: прослушанные треки, время и топ любимых.</p>
+              <p class="settings-card-desc">Хранится на этом устройстве. Прослушанные треки, время и топ любимых.</p>
             </div>
           </div>
 
@@ -1152,7 +1187,7 @@
             </div>
           </div>
           <label class="update-auto-setting">
-            <span><strong>Автообновление</strong><small>Загружать и устанавливать обновления, когда музыка не играет. Android запросит подтверждение.</small></span>
+            <span><strong>Автообновление</strong><small>Загружать и устанавливать обновления, когда музыка не играет.<!-- platform:windows --> Плеер перезапустится автоматически.<!-- /platform:windows --><!-- platform:android --> Android запросит подтверждение установки.<!-- /platform:android --></small></span>
             <input type="checkbox" id="settingAutoUpdates" checked onchange="updateAppSetting('autoUpdates', this.checked)">
           </label>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
@@ -1168,6 +1203,7 @@
           </div>
         </div>
 
+        <!-- platform:windows -->
         <!-- Discord Rich Presence Card -->
         <div class="discord-settings-card" style="margin-bottom:20px">
           <div class="discord-card-header">
@@ -1244,6 +1280,7 @@
             <b>F</b> — Полноэкранный / Мини режим
           </p>
         </div>
+        <!-- /platform:windows -->
       </section>
 
       <!-- Search Results View -->
@@ -1445,23 +1482,28 @@
             <i class="fa-regular fa-heart" id="npLikeIcon"></i>
             <span>Нравится</span>
           </button>
+          <!-- platform:android -->
           <button class="np-pill-btn android-only" id="btnNpCache" onclick="toggleCurrentCache()" title="Сохранить в офлайн-кэш">
             <i class="fa-solid fa-cloud-arrow-down" id="npCacheIcon"></i>
             <span id="npCacheLabel">В кэш</span>
           </button>
+          <!-- /platform:android -->
           <button type="button" class="np-pill-btn" id="btnNpDownload" onclick="downloadCurrentTrack()" title="Скачать MP3" aria-label="Скачать текущий трек в MP3">
             <i class="fa-solid fa-download"></i>
             <span>MP3</span>
           </button>
+          <!-- platform:android -->
           <button class="np-pill-btn android-only" onclick="shareCurrentTrack()" title="Поделиться треком">
             <i class="fa-solid fa-share-nodes"></i>
             <span>Поделиться</span>
           </button>
+          <!-- /platform:android -->
         </div>
       </div>
     </div>
   </div>
 
+  <!-- platform:android -->
   <!-- Modal: Legacy Android update instructions -->
   <div class="modal-overlay" id="legacyAndroidUpdateModal" onclick="closeModalOnBackdrop(event, 'legacyAndroidUpdateModal')">
     <div class="modal-dialog">
@@ -1487,6 +1529,7 @@
     </div>
   </div>
 
+  <!-- /platform:android -->
   <!-- Modal: Sleep Timer -->
   <div class="modal-overlay" id="sleepModal" onclick="closeModalOnBackdrop(event, 'sleepModal')">
     <div class="modal-dialog">
@@ -1598,9 +1641,16 @@
         <input type="text" class="form-input" id="customTrackUrl" placeholder="https://example.com/track.mp3">
       </div>
       <div style="display:flex;gap:10px;margin-top:8px">
+        <!-- platform:windows -->
         <button class="btn-ghost" style="flex:1;justify-content:center;padding:11px" onclick="closeModal('addTrackModal'); switchTab('local'); document.getElementById('fileInput').click()">
           <i class="fa-solid fa-folder-open" style="margin-right:6px"></i> Выбрать с ПК
         </button>
+        <!-- /platform:windows -->
+        <!-- platform:android -->
+        <button class="btn-ghost" style="flex:1;justify-content:center;padding:11px" onclick="closeModal('addTrackModal'); switchTab('local'); scanLocalMusic()">
+          <i class="fa-solid fa-folder-open" style="margin-right:6px"></i> Музыка на телефоне
+        </button>
+        <!-- /platform:android -->
         <button class="btn-primary" style="flex:1.4;justify-content:center;padding:11px" onclick="addCustomTrack()">
           <i class="fa-solid fa-plus" style="margin-right:6px"></i> Добавить в медиатеку
         </button>
@@ -1635,9 +1685,11 @@
         <div class="dl-pill-progress-fill" id="dlPillProgressFill"></div>
       </div>
     </div>
+    <!-- platform:windows -->
     <button type="button" class="btn-ghost dl-pill-folder pc-only" id="dlPillOpenDir" style="display:none" onclick="openDownloadsFolder()" title="Открыть папку с MP3" aria-label="Открыть папку со скачанными треками">
       <i class="fa-solid fa-folder-open"></i> Папка
     </button>
+    <!-- /platform:windows -->
     <button type="button" class="dl-pill-close" onclick="hideDownloadPill()" title="Скрыть уведомление" aria-label="Скрыть уведомление о скачивании">
       <i class="fa-solid fa-xmark"></i>
     </button>

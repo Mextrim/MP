@@ -26,14 +26,28 @@ tasks.register('stageWebAssets', Sync) {
         def appJsFile = stagedWebAssets.get().file('www/app.js').asFile
         [indexFile, appJsFile].each { file ->
             def text = file.getText('UTF-8')
-                    .replace('v1.9.20', 'v3.0.11')
-                    .replace('v1.9.17</span>', 'v3.0.11</span>')
+                    .replace('v1.9.20', 'v3.0.12')
+                    .replace('v1.9.17</span>', 'v3.0.12</span>')
             if (file == indexFile) {
-                text = text.replaceAll('(?s)<!-- View: OBS Stream Widget -->.*?(?=      <!-- View: Settings -->)', '')
-                    .replaceAll('(?s)<button class="tb-btn" title="Виджет для OBS".*?</button>', '')
-                    .replaceAll('(?s)<div class="nav-section-title">Стрим & Инструменты</div>\\s*<div class="nav-item"[^>]*id="tab-obs".*?</div>', '')
-                    .replaceAll('(?m)^\\s*<button[^>]*data-mobile-tab="obs".*?</button>\\s*$', '')
-                    .replaceAll('(?m)^\\s*<span class="hero-chip">.*?OBS Виджет</span>\\s*$', '')
+                def result = new StringBuilder()
+                def rest = text
+                while (rest.contains('<!-- platform:')) {
+                    def start = rest.indexOf('<!-- platform:')
+                    result.append(rest.substring(0, start))
+                    def end = rest.indexOf(' -->', start)
+                    if (end < 0) throw new GradleException('Invalid platform marker')
+                    def name = rest.substring(start + 14, end)
+                    if (!(name in ['windows', 'android'])) throw new GradleException('Unknown platform ' + name)
+                    def close = '<!-- /platform:' + name + ' -->'
+                    def closeAt = rest.indexOf(close, end)
+                    if (closeAt < 0) throw new GradleException('Unclosed platform marker ' + name)
+                    def content = rest.substring(end + 4, closeAt)
+                    if (content.contains('<!-- platform:')) throw new GradleException('Nested platform markers')
+                    if (name == 'android') result.append(content)
+                    rest = rest.substring(closeAt + close.length())
+                }
+                if (rest.contains('<!-- /platform:')) throw new GradleException('Unexpected closing platform marker')
+                text = result.append(rest).toString()
             } else {
                 def start = text.indexOf('// --- OBS Stream Widget Controls & Studio Playground ---')
                 def end = text.indexOf('// --- VK Charts, VK Search & Add to VK Page ---', start)
@@ -52,7 +66,7 @@ tasks.register('stageAndroidSources', Copy) {
     doLast {
         def serverFile = stagedAndroidSources.get().file('com/mexplayer/app/LocalServer.java').asFile
         def text = serverFile.getText('UTF-8')
-                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.11"')
+                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.12"')
                 .replace('PORT = 37457', 'PORT = 37501')
                 .replace('getFilesDir(), "mplayer"', 'getFilesDir(), "mplayer-next"')
         if (previewBuild) text = text.replace('PORT = 37501', 'PORT = 37502')
@@ -68,8 +82,8 @@ android {
         applicationId 'com.mexplayer.next'
         minSdk 21
         targetSdk 35
-        versionCode 12
-        versionName '3.0.11'
+        versionCode 13
+        versionName '3.0.12'
     }
 
     sourceSets {
