@@ -100,11 +100,6 @@
         <span>Моя музыка</span>
         <span class="badge" id="myMusicCount">0</span>
       </div>
-      <div class="nav-item" onclick="switchTab('local')" id="tab-local">
-        <i class="fa-solid fa-folder-open"></i>
-        <span>Локальные треки</span>
-      </div>
-
       <div class="nav-section-title">Стрим & Инструменты</div>
       <div class="nav-item" onclick="switchTab('obs')" id="tab-obs">
         <i class="fa-solid fa-tower-broadcast"></i>
@@ -325,25 +320,6 @@
           </div>
         </div>
 
-        <div class="track-table" id="myMusicTrackList"></div>
-      </section>
-
-      <!-- View: Local Files -->
-      <section class="view-section" id="view-local">
-        <div class="section-header">
-          <h2 class="section-title"><span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-laptop-file"></i></span> Локальная музыка на компьютере</h2>
-          <div class="section-actions">
-            <button class="btn-primary" onclick="scanLocalMusic()">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              Сканировать папку «Музыка»
-            </button>
-            <button class="btn-ghost pc-only" onclick="openDownloadsFolder()" title="Открыть папку со скачанными MP3">
-              <i class="fa-solid fa-folder-open"></i>
-              Папка загрузок MP3
-            </button>
-          </div>
-        </div>
-
         <!-- Android Offline VK Audio Cache -->
         <div class="offline-cache-card android-only" id="offlineCacheCard">
           <div class="offline-cache-header">
@@ -368,14 +344,7 @@
           <div class="track-table" id="cachedTrackList"></div>
         </div>
 
-        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-          <h3>Перетащите аудиофайлы сюда</h3>
-          <p>Поддерживаются форматы MP3, WAV, FLAC, OGG, AAC</p>
-          <input type="file" id="fileInput" multiple accept="audio/*" style="display:none" onchange="handleFileSelect(event)">
-        </div>
-
-        <div class="track-table" id="localTrackList"></div>
+        <div class="track-table" id="myMusicTrackList"></div>
       </section>
 
       <!-- View: OBS Stream Widget -->
@@ -875,7 +844,6 @@
                 <option value="home">Главная</option>
                 <option value="radio">Радио</option>
                 <option value="mymusic">Моя музыка</option>
-                <option value="local">Локальные треки</option>
               </select>
             </div>
 
@@ -1390,13 +1358,10 @@
         <input type="text" class="form-input" id="customTrackArtist" placeholder="Например: Kavinsky">
       </div>
       <div class="form-group">
-        <label class="form-label">Прямая ссылка на аудио (MP3 / AAC / M3U8) или выберите файл</label>
+        <label class="form-label">Прямая ссылка на аудио (MP3 / AAC / M3U8) </label>
         <input type="text" class="form-input" id="customTrackUrl" placeholder="https://example.com/track.mp3">
       </div>
       <div style="display:flex;gap:10px;margin-top:8px">
-        <button class="btn-ghost" style="flex:1;justify-content:center;padding:11px" onclick="closeModal('addTrackModal'); switchTab('local'); document.getElementById('fileInput').click()">
-          <i class="fa-solid fa-folder-open" style="margin-right:6px"></i> Выбрать с ПК
-        </button>
         <button class="btn-primary" style="flex:1.4;justify-content:center;padding:11px" onclick="addCustomTrack()">
           <i class="fa-solid fa-plus" style="margin-right:6px"></i> Добавить в медиатеку
         </button>

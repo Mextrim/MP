@@ -6417,7 +6417,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .nav-item:focus
 .mobile-nav-overlay[hidden], #yandexMoreButton[hidden] { display: none !important; }
 
 @media (max-width: 768px) {
-  .sidebar #tab-charts, .sidebar #tab-local, .sidebar #tab-yandex,
+  .sidebar #tab-charts, .sidebar #tab-yandex,
   .sidebar #tab-obs, .sidebar #tab-settings { display: none !important; }
   .sidebar .desktop-nav-label { display: none !important; }
   .sidebar .mobile-nav-label { display: inline; }

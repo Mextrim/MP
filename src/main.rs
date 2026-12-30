@@ -100,7 +100,6 @@ enum UserEvent {
     Close,
     SetTitle(String),
     ToggleMini(bool),
-    ScanLocalMusic,
     OpenUrl(String),
     OpenFolder(String),
     OpenVkLogin,
@@ -114,14 +113,6 @@ enum UserEvent {
     EvalScript(String),
     DiscordStatus(bool),
     ToggleDiscordRpc(bool),
-}
-
-#[derive(Serialize)]
-struct LocalTrackInfo {
-    name: String,
-    title: String,
-    artist: String,
-    path: String,
 }
 
 fn log_msg(msg: &str) {
@@ -170,42 +161,6 @@ fn save_vk_session(app_dir: &Path, session: &VkSession) {
         let token_file = app_dir.join("vk_token.txt");
         let _ = fs::write(token_file, &session.token);
     }
-}
-
-fn scan_music_directory() -> Vec<LocalTrackInfo> {
-    let mut tracks = Vec::new();
-    let home = std::env::var("USERPROFILE").unwrap_or_else(|_| "C:\\".to_string());
-    let music_path = PathBuf::from(home).join("Music");
-
-    if let Ok(entries) = fs::read_dir(music_path) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if let Some(ext) = path.extension() {
-                let ext_str = ext.to_string_lossy().to_lowercase();
-                if ext_str == "mp3" || ext_str == "wav" || ext_str == "flac" || ext_str == "ogg" || ext_str == "m4a" {
-                    let file_name = path.file_stem().unwrap_or_default().to_string_lossy().to_string();
-                    let mut artist = "Компьютер".to_string();
-                    let mut title = file_name.clone();
-
-                    if file_name.contains(" - ") {
-                        let parts: Vec<&str> = file_name.splitn(2, " - ").collect();
-                        if parts.len() == 2 {
-                            artist = parts[0].trim().to_string();
-                            title = parts[1].trim().to_string();
-                        }
-                    }
-
-                    tracks.push(LocalTrackInfo {
-                        name: file_name,
-                        title,
-                        artist,
-                        path: path.to_string_lossy().to_string(),
-                    });
-                }
-            }
-        }
-    }
-    tracks
 }
 
 fn urlencoding_decode(s: &str) -> String {
@@ -1638,13 +1593,6 @@ fn start_obs_server(deps: ObsServerDeps) {
                             }
                         };
                         send_http_response(&mut stream, "application/json; charset=utf-8", result.to_string().as_bytes());
-                    } else if path.starts_with("/api/local_music") {
-                        let tracks = scan_music_directory();
-                        let json_bytes = serde_json::to_vec(&serde_json::json!({
-                            "type": "local_music_result",
-                            "tracks": tracks
-                        })).unwrap_or_default();
-                        send_http_response(&mut stream, "application/json; charset=utf-8", &json_bytes);
                     } else if path.starts_with("/current_track.txt") {
                         let txt = {
                             let lock = state_clone.read().unwrap();
@@ -2020,9 +1968,6 @@ fn main() {
                         let mini = msg.mini.unwrap_or(false);
                         let _ = p.send_event(UserEvent::ToggleMini(mini));
                     }
-                    "get_local_music" => {
-                        let _ = p.send_event(UserEvent::ScanLocalMusic);
-                    }
                     "open_url" => {
                         if let Some(u) = msg.url {
                             let _ = p.send_event(UserEvent::OpenUrl(u));
@@ -2185,16 +2130,6 @@ fn main() {
                             window.set_resizable(true);
                             window.set_inner_size(LogicalSize::new(1240.0, 820.0));
                             window.set_always_on_top(false);
-                        }
-                    }
-                    UserEvent::ScanLocalMusic => {
-                        let tracks = scan_music_directory();
-                        if let Ok(json) = serde_json::to_string(&serde_json::json!({
-                            "type": "local_music_result",
-                            "tracks": tracks
-                        })) {
-                            let script = format!("if (window.onCoreMessage) {{ window.onCoreMessage({}); }}", json);
-                            let _ = webview.evaluate_script(&script);
                         }
                     }
                     UserEvent::OpenUrl(url) => {

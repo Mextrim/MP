@@ -236,60 +236,6 @@ pub fn radio_tracks() -> Vec<Track> {
         })
         .collect()
 }
-pub fn scan_files(root: &Path) -> Vec<Track> {
-    fn visit(path: &Path, out: &mut Vec<Track>, depth: usize) {
-        if depth > 8 {
-            return;
-        }
-        let Ok(entries) = fs::read_dir(path) else {
-            return;
-        };
-        for entry in entries.flatten() {
-            let p = entry.path();
-            if entry.file_type().map(|t| t.is_symlink()).unwrap_or(true) {
-                continue;
-            }
-            if p.is_dir() {
-                visit(&p, out, depth + 1);
-                continue;
-            }
-            let ext = p
-                .extension()
-                .and_then(|e| e.to_str())
-                .unwrap_or("")
-                .to_ascii_lowercase();
-            if !matches!(
-                ext.as_str(),
-                "mp3" | "flac" | "wav" | "ogg" | "m4a" | "aac" | "opus"
-            ) {
-                continue;
-            }
-            let stem = p
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into_owned();
-            let (artist, title) = stem
-                .split_once(" - ")
-                .map(|(a, t)| (a.to_owned(), t.to_owned()))
-                .unwrap_or_else(|| ("Локальная музыка".into(), stem.clone()));
-            let uri = p.to_string_lossy().into_owned();
-            out.push(Track {
-                id: format!("local-{uri}"),
-                title,
-                artist,
-                album: "Локальные треки".into(),
-                uri,
-                source: "local".into(),
-                ..Default::default()
-            });
-        }
-    }
-    let mut tracks = Vec::new();
-    visit(root, &mut tracks, 0);
-    tracks.sort_by(|a, b| a.artist.cmp(&b.artist).then(a.title.cmp(&b.title)));
-    tracks
-}
 pub fn data_dir() -> PathBuf {
     let exe = std::env::current_exe()
         .ok()

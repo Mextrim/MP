@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-icon" title="MP (MEX PLAYER)"><img src="logo.svg" alt=""></div>
         <span class="brand-name"><b>MP (MEX PLAYER)</b></span>
-        <span class="badge-brand" id="titlebarVersionBadge">v2.0.7</span>
+        <span class="badge-brand" id="titlebarVersionBadge">v2.0.8</span>
       </div>
     </div>
 
@@ -93,11 +93,6 @@
         <i class="fa-solid fa-music"></i>
         <span>Яндекс Музыка</span>
       </div>
-      <div class="nav-item" onclick="switchTab('local')" id="tab-local">
-        <i class="fa-solid fa-folder-open"></i>
-        <span>Локальные треки</span>
-      </div>
-
       <!-- platform:windows -->
       <div class="nav-section-title">Стрим & Инструменты</div>
       <div class="nav-item" onclick="switchTab('obs')" id="tab-obs">
@@ -133,7 +128,6 @@
       <div class="mobile-nav-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileNavTitle">
         <div class="mobile-nav-heading"><strong id="mobileNavTitle">Разделы</strong><button type="button" id="mobileNavClose" aria-label="Закрыть">×</button></div>
         <button type="button" data-mobile-tab="yandex"><i class="fa-solid fa-music"></i> Яндекс Музыка</button>
-        <button type="button" data-mobile-tab="local"><i class="fa-solid fa-folder-open"></i> Локальные треки</button>
         <!-- platform:windows -->
         <button type="button" data-mobile-tab="obs"><i class="fa-solid fa-tower-broadcast"></i> Виджет для OBS</button>
         <!-- /platform:windows -->
@@ -391,28 +385,6 @@
           </div>
         </div>
 
-        <div class="track-table" id="myMusicTrackList"></div>
-      </section>
-
-      <!-- View: Local Files -->
-      <section class="view-section" id="view-local">
-        <div class="section-header">
-          <h2 class="section-title"><span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-folder-open"></i></span> Локальная музыка<!-- platform:windows --> на компьютере<!-- /platform:windows --><!-- platform:android --> на телефоне<!-- /platform:android --></h2>
-          <div class="section-actions">
-            <button class="btn-primary" onclick="scanLocalMusic()">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <!-- platform:windows -->Сканировать папку «Музыка»<!-- /platform:windows -->
-              <!-- platform:android -->Сканировать музыку на телефоне<!-- /platform:android -->
-            </button>
-            <!-- platform:windows -->
-            <button class="btn-ghost pc-only" onclick="openDownloadsFolder()" title="Открыть папку со скачанными MP3">
-              <i class="fa-solid fa-folder-open"></i>
-              Папка загрузок MP3
-            </button>
-            <!-- /platform:windows -->
-          </div>
-        </div>
-
         <!-- platform:android -->
         <!-- Android Offline VK Audio Cache -->
         <div class="offline-cache-card android-only" id="offlineCacheCard">
@@ -439,22 +411,8 @@
         </div>
 
         <!-- /platform:android -->
-        <!-- platform:windows -->
-        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-          <h3>Перетащите аудиофайлы сюда</h3>
-          <p>Поддерживаются форматы MP3, WAV, FLAC, OGG, AAC</p>
-          <input type="file" id="fileInput" multiple accept="audio/*" style="display:none" onchange="handleFileSelect(event)">
-        </div>
-        <!-- /platform:windows -->
-        <!-- platform:android -->
-        <div class="settings-card" style="margin-bottom:16px">
-          <strong>Музыка на устройстве</strong>
-          <p class="settings-card-desc">Список обновляется из медиатеки Android. Для доступа разрешите приложению читать аудиофайлы.</p>
-        </div>
-        <!-- /platform:android -->
 
-        <div class="track-table" id="localTrackList"></div>
+        <div class="track-table" id="myMusicTrackList"></div>
       </section>
 
       <!-- platform:windows -->
@@ -949,7 +907,6 @@
                 <option value="radio">Радио</option>
                 <option value="mymusic">VK Музыка</option>
                 <option value="yandex">Яндекс Музыка</option>
-                <option value="local">Локальные треки</option>
               </select>
             </div>
 
@@ -1065,7 +1022,7 @@
               <i class="fa-solid fa-cloud-arrow-down"></i>
             </div>
             <div style="flex:1">
-              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.7</span></h3>
+              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.8</span></h3>
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
@@ -1542,20 +1499,10 @@
         <input type="text" class="form-input" id="customTrackArtist" placeholder="Например: Kavinsky">
       </div>
       <div class="form-group">
-        <label class="form-label">Прямая ссылка на аудио (MP3 / AAC / M3U8) или выберите файл</label>
+        <label class="form-label">Прямая ссылка на аудио (MP3 / AAC / M3U8) </label>
         <input type="text" class="form-input" id="customTrackUrl" placeholder="https://example.com/track.mp3">
       </div>
       <div style="display:flex;gap:10px;margin-top:8px">
-        <!-- platform:windows -->
-        <button class="btn-ghost" style="flex:1;justify-content:center;padding:11px" onclick="closeModal('addTrackModal'); switchTab('local'); document.getElementById('fileInput').click()">
-          <i class="fa-solid fa-folder-open" style="margin-right:6px"></i> Выбрать с ПК
-        </button>
-        <!-- /platform:windows -->
-        <!-- platform:android -->
-        <button class="btn-ghost" style="flex:1;justify-content:center;padding:11px" onclick="closeModal('addTrackModal'); switchTab('local'); scanLocalMusic()">
-          <i class="fa-solid fa-folder-open" style="margin-right:6px"></i> Музыка на телефоне
-        </button>
-        <!-- /platform:android -->
         <button class="btn-primary" style="flex:1.4;justify-content:center;padding:11px" onclick="addCustomTrack()">
           <i class="fa-solid fa-plus" style="margin-right:6px"></i> Добавить в медиатеку
         </button>
@@ -1603,9 +1550,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.7"></script>
+  <script src="app.js?v=2.0.8"></script>
   <script src="mobile-nav.js?v=3.0.9"></script>
-  <script src="yandex.js?v=2.0.7"></script>
+  <script src="yandex.js?v=2.0.8"></script>
 </body>
 </html>
 

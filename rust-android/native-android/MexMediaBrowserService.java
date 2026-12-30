@@ -5,12 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
-import android.database.Cursor;
 import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -25,7 +23,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
-import android.provider.MediaStore;
 import android.service.media.MediaBrowserService;
 
 import org.json.JSONArray;
@@ -44,7 +41,6 @@ public class MexMediaBrowserService extends MediaBrowserService {
     private static final String ROOT_ID = "root";
     private static final String CAT_RADIO = "cat_radio";
     private static final String CAT_VK = "cat_vk";
-    private static final String CAT_LOCAL = "cat_local";
 
     private static final String CHANNEL_ID = "mexplayer_auto_playback";
     private static final int NOTIF_ID = 1002;
@@ -168,7 +164,6 @@ public class MexMediaBrowserService extends MediaBrowserService {
         if (ROOT_ID.equals(parentId)) {
             items.add(browsableItem(CAT_RADIO, "Радиостанции", "21 популярная станция LIVE"));
             items.add(browsableItem(CAT_VK, "Моя музыка VK", "Треки из вашего аккаунта VK"));
-            items.add(browsableItem(CAT_LOCAL, "Локальные треки", "Музыка в памяти телефона"));
         } else if (CAT_RADIO.equals(parentId)) {
             for (TrackItem st : CAR_RADIO_STATIONS) {
                 items.add(playableItem(st));
@@ -176,11 +171,6 @@ public class MexMediaBrowserService extends MediaBrowserService {
         } else if (CAT_VK.equals(parentId)) {
             List<TrackItem> vk = loadVkTracks();
             for (TrackItem t : vk) {
-                items.add(playableItem(t));
-            }
-        } else if (CAT_LOCAL.equals(parentId)) {
-            List<TrackItem> local = loadLocalTracks();
-            for (TrackItem t : local) {
                 items.add(playableItem(t));
             }
         }
@@ -235,45 +225,6 @@ public class MexMediaBrowserService extends MediaBrowserService {
         return list;
     }
 
-    private List<TrackItem> loadLocalTracks() {
-        List<TrackItem> list = new ArrayList<>();
-        try {
-            String[] proj = {
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.DURATION
-            };
-            try (Cursor c = getContentResolver().query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                proj,
-                MediaStore.Audio.Media.IS_MUSIC + "!= 0",
-                null,
-                MediaStore.Audio.Media.DATE_ADDED + " DESC"
-            )) {
-                if (c != null) {
-                    int idxId = c.getColumnIndex(MediaStore.Audio.Media._ID);
-                    int idxTitle = c.getColumnIndex(MediaStore.Audio.Media.TITLE);
-                    int idxArtist = c.getColumnIndex(MediaStore.Audio.Media.ARTIST);
-                    int idxDur = c.getColumnIndex(MediaStore.Audio.Media.DURATION);
-                    int count = 0;
-                    while (c.moveToNext() && count < 150) {
-                        long id = idxId >= 0 ? c.getLong(idxId) : 0;
-                        long dur = idxDur >= 0 ? c.getLong(idxDur) : 0;
-                        if (id == 0 || dur < 5000) continue;
-                        String title = idxTitle >= 0 ? c.getString(idxTitle) : "Трек";
-                        String artist = idxArtist >= 0 ? c.getString(idxArtist) : "Локальный файл";
-                        if (artist == null || "<unknown>".equals(artist)) artist = "Локальный файл";
-                        Uri contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
-                        list.add(new TrackItem("local:" + id, title != null ? title : "Трек", artist, contentUri.toString(), false, dur));
-                        count++;
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-        return list;
-    }
-
     void playByMediaId(String mediaId) {
         if (mediaId == null || mediaId.isEmpty()) return;
         activeQueue.clear();
@@ -289,12 +240,6 @@ public class MexMediaBrowserService extends MediaBrowserService {
             activeQueue.addAll(vk);
             for (int i = 0; i < vk.size(); i++) {
                 if (vk.get(i).id.equals(mediaId)) { activeIndex = i; break; }
-            }
-        } else if (mediaId.startsWith("local:")) {
-            List<TrackItem> loc = loadLocalTracks();
-            activeQueue.addAll(loc);
-            for (int i = 0; i < loc.size(); i++) {
-                if (loc.get(i).id.equals(mediaId)) { activeIndex = i; break; }
             }
         }
 

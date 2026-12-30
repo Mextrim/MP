@@ -1,10 +1,8 @@
 package com.mexplayer.app;
 
-import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.res.AssetManager;
-import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -270,7 +268,7 @@ public class LocalServer {
                 return;
             }
             if (path.equals("/api/health")) {
-                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_add\",\"local_music\",\"audio_proxy\",\"mp3_download\"]}");
+                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_add\",\"audio_proxy\",\"mp3_download\"]}");
                 return;
             }
             if (path.equals("/api/current")) {
@@ -329,16 +327,6 @@ public class LocalServer {
             }
             if (path.equals("/api/radio_metadata")) {
                 sendJson(out, fetchTvoeFmMetadata());
-                return;
-            }
-            if (path.equals("/api/local_music")) {
-                sendJson(out, scanLocalMusic());
-                return;
-            }
-            if (path.equals("/api/local_file")) {
-                Map<String, String> q = parseQuery(query);
-                String idStr = q.containsKey("id") ? q.get("id") : "";
-                streamLocalAudio(out, idStr, rangeHeader);
                 return;
             }
             if (path.equals("/api/cache/list")) {
@@ -404,120 +392,6 @@ public class LocalServer {
         @Override
         public void run() {
             srv.refreshVkData(sess);
-        }
-    }
-
-    private String scanLocalMusic() {
-        JSONArray tracks = new JSONArray();
-        try {
-            String[] proj = {
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.ALBUM,
-                MediaStore.Audio.Media.DURATION
-            };
-            String sel = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
-            try (Cursor c = context.getContentResolver().query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                proj,
-                sel,
-                null,
-                MediaStore.Audio.Media.DATE_ADDED + " DESC"
-            )) {
-                if (c != null) {
-                    int idxId = c.getColumnIndex(MediaStore.Audio.Media._ID);
-                    int idxTitle = c.getColumnIndex(MediaStore.Audio.Media.TITLE);
-                    int idxArtist = c.getColumnIndex(MediaStore.Audio.Media.ARTIST);
-                    int idxAlbum = c.getColumnIndex(MediaStore.Audio.Media.ALBUM);
-                    int idxDur = c.getColumnIndex(MediaStore.Audio.Media.DURATION);
-                    int count = 0;
-                    while (c.moveToNext() && count < 500) {
-                        long id = idxId >= 0 ? c.getLong(idxId) : 0;
-                        String title = idxTitle >= 0 ? c.getString(idxTitle) : "Без названия";
-                        String artist = idxArtist >= 0 ? c.getString(idxArtist) : "Неизвестный";
-                        String album = idxAlbum >= 0 ? c.getString(idxAlbum) : "Локальные треки";
-                        long durMs = idxDur >= 0 ? c.getLong(idxDur) : 0;
-                        if (id == 0 || durMs < 5000) continue;
-                        if (artist == null || "<unknown>".equals(artist)) artist = "Неизвестный";
-                        JSONObject t = new JSONObject();
-                        t.put("id", "local-" + id);
-                        t.put("title", title != null ? title : "Трек " + id);
-                        t.put("artist", artist);
-                        t.put("album", album != null ? album : "Локальные треки");
-                        t.put("duration", (int) (durMs / 1000));
-                        t.put("src", "http://127.0.0.1:" + PORT + WEB_PATH + "/api/local_file?id=" + id);
-                        t.put("cover", "");
-                        tracks.put(t);
-                        count++;
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-        JSONObject res = new JSONObject();
-        try {
-            res.put("type", "local_music_result");
-            res.put("tracks", tracks);
-        } catch (Exception ignored) {}
-        return res.toString();
-    }
-
-    private void streamLocalAudio(OutputStream out, String idStr, String rangeHeader) throws IOException {
-        long id;
-        try { id = Long.parseLong(idStr); } catch (Exception e) {
-            sendResponse(out, 404, "text/plain", "Bad id".getBytes(StandardCharsets.UTF_8), false);
-            return;
-        }
-        Uri uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
-        String mime = context.getContentResolver().getType(uri);
-        if (mime == null || mime.isEmpty()) mime = "audio/mpeg";
-        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
-            if (is == null) {
-                sendResponse(out, 404, "text/plain", "Not found".getBytes(StandardCharsets.UTF_8), false);
-                return;
-            }
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = is.read(buf)) > 0) baos.write(buf, 0, n);
-            byte[] all = baos.toByteArray();
-            int total = all.length;
-
-            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-                String spec = rangeHeader.substring(6).trim();
-                String[] rp = spec.split("-");
-                int start = 0;
-                int end = total - 1;
-                try { if (rp.length > 0 && !rp[0].isEmpty()) start = Integer.parseInt(rp[0]); } catch (Exception ignored) {}
-                try { if (rp.length > 1 && !rp[1].isEmpty()) end = Integer.parseInt(rp[1]); } catch (Exception ignored) {}
-                if (start < 0) start = 0;
-                if (end >= total) end = total - 1;
-                if (start > end) start = 0;
-                int len = end - start + 1;
-                String header = "HTTP/1.1 206 Partial Content\r\n"
-                    + "Content-Type: " + mime + "\r\n"
-                    + "Accept-Ranges: bytes\r\n"
-                    + "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n"
-                    + "Content-Length: " + len + "\r\n"
-                    + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
-                    + "Connection: close\r\n\r\n";
-                out.write(header.getBytes(StandardCharsets.UTF_8));
-                out.write(all, start, len);
-                out.flush();
-                return;
-            }
-
-            String header = "HTTP/1.1 200 OK\r\n"
-                + "Content-Type: " + mime + "\r\n"
-                + "Accept-Ranges: bytes\r\n"
-                + "Content-Length: " + total + "\r\n"
-                + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
-                + "Connection: close\r\n\r\n";
-            out.write(header.getBytes(StandardCharsets.UTF_8));
-            out.write(all);
-            out.flush();
-        } catch (Exception e) {
-            sendResponse(out, 500, "text/plain", "Read error".getBytes(StandardCharsets.UTF_8), false);
         }
     }
 

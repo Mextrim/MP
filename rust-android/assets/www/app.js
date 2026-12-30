@@ -92,22 +92,6 @@ function ipcSend(action, payload = {}) {
           .catch(() => {});
         return;
       }
-      if (action === 'get_local_music') {
-        if (window.MexAndroid.getLocalMusic) {
-          try {
-            const tracks = JSON.parse(String(window.MexAndroid.getLocalMusic() || '[]'));
-            if (window.onCoreMessage) window.onCoreMessage({ type: 'local_music_result', tracks });
-          } catch (_) {
-            if (window.onCoreMessage) window.onCoreMessage({ type: 'local_music_result', tracks: [] });
-          }
-          return;
-        }
-        fetch('/api/local_music')
-          .then(r => r.json())
-          .then(d => { if (window.onCoreMessage) window.onCoreMessage(d); })
-          .catch(() => {});
-        return;
-      }
       if (action === 'save_track' && payload.url) {
         // Native MP3 download is handled via /api/download_mp3
         return;
@@ -1217,7 +1201,6 @@ function updateRadioQualityButton() {
 
 let myMusicTracks = JSON.parse(safeStorage.getItem('vk_my_music') || '[]');
 let favoriteTracks = JSON.parse(safeStorage.getItem('vk_favorites') || '[]');
-let localTracks = [];
 
 // Purge any legacy dummy SoundHelix tracks and heal blocked covers
 function healTrackCovers(tracks) {
@@ -2499,7 +2482,7 @@ function renderTrackList(tracks, targetElementId) {
     return;
   }
 
-  const allowAddVk = targetElementId !== 'myMusicTrackList' && targetElementId !== 'localTrackList' && targetElementId !== 'cachedTrackList';
+  const allowAddVk = targetElementId !== 'myMusicTrackList' && targetElementId !== 'cachedTrackList';
   const isAndroid = !!(window.MexAndroid || document.body.classList.contains('android-app'));
   const renderToken = (Number(container.dataset.renderToken || 0) + 1);
   container.dataset.renderToken = String(renderToken);
@@ -2879,6 +2862,7 @@ function stopActiveRadioPoller() {}
 // Navigation Tabs
 let lastActiveTab = 'home';
 function switchTab(tabId) {
+  if (tabId === 'local') tabId = 'home';
   lastActiveTab = tabId;
   ipcSend('log', { log: 'switchTab called: ' + tabId });
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -2908,8 +2892,6 @@ function switchTab(tabId) {
     renderGenreGrid();
   } else if (tabId === 'mymusic') {
     renderTrackList(myMusicTracks, 'myMusicTrackList');
-  } else if (tabId === 'local') {
-    renderTrackList(localTracks, 'localTrackList');
   } else if (tabId === 'obs') {
     syncTrackState(null, true);
     updateObsWidgetUrl();
@@ -3335,7 +3317,7 @@ function handleSearch(query, immediate = false) {
     src: s.src,
     isRadio: true
   }));
-  const allLocal = [...myMusicTracks, ...localTracks, ...radioAsTracks];
+  const allLocal = [...myMusicTracks, ...radioAsTracks];
   const seen = new Set();
   const results = allLocal.filter(t => {
     const key = `${t.id || ''}|${(t.title || '').toLowerCase()}|${(t.artist || '').toLowerCase()}`;
@@ -3944,21 +3926,6 @@ function downloadCurrentTrack() {
   return downloadTrack(null, currentTrack, document.getElementById('btnDownloadCurrent'));
 }
 
-// Local Music Scan via local HTTP / IPC
-function scanLocalMusic() {
-  ipcSend('get_local_music');
-  showToast("Сканируем папку «Музыка»...", "fa-solid fa-arrows-rotate");
-  fetch(`${LOCAL_API_BASE}/api/local_music`)
-    .then(r => r.json())
-    .then(data => {
-      if (data && data.tracks) {
-        window.onCoreMessage(data);
-        showToast(`Найдено ${data.tracks.length} локальных аудиофайлов!`, 'fa-solid fa-circle-check');
-      }
-    })
-    .catch(() => {});
-}
-
 // Toast Notification System
 function showToast(message, icon = 'fa-solid fa-circle-check', force = false) {
   if (!force && typeof appSettings !== 'undefined' && appSettings.toasts === false) return;
@@ -4273,19 +4240,7 @@ function syncVkMusic() {
 window.onCoreMessage = function(msg) {
   try {
     const data = typeof msg === 'string' ? JSON.parse(msg) : msg;
-    if (data.type === 'local_music_result') {
-      localTracks = data.tracks.map((t, idx) => ({
-        id: `local-${idx}`,
-        title: t.title || t.name,
-        artist: t.artist || "Локальный файл",
-        album: "Компьютер",
-        duration: t.duration || 180,
-        cover: getFallbackCover(t.title || t.name, t.artist || "Компьютер"),
-        src: t.path,
-        liked: false
-      }));
-      renderTrackList(localTracks, 'localTrackList');
-    } else if (data.type === 'vk_session_updated') {
+    if (data.type === 'vk_session_updated') {
       applySession(data.session);
     } else if (data.type === 'discord_status') {
       if (typeof window.onDiscordStatus === 'function') {
@@ -4301,62 +4256,6 @@ window.onCoreMessage = function(msg) {
     console.error('Error handling core message:', err);
   }
 };
-
-// Handle Local File Upload
-function handleFileSelect(e) {
-  const files = e.target.files;
-  if (!files || files.length === 0) return;
-
-  for (let file of files) {
-    const objectUrl = URL.createObjectURL(file);
-    const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
-    let artist = "Локальный трек";
-    let title = nameWithoutExt;
-
-    if (nameWithoutExt.includes(" - ")) {
-      const parts = nameWithoutExt.split(" - ");
-      artist = parts[0].trim();
-      title = parts.slice(1).join(" - ").trim();
-    }
-
-    localTracks.unshift({
-      id: `local-${Date.now()}-${Math.random()}`,
-      title: title,
-      artist: artist,
-      album: "Компьютер",
-      duration: 180,
-      cover: getFallbackCover(title, artist),
-      src: objectUrl,
-      liked: false
-    });
-  }
-
-  renderTrackList(localTracks, 'localTrackList');
-  if (localTracks.length > 0) {
-    playTrack(localTracks[0], localTracks);
-  }
-}
-
-// Drag & Drop Setup for Dropzone
-document.addEventListener('DOMContentLoaded', () => {
-  const dropzone = document.getElementById('dropzone');
-  if (dropzone) {
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => {
-      dropzone.classList.remove('dragover');
-    });
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        handleFileSelect({ target: { files: e.dataTransfer.files } });
-      }
-    });
-  }
-});
 
 // Modals
 function openModal(id) {
@@ -4820,25 +4719,12 @@ function initApp() {
       'tab-radio': 'Радио',
       'tab-favradio': 'Любимое',
       'tab-mymusic': 'Музыка',
-      'tab-local': 'Файлы',
       'tab-settings': 'Опции'
     };
     Object.keys(shortNavLabels).forEach(id => {
       const el = document.querySelector(`#${id} span`);
       if (el) el.textContent = shortNavLabels[id];
     });
-    const localTitle = document.querySelector('#view-local .section-title');
-    if (localTitle) {
-      localTitle.innerHTML = '<span class="section-icon-badge" style="color:#38bdf8;background:rgba(56,189,248,0.14)"><i class="fa-solid fa-mobile-screen"></i></span> Локальная музыка на телефоне';
-    }
-    const localScanBtn = document.querySelector('#view-local .section-actions button');
-    if (localScanBtn) {
-      localScanBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> Сканировать музыку на телефоне';
-    }
-    const dropTitle = document.querySelector('#view-local .dropzone h3');
-    if (dropTitle) {
-      dropTitle.textContent = 'Нажмите, чтобы выбрать аудиофайлы';
-    }
   }
   ipcSend('log', { log: 'initApp started' });
 

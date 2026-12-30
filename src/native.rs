@@ -48,7 +48,6 @@ struct Settings {
     theme: usize,
     favorites: Vec<Track>,
     radio_favorites: Vec<String>,
-    folders: Vec<PathBuf>,
     discord: bool,
     vk_disconnected: bool,
     listen_counts: HashMap<String, u64>,
@@ -64,7 +63,6 @@ impl Default for Settings {
             theme: 0,
             favorites: vec![],
             radio_favorites: vec![],
-            folders: vec![],
             discord: false,
             vk_disconnected: false,
             listen_counts: HashMap::new(),
@@ -101,7 +99,6 @@ enum Page {
     Vk,
     Yandex,
     Radio,
-    Local,
     Favorites,
     Queue,
     Widget,
@@ -138,7 +135,6 @@ struct App {
     vk_view: String,
     vk_view_tracks: Vec<Track>,
     radio: Vec<Track>,
-    local: Vec<Track>,
     queue: Vec<Track>,
     index: usize,
     current: Option<Track>,
@@ -219,11 +215,6 @@ impl App {
             discord_signal.clone(),
             Box::new(|_| {}),
         );
-        let local = settings
-            .folders
-            .iter()
-            .flat_map(|p| native_api::scan_files(p))
-            .collect();
         let app = Self {
             dir,
             settings,
@@ -244,7 +235,6 @@ impl App {
             ym_collection_loading: false,
             ym_collections_loaded: false,
             radio: native_api::radio_tracks(),
-            local,
             vk_playlists: vec![],
             vk_view: "Коллекция".into(),
             vk_view_tracks: vec![],
@@ -379,10 +369,7 @@ impl App {
             return;
         }
         let lower = q.to_lowercase();
-        self.results = self
-            .local
-            .iter()
-            .chain(self.radio.iter())
+        self.results = self.radio.iter()
             .filter(|t| {
                 format!("{} {}", t.title, t.artist)
                     .to_lowercase()
@@ -948,7 +935,6 @@ impl App {
             (Page::Vk, "VK Музыка"),
             (Page::Yandex, "Яндекс Музыка"),
             (Page::Radio, "Радио"),
-            (Page::Local, "Локальные треки"),
             (Page::Favorites, "Избранное"),
             (Page::Queue, "Очередь"),
         ] {
@@ -1378,28 +1364,6 @@ impl App {
             self.output_devices = Self::list_devices();
         }
         ui.add_space(14.0);
-        ui.label(RichText::new("Локальная музыка").strong().size(18.0));
-        if ui.button("Добавить папку").clicked() {
-            if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                if !self.settings.folders.contains(&path) {
-                    self.local.extend(native_api::scan_files(&path));
-                    self.settings.folders.push(path);
-                    self.save();
-                }
-            }
-        }
-        for path in &self.settings.folders {
-            ui.label(path.display().to_string());
-        }
-        if ui.button("Обновить локальную библиотеку").clicked() {
-            self.local = self
-                .settings
-                .folders
-                .iter()
-                .flat_map(|p| native_api::scan_files(p))
-                .collect();
-        }
-        ui.add_space(14.0);
         if ui
             .checkbox(&mut self.settings.discord, "Показывать музыку в Discord")
             .changed()
@@ -1770,13 +1734,6 @@ impl eframe::App for App {
                     Page::Radio => {
                         ui.heading("Радио и миксы");
                         self.track_list(ui, self.radio.clone());
-                    }
-                    Page::Local => {
-                        ui.heading("Локальные треки");
-                        if ui.button("Выбрать папку").clicked() {
-                            self.page = Page::Settings;
-                        }
-                        self.track_list(ui, self.local.clone());
                     }
                     Page::Favorites => {
                         ui.heading("Избранное");

@@ -105,8 +105,8 @@ class MainActivity : WryActivity() {
 
     private fun requestMediaPermissions() {
         val needed = when {
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-            Build.VERSION.SDK_INT >= 23 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.POST_NOTIFICATIONS)
+            Build.VERSION.SDK_INT >= 23 -> arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             else -> emptyArray()
         }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (needed.isNotEmpty()) requestPermissions(needed.toTypedArray()) { }
@@ -331,33 +331,6 @@ class MainActivity : WryActivity() {
         auth.loadUrl("https://oauth.vk.com/authorize?client_id=6463690&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=mobile&response_type=token&revoke=1")
     }
 
-    private fun localMusicJson(): String {
-        val result = JSONArray()
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) return result.toString()
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION)
-        try {
-            contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-                val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-                val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                while (cursor.moveToNext()) {
-                    if (result.length() >= 500) break
-                    if (cursor.getLong(durationCol) < 5000L) continue
-                    val id = cursor.getLong(idCol)
-                    val uri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id.toString()).toString()
-                    val albumArt = Uri.withAppendedPath(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, cursor.getLong(albumIdCol).toString()).toString()
-                    result.put(JSONObject().put("id", id).put("title", cursor.getString(titleCol) ?: "Без названия")
-                        .put("artist", cursor.getString(artistCol) ?: "Неизвестный").put("album", cursor.getString(albumCol) ?: "")
-                        .put("duration", cursor.getLong(durationCol) / 1000).put("url", uri).put("src", uri).put("path", uri).put("cover", albumArt).put("is_local", true))
-                }
-            }
-        } catch (_: Exception) { }
-        return result.toString()
-    }
-
     class AndroidBridge(private val activity: MainActivity, private val webView: WebView) {
         @JavascriptInterface fun getApiBaseUrl() = "http://127.0.0.1:37456"
         @JavascriptInterface fun configureStorage(): Boolean {
@@ -378,7 +351,6 @@ class MainActivity : WryActivity() {
         @JavascriptInterface fun getAndroidApiLevel() = Build.VERSION.SDK_INT
         @JavascriptInterface fun openExternalUrl(url: String) { activity.runOnUiThread { activity.openExternalUrl(url) } }
         @JavascriptInterface fun openVkLogin() { activity.runOnUiThread { activity.openVkLogin() } }
-        @JavascriptInterface fun getLocalMusic() = activity.localMusicJson()
         @JavascriptInterface fun downloadTrack(url: String, filename: String) { activity.runOnUiThread { activity.download(url, filename) } }
         @JavascriptInterface fun openDownloadsFolder() { activity.runOnUiThread { activity.openDownloadsFolder() } }
         @JavascriptInterface fun installApkUpdate(url: String) { activity.runOnUiThread { activity.installUpdate(url) } }

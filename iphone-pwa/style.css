@@ -309,11 +309,4 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .playback-options small { color: var(--muted); }
 .playback-options label:has(#fadeEnabled) { display: flex; align-items: center; gap: 8px; }
 .playback-options #fadeEnabled { width: auto; }
-.file-picker { position: relative; display: inline-flex; cursor: pointer; }
-.file-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.file-picker:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
-.local-note { color: var(--muted); font-size: 12px; line-height: 1.5; }
-.local-track { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-bg); text-align: left; cursor: pointer; }
-.local-track i { color: var(--blue); }
-.local-track span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #shuffleButton[aria-pressed="true"], #optionsButton[aria-expanded="true"] { color: var(--blue); }

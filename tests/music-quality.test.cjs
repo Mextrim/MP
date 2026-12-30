@@ -17,8 +17,13 @@ test('VK HLS quality selects the original level index by bitrate', () => {
   assert.equal(select([levels[0]], 'high'), -1);
 });
 
-test('Yandex precedes local tracks in both navigation menus', () => {
+test('local file browsing is absent while Yandex and offline cache remain available', () => {
   const html = fs.readFileSync('ui/index.html', 'utf8');
-  assert.ok(html.indexOf('id="tab-yandex"') < html.indexOf('id="tab-local"'));
-  assert.ok(html.indexOf('data-mobile-tab="yandex"') < html.indexOf('data-mobile-tab="local"'));
+  assert.ok(html.includes('id="tab-yandex"'));
+  assert.ok(html.includes('data-mobile-tab="yandex"'));
+  for (const selector of ['id="tab-local"', 'id="view-local"', 'data-mobile-tab="local"', 'id="fileInput"']) {
+    assert.ok(!html.includes(selector), selector);
+  }
+  assert.ok(html.includes('id="offlineCacheCard"'));
+  assert.ok(!js.includes('function scanLocalMusic('));
 });

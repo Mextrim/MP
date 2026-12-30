@@ -12,8 +12,8 @@ manifest_file="${app_dir}/src/main/AndroidManifest.xml"
 test -f "$gradle_file"
 test -f "$manifest_file"
 
-sed -i 's/versionName = "1\.0"/versionName = "0.0.2"/' "$gradle_file"
-sed -i 's/versionCode = 1/versionCode = 17/' "$gradle_file"
+sed -i 's/versionName = "1\.0"/versionName = "0.0.3"/' "$gradle_file"
+sed -i 's/versionCode = 1/versionCode = 18/' "$gradle_file"
 sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest_file"
 
 # Lifecycle 2.10 raises its minSdk to 23. Keep all Lifecycle modules on 2.9.4
@@ -64,8 +64,6 @@ permissions = [
     '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
     '    <uses-permission android:name="android.permission.VIBRATE" />',
     '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-    '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
-    '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
     '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
     '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
     '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',

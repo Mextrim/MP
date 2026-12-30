@@ -59,7 +59,6 @@
       <button class="tab active" data-view="radio"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Радио</button>
       <button class="tab" data-view="favorites"><i class="fa-solid fa-heart" aria-hidden="true"></i> Избранное</button>
       <button class="tab" data-view="vk"><i class="fa-solid fa-music" aria-hidden="true"></i> VK Музыка</button>
-      <button class="tab" data-view="local"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Файлы</button>
     </nav>
 
     <section class="view active" id="radioView">
@@ -124,15 +123,6 @@
       </div>
     </section>
 
-    <section class="view" id="localView">
-      <div class="section-heading"><div><span class="eyebrow">НА УСТРОЙСТВЕ</span><h2>Локальные треки</h2></div></div>
-      <label class="install-button file-picker"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Выбрать аудиофайлы
-        <input id="localFiles" type="file" accept="audio/*,.flac,.m4a,.mp3,.ogg,.wav" multiple>
-      </label>
-      <p class="local-note">Файлы остаются на устройстве. После закрытия страницы их нужно выбрать снова.</p>
-      <div class="vk-track-list" id="localTrackList"></div>
-    </section>
-
   <footer class="footer-note">Радио и VK требуют интернет. Токен VK хранится только на этом устройстве.</footer>
   </main>
 
@@ -183,7 +173,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="./hls.min.js" defer></script>
   <script src="./playback.js?v=2.4.0" defer></script>
-  <script src="./app.js?v=2.4.0" defer></script>
+  <script src="./app.js?v=2.4.2" defer></script>
   <script src="./update.js?v=2.4.0" defer></script>
 </body>
 </html>

@@ -340,7 +340,6 @@ fn api_response(
             let _ = fs::remove_file(session_path());
             (200, json_type, r#"{"status":"ok"}"#.into())
         }
-        "/api/local_music" => (200, json_type, "[]".into()),
         "/api/cache/list" => (200, json_type, cache_list()),
         "/api/cache/save" if method == "POST" => (200, json_type, cache_save(body)),
         "/api/cache/delete" if method == "POST" => (200, json_type, cache_delete(body)),
