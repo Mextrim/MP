@@ -193,7 +193,7 @@ fn session() -> &'static Mutex<serde_json::Value> {
 fn current() -> &'static Mutex<serde_json::Value> {
     CURRENT.get_or_init(|| {
         Mutex::new(serde_json::json!({
-            "title":"Mex Player", "artist":"Mex Player", "album":"", "cover":"",
+            "title":"MP (MEX PLAYER)", "artist":"MP (MEX PLAYER)", "album":"", "cover":"",
             "duration":0, "current_time":0, "is_playing":false
         }))
     })
@@ -202,7 +202,7 @@ fn current() -> &'static Mutex<serde_json::Value> {
 fn start_api_server() {
     let listener = TcpListener::bind(("127.0.0.1", API_PORT)).unwrap_or_else(|e| {
         panic!(
-            "Mex Player API server could not bind port {}: {}",
+            "MP (MEX PLAYER) API server could not bind port {}: {}",
             API_PORT, e
         )
     });
@@ -294,7 +294,7 @@ fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
             &mut stream,
             404,
             "text/plain; charset=utf-8",
-            b"Mex Player asset not found",
+            b"MP (MEX PLAYER) asset not found",
         )
     }
 }
@@ -848,8 +848,8 @@ pub fn main() {
         *control_flow = ControlFlow::Wait;
         match event {
             Event::NewEvents(StartCause::Init) => {
-                let win = build_window(target).expect("create Mex Player window");
-                webview.replace(build_webview(&win).expect("create Mex Player webview"));
+                let win = build_window(target).expect("create MP (MEX PLAYER) window");
+                webview.replace(build_webview(&win).expect("create MP (MEX PLAYER) webview"));
                 window.replace(win);
             }
             Event::WindowEvent {
@@ -867,7 +867,7 @@ pub fn main() {
 
 fn build_window(target: &EventLoopWindowTarget<()>) -> anyhow::Result<Window> {
     Ok(WindowBuilder::new()
-        .with_title("Mex Player")
+        .with_title("MP (MEX PLAYER)")
         .build(target)?)
 }
 

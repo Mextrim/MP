@@ -1,6 +1,6 @@
 [app]
 name = "mexplayer-android"
-stylized-name = "Mex Player"
+stylized-name = "MP (MEX PLAYER)"
 identifier = "com.mexplayer.android"
 template-pack = "wry"
 

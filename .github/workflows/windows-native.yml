@@ -43,5 +43,5 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           if ($env:GITHUB_REF_NAME -ne "v$version-windows") { throw "Version mismatch" }
           Copy-Item target/release/vkplayer.exe VKPlayer.exe
-          gh release create $env:GITHUB_REF_NAME VKPlayer.exe --title "MP 2.0 (Mex Player) — Windows" --notes "Windows $version"
+          gh release create $env:GITHUB_REF_NAME VKPlayer.exe --title "MP (MEX PLAYER) — Windows" --notes "Windows $version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

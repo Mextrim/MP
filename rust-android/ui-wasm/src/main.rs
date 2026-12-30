@@ -344,7 +344,7 @@ fn App() -> Element {
             header { class: "topbar",
                 button { class: "brand", onclick: move |_| page.set(Page::Home), "M" }
                 div { class: "brand-copy",
-                    strong { "Mex Player" }
+                    strong { "MP (MEX PLAYER)" }
                     span { "Rust edition · {APP_VERSION}" }
                 }
                 label { class: "search-box",
@@ -900,7 +900,7 @@ fn App() -> Element {
                             }
                         } else {
                             div { class: "cover-placeholder", "M" }
-                            div { class: "player-meta", strong { "Mex Player" } span { "Выбери трек" } }
+                            div { class: "player-meta", strong { "MP (MEX PLAYER)" } span { "Выбери трек" } }
                         }
                     }
                     audio {

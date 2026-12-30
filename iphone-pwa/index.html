@@ -6,23 +6,23 @@
   <meta name="theme-color" content="#0b0c12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="MP 2.0">
+  <meta name="apple-mobile-web-app-title" content="MP (MEX PLAYER)">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="VK Музыка, радио и избранное — MP для телефона.">
+  <meta name="description" content="VK Музыка, радио и избранное — MP (MEX PLAYER) для телефона.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=2.1.0">
-  <title>MP 2.0 (Mex Player)</title>
+  <link rel="stylesheet" href="./style.css?v=2.2.0">
+  <title>MP (MEX PLAYER)</title>
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="MP — главная">
+      <a class="brand" href="./" aria-label="MP (MEX PLAYER) — главная">
         <img src="./icon-180.png" alt="" width="42" height="42">
-        <span><b>MP 2.0</b><small>Mex Player</small></span>
+        <span><b>MP (MEX PLAYER)</b></span>
       </a>
       <div class="topbar-actions">
         <div class="theme-picker">
@@ -32,7 +32,7 @@
           <div class="theme-menu hidden" id="themeMenu" aria-label="Темы оформления">
             <div class="theme-menu-heading"><span><i class="fa-solid fa-swatchbook" aria-hidden="true"></i> Оформление</span><small>Выберите тему</small></div>
             <div class="theme-options" role="group" aria-label="Цветовая тема">
-              <button class="theme-option" data-theme-choice="midnight" aria-pressed="false"><span class="theme-swatches midnight-swatches"><i></i><i></i><i></i></span><span><b>MP Midnight</b><small>Ночная синяя</small></span><i class="fa-solid fa-check theme-check" aria-hidden="true"></i></button>
+              <button class="theme-option" data-theme-choice="midnight" aria-pressed="false"><span class="theme-swatches midnight-swatches"><i></i><i></i><i></i></span><span><b>MP (MEX PLAYER) Midnight</b><small>Ночная синяя</small></span><i class="fa-solid fa-check theme-check" aria-hidden="true"></i></button>
               <button class="theme-option" data-theme-choice="neon" aria-pressed="false"><span class="theme-swatches neon-swatches"><i></i><i></i><i></i></span><span><b>Cyberpunk Neon</b><small>Неон и графит</small></span><i class="fa-solid fa-check theme-check" aria-hidden="true"></i></button>
               <button class="theme-option" data-theme-choice="emerald" aria-pressed="false"><span class="theme-swatches emerald-swatches"><i></i><i></i><i></i></span><span><b>Emerald Studio</b><small>Изумрудный акцент</small></span><i class="fa-solid fa-check theme-check" aria-hidden="true"></i></button>
               <button class="theme-option" data-theme-choice="sunset" aria-pressed="false"><span class="theme-swatches sunset-swatches"><i></i><i></i><i></i></span><span><b>Sunset Amber</b><small>Тёплый янтарь</small></span><i class="fa-solid fa-check theme-check" aria-hidden="true"></i></button>
@@ -104,7 +104,7 @@
         <label class="vk-token-label" for="vkTokenInput">Ссылка возврата или access token</label>
         <input class="vk-token-input" id="vkTokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Вставьте сюда, не в чат">
         <button class="install-button vk-connect" id="vkConnectButton">Подключить аккаунт</button>
-        <small class="vk-privacy">Токен хранится только в браузере на этом устройстве и отправляется напрямую в VK API, не на сервер MP. Никому не пересылайте его.</small>
+        <small class="vk-privacy">Токен хранится только в браузере на этом устройстве и отправляется напрямую в VK API, не на сервер MP (MEX PLAYER). Никому не пересылайте его.</small>
       </div>
 
       <div class="vk-library hidden" id="vkLibrary">
@@ -142,7 +142,7 @@
     <div class="player-info">
       <span class="live-label" id="liveLabel">ГОТОВ К ВОСПРОИЗВЕДЕНИЮ</span>
       <strong id="playerTitle">Выберите станцию</strong>
-      <span id="playerSubtitle">MP</span>
+      <span id="playerSubtitle">MP (MEX PLAYER)</span>
     </div>
     <div class="player-controls">
       <button class="skip-button" id="previousButton" aria-label="Предыдущий трек" title="Предыдущий трек" disabled>
@@ -183,7 +183,7 @@
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="./hls.min.js" defer></script>
-  <script src="./playback.js?v=2.1.0" defer></script>
-  <script src="./app.js?v=2.1.0" defer></script>
+  <script src="./playback.js?v=2.2.0" defer></script>
+  <script src="./app.js?v=2.2.0" defer></script>
 </body>
 </html>

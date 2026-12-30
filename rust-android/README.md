@@ -1,7 +1,7 @@
-# Mex Player Android — Rust edition
+# MP (MEX PLAYER) Android — Rust edition
 
 Application identity: `com.mexplayer.android`, version `0.0.2` (build 17). It installs
-alongside the previous Mex Player package and targets Android 17 (API 37), with
+alongside the previous MP (MEX PLAYER) package and targets Android 17 (API 37), with
 Android 5.0 (API 21) as the current minimum supported version. The universal
 APK includes 64-bit and 32-bit ARM support.
 

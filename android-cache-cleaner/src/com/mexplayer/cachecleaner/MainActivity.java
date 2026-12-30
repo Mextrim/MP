@@ -91,9 +91,9 @@ public final class MainActivity extends Activity {
         root.addView(systemCard, cardMargins());
 
         LinearLayout mexCard = card();
-        mexCard.addView(label("Кэш Mex Player", 16, Color.WHITE, true));
-        mexCard.addView(body("Откроются настройки Android для Mex Player. Выберите «Хранилище и кэш» → «Очистить кэш». Данные аккаунта и музыка не удаляются."));
-        mexCard.addView(actionButton("Открыть настройки Mex Player", false, v -> openMexPlayerSettings()), matchWrap());
+        mexCard.addView(label("Кэш MP (MEX PLAYER)", 16, Color.WHITE, true));
+        mexCard.addView(body("Откроются настройки Android для MP (MEX PLAYER). Выберите «Хранилище и кэш» → «Очистить кэш». Данные аккаунта и музыка не удаляются."));
+        mexCard.addView(actionButton("Открыть настройки MP (MEX PLAYER)", false, v -> openMexPlayerSettings()), matchWrap());
         root.addView(mexCard, cardMargins());
 
         TextView privacy = label("Приложение не просматривает и не удаляет ваши фотографии, музыку или документы. Оно вызывает только системные экраны Android.", 11, 0xFF778399, false);
@@ -156,7 +156,7 @@ public final class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:com.mexplayer.app")));
         } catch (Exception e) {
-            Toast.makeText(this, "Mex Player не найден в настройках приложений.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "MP (MEX PLAYER) не найден в настройках приложений.", Toast.LENGTH_LONG).show();
         }
     }
 

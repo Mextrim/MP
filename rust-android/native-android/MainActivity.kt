@@ -221,7 +221,7 @@ class MainActivity : WryActivity() {
             }
             val request = DownloadManager.Request(Uri.parse(url))
                 .setTitle(name)
-                .setDescription("Mex Player")
+                .setDescription("MP (MEX PLAYER)")
                 .setMimeType("audio/mpeg")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
@@ -264,7 +264,7 @@ class MainActivity : WryActivity() {
         }
         try {
             val name = Uri.parse(url).lastPathSegment?.takeIf { it.matches(Regex("[A-Za-z0-9._-]+\\.apk")) } ?: "MexPlayer_update.apk"
-            val req = DownloadManager.Request(Uri.parse(url)).setTitle("Обновление Mex Player")
+            val req = DownloadManager.Request(Uri.parse(url)).setTitle("Обновление MP (MEX PLAYER)")
                 .setDescription("Загрузка APK").setMimeType("application/vnd.android.package-archive")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)

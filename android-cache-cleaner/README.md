@@ -2,7 +2,7 @@
 
 Small standalone utility that opens Android's own storage and cache controls. It never scans or deletes photos, music, documents, app data, or downloaded APKs.
 
-On Android 11 and newer, clearing cache for all apps requires the system's special “manage all files” access. The utility explains the request, opens Android Settings, and then invokes `StorageManager.ACTION_CLEAR_APP_CACHE`; Android presents its confirmation dialog and performs the clear. On older Android versions, the utility opens the system storage page. The second button opens Mex Player's app settings so its cache can be cleared directly.
+On Android 11 and newer, clearing cache for all apps requires the system's special “manage all files” access. The utility explains the request, opens Android Settings, and then invokes `StorageManager.ACTION_CLEAR_APP_CACHE`; Android presents its confirmation dialog and performs the clear. On older Android versions, the utility opens the system storage page. The second button opens MP (MEX PLAYER)'s app settings so its cache can be cleared directly.
 
 The system cache-clean action can affect device battery life and Android may remove cache files for any app; review the confirmation screen before accepting. This utility is intended for direct distribution through GitHub Releases.
 

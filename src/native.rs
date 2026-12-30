@@ -833,7 +833,7 @@ impl App {
         ui.horizontal(|ui| {
             logo(ui, 38.0, self.accent());
             ui.vertical(|ui| {
-                ui.label(RichText::new("MP 2.0 (Mex Player)").size(21.0).strong());
+                ui.label(RichText::new("MP (MEX PLAYER)").size(21.0).strong());
                 ui.label(
                     RichText::new("Music studio")
                         .size(11.0)
@@ -904,7 +904,7 @@ impl App {
                 );
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("Добро пожаловать в MP")
+                    RichText::new("Добро пожаловать в MP (MEX PLAYER)")
                         .size(27.0)
                         .strong(),
                 );
@@ -1671,7 +1671,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "MP",
+        "MP (MEX PLAYER)",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
     )

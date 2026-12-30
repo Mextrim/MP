@@ -8,7 +8,7 @@ param(
     [string]$Output = '',
     [string]$SdkRoot = '',
     [string]$ApplicationId = 'com.mexplayer.app',
-    [string]$AppLabel = 'MP',
+    [string]$AppLabel = 'MP (MEX PLAYER)',
     [string]$VersionName = '1.9.17',
     [int]$VersionCode = 35,
     [int]$MinSdkVersion = 21,
@@ -98,11 +98,11 @@ try {
     $webAssets = Join-Path $work 'assets\www'
     New-Item -ItemType Directory -Path $webAssets -Force | Out-Null
     Copy-Item (Join-Path $repoRoot 'ui\*') $webAssets -Recurse -Force
-    if ($AppLabel -ne 'MP') {
+    if ($AppLabel -ne 'MP (MEX PLAYER)') {
         foreach ($assetName in @('index.html', 'app.js')) {
             $assetPath = Join-Path $webAssets $assetName
             $assetText = [System.IO.File]::ReadAllText($assetPath)
-            $assetText = $assetText.Replace('>MP<', ('>' + $AppLabel + '<'))
+            $assetText = $assetText.Replace('>MP (MEX PLAYER)<', ('>' + $AppLabel + '<'))
             [System.IO.File]::WriteAllText($assetPath, $assetText, $utf8NoBom)
         }
     }

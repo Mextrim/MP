@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="promo/readme-banner.svg" alt="MP 2.0 — Mex Player" width="100%" />
+<img src="promo/readme-banner.svg" alt="MP (MEX PLAYER)" width="100%" />
 
-# MP 2.0 (Mex Player)
+# MP (MEX PLAYER)
 
 **Музыка, радио и ваши коллекции в одном плеере.**
 
 Windows · Android · iPhone Web
 
-[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.0-windows)
-[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.0-android)
+[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.1-windows)
+[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.1-android)
 [![iPhone](https://img.shields.io/badge/iPhone-Web_App-29243f?style=for-the-badge&logo=apple&logoColor=white)](https://mextrim.github.io/MP/)
 
-[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.0-windows/VKPlayer.exe) ·
-[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.0-android/MexPlayer-Android.apk) ·
+[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.1-windows/VKPlayer.exe) ·
+[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.1-android/MexPlayer-Android.apk) ·
 [Все релизы](https://github.com/Mextrim/MP/releases)
 
 </div>
@@ -23,7 +23,7 @@ Windows · Android · iPhone Web
 ## Интерфейс
 
 <p align="center">
-  <img src="promo/mp-2-desktop.png" alt="Главный экран MP 2.0 на Windows: радио, меню коллекций и плеер" width="100%" />
+  <img src="promo/mp-2-desktop.png" alt="Главный экран MP (MEX PLAYER) на Windows: радио, меню коллекций и плеер" width="100%" />
 </p>
 
 ## Возможности
@@ -45,21 +45,21 @@ Windows · Android · iPhone Web
 
 ### Windows
 
-1. Скачайте [VKPlayer.exe](https://github.com/Mextrim/MP/releases/download/v2.0.0-windows/VKPlayer.exe).
+1. Скачайте [VKPlayer.exe](https://github.com/Mextrim/MP/releases/download/v2.0.1-windows/VKPlayer.exe).
 2. Запустите файл. Для интерфейса нужен **Microsoft Edge WebView2 Runtime**.
 3. Подключите VK или Яндекс в соответствующем разделе.
 
 ### Android
 
-1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.0-android/MexPlayer-Android.apk).
+1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.1-android/MexPlayer-Android.apk).
 2. Откройте APK и при необходимости разрешите установку из выбранного приложения.
 3. Подтвердите установку. Для фонового прослушивания разрешите уведомления.
 
 ### iPhone
 
-Откройте [веб-версию MP](https://mextrim.github.io/MP/) в Safari и нажмите **Поделиться → На экран Домой**. Веб-версия поддерживает VK и радио. Интеграция Яндекс Музыки в ней недоступна.
+Откройте [веб-версию MP (MEX PLAYER)](https://mextrim.github.io/MP/) в Safari и нажмите **Поделиться → На экран Домой**. Веб-версия поддерживает VK и радио. Интеграция Яндекс Музыки в ней недоступна.
 
-> **Переход с предыдущих версий.** Нумерация MP началась заново с 2.0.0. Установите эту версию вручную один раз — старый механизм обновлений может считать её более ранней. Android использует прежний идентификатор приложения и повышенный код версии.
+> **Переход с предыдущих версий.** Нумерация MP (MEX PLAYER) началась заново с 2.0.0. Установите эту версию вручную один раз — старый механизм обновлений может считать её более ранней. Android использует прежний идентификатор приложения и повышенный код версии.
 
 ## Управление
 
@@ -127,6 +127,6 @@ cargo test --locked
 
 <div align="center">
 
-**[MP 2.0 (Mex Player)](https://github.com/Mextrim/MP)** · [Сообщить об ошибке](https://github.com/Mextrim/MP/issues)
+**[MP (MEX PLAYER)](https://github.com/Mextrim/MP)** · [Сообщить об ошибке](https://github.com/Mextrim/MP/issues)
 
 </div>

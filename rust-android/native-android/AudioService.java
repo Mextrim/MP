@@ -50,7 +50,7 @@ public class AudioService extends Service {
     private final ExecutorService artPool = Executors.newSingleThreadExecutor();
     private final ReleaseLockRunnable releaseLockRunnable = new ReleaseLockRunnable(this);
 
-    private volatile String curTitle = "Mex Player";
+    private volatile String curTitle = "MP (MEX PLAYER)";
     private volatile String curArtist = "Воспроизведение";
     private volatile String curCoverUrl = "";
     private volatile long curDurationMs = 0L;
@@ -112,7 +112,7 @@ public class AudioService extends Service {
         boolean playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
         boolean radio = intent.getBooleanExtra(EXTRA_RADIO, false);
 
-        if (title == null || title.trim().isEmpty()) title = "Mex Player";
+        if (title == null || title.trim().isEmpty()) title = "MP (MEX PLAYER)";
         if (artist == null || artist.trim().isEmpty()) {
             artist = radio ? "Прямой эфир" : (playing ? "Воспроизведение" : "Пауза");
         }
@@ -183,7 +183,7 @@ public class AudioService extends Service {
             MediaMetadata.Builder mb = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, curRadio ? ("LIVE • " + curTitle) : curTitle)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, curArtist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, curRadio ? "Mex Player Радио" : "Mex Player");
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, curRadio ? "MP (MEX PLAYER) Радио" : "MP (MEX PLAYER)");
             if (curDurationMs > 0 && !curRadio) {
                 mb.putLong(MediaMetadata.METADATA_KEY_DURATION, curDurationMs);
             }
@@ -232,7 +232,7 @@ public class AudioService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "Воспроизведение Mex Player",
+                "Воспроизведение MP (MEX PLAYER)",
                 NotificationManager.IMPORTANCE_LOW
             );
             ch.setShowBadge(false);
@@ -263,7 +263,7 @@ public class AudioService extends Service {
 
         b.setContentTitle(curRadio ? ("LIVE • " + curTitle) : curTitle)
             .setContentText(curArtist)
-            .setSubText("Mex Player")
+            .setSubText("MP (MEX PLAYER)")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(pi)
             .setCategory(Notification.CATEGORY_TRANSPORT)
