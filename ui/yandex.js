@@ -5,21 +5,29 @@ let yandexLibrary = [];
 let yandexSearchTimer;
 let yandexSearchSeq = 0;
 let yandexLibrarySeq = 0;
+let yandexLibraryOffset = -1;
+let yandexLibraryLoading = false;
 let yandexLoginSeq = 0;
 let yandexLoginTimer;
+let yandexResumeLogin = null;
 let yandexVerificationUrl = "";
 
 async function yandexRequest(path, body) {
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
   try {
     response = await fetch(`${LOCAL_API_BASE}/api/yandex/${path}`, body === undefined
-      ? { cache: 'no-store' }
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  } catch (_) { throw new Error('network'); }
-  if (!response.ok) throw new Error('network');
-  const data = await response.json();
-  if (!data.ok) throw new Error(data.error || 'api_error');
-  return data;
+      ? { cache: 'no-store', signal: controller.signal }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal });
+    if (!response.ok) throw new Error('network');
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.error || 'api_error');
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError' || error instanceof TypeError || error instanceof SyntaxError) throw new Error('network');
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 
 function yandexError(error) {
@@ -28,6 +36,7 @@ function yandexError(error) {
     invalid_token: 'Введите корректный OAuth-токен.',
     network: 'Не удалось соединиться с Яндекс Музыкой.',
     storage: 'Не удалось сохранить данные аккаунта.',
+    invalid_response: 'Яндекс вернул неожиданный ответ. Повторите загрузку.',
     expired_token: 'Код истёк. Начните вход заново.',
     access_denied: 'Вход отменён в Яндексе.',
     open_failed: 'Не удалось открыть браузер.',
@@ -37,6 +46,7 @@ function yandexError(error) {
 
 function resetYandexLogin() {
   clearTimeout(yandexLoginTimer);
+  yandexResumeLogin = null;
   document.getElementById('yandexDevicePanel').style.display = 'none';
   document.getElementById('yandexLoginBtn').disabled = false;
 }
@@ -50,6 +60,26 @@ async function openYandexLogin() {
     await yandexRequest('device/open', {});
   }
   catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
+}
+
+async function copyYandexCode() {
+  const code = document.getElementById('yandexDeviceCode').textContent.trim();
+  if (!code) return;
+  try {
+    if (!navigator.clipboard) throw new Error('clipboard');
+    await navigator.clipboard.writeText(code);
+  } catch (_) {
+    const field = document.createElement('textarea');
+    field.value = code;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand('copy');
+    field.remove();
+    if (!copied) { showToast('Не удалось скопировать код. Введите его вручную.'); return; }
+  }
+  showToast('Код скопирован');
 }
 
 async function cancelYandexLogin() {
@@ -73,13 +103,15 @@ async function startYandexLogin() {
     message.textContent = 'Ожидаем подтверждения в браузере…';
     const deadline = Date.now() + data.expiresIn * 1000;
     let interval = data.interval;
+    let polling = false;
     const poll = async () => {
-      if (seq !== yandexLoginSeq) return;
+      if (seq !== yandexLoginSeq || polling) return;
       if (Date.now() >= deadline) {
         resetYandexLogin();
         message.textContent = yandexError(new Error('expired_token'));
         return;
       }
+      polling = true;
       try {
         const result = await yandexRequest('device/poll', {});
         if (seq !== yandexLoginSeq) return;
@@ -100,8 +132,9 @@ async function startYandexLogin() {
         }
         resetYandexLogin();
         message.textContent = yandexError(error);
-      }
+      } finally { polling = false; }
     };
+    yandexResumeLogin = poll;
     yandexLoginTimer = setTimeout(poll, interval * 1000);
     await openYandexLogin();
   } catch (error) {
@@ -110,6 +143,13 @@ async function startYandexLogin() {
     message.textContent = yandexError(error);
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && yandexResumeLogin) {
+    clearTimeout(yandexLoginTimer);
+    yandexLoginTimer = setTimeout(yandexResumeLogin, 0);
+  }
+});
 
 function mapYandexTrack(track) {
   return { ...track, src: `${LOCAL_API_BASE}/api/yandex/stream?id=${encodeURIComponent(track.yandexId)}&album=${encodeURIComponent(track.yandexAlbumId || '')}`,
@@ -138,24 +178,65 @@ async function openYandexView() {
 
 async function loadYandexLibrary() {
   const seq = ++yandexLibrarySeq;
+  yandexLibrary = [];
+  yandexLikedIds.clear();
+  yandexLibraryOffset = 0;
+  yandexLibraryLoading = false;
+  document.getElementById('yandexLibraryList').innerHTML = '';
+  await loadMoreYandexLibrary(seq);
+}
+
+async function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
+  if (yandexLibraryLoading || yandexLibraryOffset < 0) return;
+  yandexLibraryLoading = true;
   const message = document.getElementById('yandexMessage');
-  message.textContent = 'Загружаем коллекцию…';
+  const more = document.getElementById('yandexMoreButton');
+  const offset = yandexLibraryOffset;
+  more.disabled = true;
+  message.textContent = offset ? 'Загружаем ещё треки…' : 'Загружаем коллекцию…';
   try {
-    const data = await yandexRequest('library');
+    const data = await yandexRequest('library?offset=' + offset);
     if (seq !== yandexLibrarySeq) return;
-    yandexLibrary = data.tracks.map(mapYandexTrack);
-    yandexLikedIds = new Set(yandexLibrary.map(t => t.yandexId));
+    if (!Array.isArray(data.tracks)) throw new Error('invalid_response');
+    for (const track of data.tracks.map(mapYandexTrack)) {
+      if (!yandexLikedIds.has(track.yandexId)) {
+        yandexLikedIds.add(track.yandexId);
+        yandexLibrary.push(track);
+      }
+    }
+    yandexLibraryOffset = Number.isInteger(data.nextOffset) && data.nextOffset > offset ? data.nextOffset : -1;
     renderTrackList(yandexLibrary, 'yandexLibraryList');
-    message.textContent = yandexLibrary.length ? `Треков в коллекции: ${yandexLibrary.length}` : 'В коллекции пока нет треков.';
+    message.textContent = yandexLibrary.length
+      ? `Загружено треков: ${yandexLibrary.length}${Number.isInteger(data.total) ? ' из ' + data.total : ''}`
+      : 'В коллекции пока нет треков.';
   } catch (error) {
-    if (seq === yandexLibrarySeq) message.textContent = yandexError(error);
+    if (seq === yandexLibrarySeq) {
+      message.textContent = yandexError(error);
+      if (error.message === 'auth_required') {
+        setYandexAccount(false);
+        yandexLibraryOffset = -1;
+      }
+    }
+  } finally {
+    if (seq === yandexLibrarySeq) {
+      yandexLibraryLoading = false;
+      more.disabled = false;
+      more.hidden = yandexLibraryOffset < 0;
+      more.textContent = offset === 0 ? 'Повторить загрузку' : 'Загрузить ещё';
+      if (yandexLibrary.length) more.textContent = 'Загрузить ещё';
+    }
   }
 }
+
+document.getElementById('yandexMoreButton').addEventListener('click', () => loadMoreYandexLibrary());
 
 async function disconnectYandex() {
   try {
     await yandexRequest('disconnect', {});
     ++yandexLibrarySeq;
+    yandexLibraryOffset = -1;
+    yandexLibraryLoading = false;
+    document.getElementById('yandexMoreButton').hidden = true;
     yandexLibrary = [];
     yandexLikedIds.clear();
     setYandexAccount(false);

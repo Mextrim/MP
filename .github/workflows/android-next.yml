@@ -21,6 +21,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Test Yandex interface
+        run: |
+          node --check ui/mobile-nav.js
+          node --test tests/yandex-ui.test.cjs
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -66,12 +71,12 @@ jobs:
           apk='android-native/app/build/outputs/apk/release/app-release.apk'
           test -s "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          mkdir -p artifacts/android-v3.0.7
-          cp "$apk" artifacts/android-v3.0.7/MexPlayer-Android.apk
+          mkdir -p artifacts/android-v3.0.8
+          cp "$apk" artifacts/android-v3.0.8/MexPlayer-Android.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MexPlayer-Android-v3.0.7
-          path: artifacts/android-v3.0.7/MexPlayer-Android.apk
+          name: MexPlayer-Android-v3.0.8
+          path: artifacts/android-v3.0.8/MexPlayer-Android.apk
           if-no-files-found: error

@@ -13,6 +13,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.ArrayList;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -25,6 +26,10 @@ final class YandexMusic {
     private final SharedPreferences prefs;
     private String deviceCode;
     private long deadline, nextPoll, interval;
+    private final Object libraryLock = new Object();
+    private ArrayList<String> libraryRefs;
+    private String libraryToken = "", libraryUid = "";
+    private long libraryExpires;
 
     YandexMusic(Context context) {
         prefs = context.getSharedPreferences("yandex_music", Context.MODE_PRIVATE);
@@ -122,7 +127,65 @@ final class YandexMusic {
         prefs.edit().putString("token", tok).putString("uid", uid).putString("name", name).apply();
         return object("ok", true, "connected", true, "name", name);
     }
-    synchronized JSONObject handle(String method, String path, java.util.Map<String, String> query, String body) {
+    // Load only one page of track metadata per request. Library requests must not
+    // hold the login/playback lock while the remote service is responding.
+    private JSONObject library(java.util.Map<String, String> query) {
+        String activeToken = token(), activeUid = uid();
+        if (activeToken.isEmpty() || !id(activeUid)) return error("auth_required");
+        int offset;
+        try { offset = Integer.parseInt(query.containsKey("offset") ? query.get("offset") : "0"); }
+        catch (NumberFormatException e) { return error("invalid_offset"); }
+        if (offset < 0) return error("invalid_offset");
+        try {
+            synchronized (libraryLock) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (libraryRefs == null || !activeToken.equals(libraryToken) ||
+                    !activeUid.equals(libraryUid) || now >= libraryExpires) {
+                    JSONObject result = request(API + "/users/" + activeUid + "/likes/tracks",
+                        activeToken, null, false).getJSONObject("result");
+                    JSONObject library = result.optJSONObject("library");
+                    if (library == null && !result.has("library")) return error("invalid_response");
+                    JSONArray refs = library == null ? null : library.optJSONArray("tracks");
+                    ArrayList<String> loaded = new ArrayList<>();
+                    for (int i = 0; refs != null && i < refs.length(); i++) {
+                        JSONObject ref = refs.optJSONObject(i);
+                        if (ref == null || !id(ref.optString("id"))) continue;
+                        String album = ref.optString("albumId", "");
+                        loaded.add(ref.optString("id") + (id(album) ? ":" + album : ""));
+                    }
+                    libraryRefs = loaded;
+                    libraryToken = activeToken;
+                    libraryUid = activeUid;
+                    libraryExpires = android.os.SystemClock.elapsedRealtime() + 60000;
+                }
+                if (offset > libraryRefs.size()) return error("invalid_offset");
+                int end = Math.min(offset + 40, libraryRefs.size());
+                StringBuilder form = new StringBuilder("with-positions=True");
+                for (int i = offset; i < end; i++)
+                    form.append("&track-ids=").append(enc(libraryRefs.get(i)));
+                JSONArray tracks = new JSONArray();
+                if (end > offset) {
+                    JSONArray data = request(API + "/tracks", activeToken, form.toString(), false).getJSONArray("result");
+                    append(tracks, data);
+                }
+                if (!activeToken.equals(token()) || !activeUid.equals(uid())) return error("auth_required");
+                return object("ok", true, "tracks", tracks, "total", libraryRefs.size(),
+                    "nextOffset", end < libraryRefs.size() ? end : -1);
+            }
+        } catch (SecurityException e) {
+            if (activeToken.equals(token())) prefs.edit().clear().apply();
+            return error("auth_required");
+        }
+          catch (org.json.JSONException e) { return error("invalid_response"); }
+          catch (Exception e) { return error("network"); }
+    }
+
+    JSONObject handle(String method, String path, java.util.Map<String, String> query, String body) {
+        if ("GET".equals(method) && path.equals("/api/yandex/library")) return library(query);
+        return handleLocked(method, path, query, body);
+    }
+
+    private synchronized JSONObject handleLocked(String method, String path, java.util.Map<String, String> query, String body) {
         try {
             if ("GET".equals(method) && path.equals("/api/yandex/session"))
                 return object("ok", true, "connected", !token().isEmpty(), "name", prefs.getString("name", ""));
@@ -189,23 +252,6 @@ final class YandexMusic {
                 return object("ok", true, "tracks", tracks);
             }
             if (token().isEmpty() || !id(uid())) return error("auth_required");
-            if ("GET".equals(method) && path.equals("/api/yandex/library")) {
-                JSONObject likes = get("/users/" + uid() + "/likes/tracks", false).optJSONObject("library");
-                JSONArray refs = likes == null ? null : likes.optJSONArray("tracks");
-                JSONArray tracks = new JSONArray();
-                if (refs != null) for (int start = 0; start < refs.length(); start += 100) {
-                    StringBuilder form = new StringBuilder();
-                    for (int i = start; i < Math.min(start + 100, refs.length()); i++) {
-                        JSONObject ref = refs.optJSONObject(i);
-                        if (ref == null || !id(ref.optString("id"))) continue;
-                        if (form.length() > 0) form.append('&');
-                        String album = ref.optString("albumId", "");
-                        form.append("track-ids=").append(enc(ref.optString("id") + (id(album) ? ":" + album : "")));
-                    }
-                    if (form.length() > 0) append(tracks, request(API + "/tracks", token(), form.toString(), false).optJSONArray("result"));
-                }
-                return object("ok", true, "tracks", tracks);
-            }
             if ("POST".equals(method) && path.equals("/api/yandex/like")) {
                 JSONObject v = new JSONObject(body);
                 String track = v.optString("id", ""), album = v.optString("albumId", "");

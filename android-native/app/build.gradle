@@ -25,7 +25,8 @@ tasks.register('stageWebAssets', Copy) {
         def appJsFile = stagedWebAssets.get().file('www/app.js').asFile
         [indexFile, appJsFile].each { file ->
             def text = file.getText('UTF-8')
-                    .replace('v1.9.20', 'v3.0.7')
+                    .replace('v1.9.20', 'v3.0.8')
+                    .replace('v1.9.17</span>', 'v3.0.8</span>')
             file.setText(text, 'UTF-8')
         }
     }
@@ -38,7 +39,7 @@ tasks.register('stageAndroidSources', Copy) {
     doLast {
         def serverFile = stagedAndroidSources.get().file('com/mexplayer/app/LocalServer.java').asFile
         def text = serverFile.getText('UTF-8')
-                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.7"')
+                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "3.0.8"')
                 .replace('PORT = 37457', 'PORT = 37501')
                 .replace('getFilesDir(), "mplayer"', 'getFilesDir(), "mplayer-next"')
         if (previewBuild) text = text.replace('PORT = 37501', 'PORT = 37502')
@@ -54,8 +55,8 @@ android {
         applicationId 'com.mexplayer.next'
         minSdk 21
         targetSdk 35
-        versionCode 8
-        versionName '3.0.7'
+        versionCode 9
+        versionName '3.0.8'
     }
 
     sourceSets {

@@ -2936,6 +2936,7 @@ function startTvoeFmMetadataPoller(track) {
 // Navigation Tabs
 let lastActiveTab = 'home';
 function switchTab(tabId) {
+  if (typeof updateMobileNavigation === 'function') updateMobileNavigation(tabId);
   if (tabId === 'yandex') openYandexView();
   lastActiveTab = tabId;
   ipcSend('log', { log: 'switchTab called: ' + tabId });
