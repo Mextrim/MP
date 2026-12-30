@@ -372,6 +372,14 @@ async function fetchMoreYandexLibrary(seq) {
         yandexLibrary.push(track);
       }
     }
+    // Restore panel navigation for a track remembered across app restarts.
+    if (typeof currentTrack !== 'undefined' && currentTrack && currentTrack.source === 'yandex' && !currentPlaylist.length) {
+      const index = yandexLibrary.findIndex(t => t.yandexId === currentTrack.yandexId);
+      if (index >= 0) {
+        currentPlaylist = yandexLibrary;
+        currentIndex = index;
+      }
+    }
     yandexLibraryOffset = Number.isInteger(data.nextOffset) && data.nextOffset > offset ? data.nextOffset : -1;
     renderTrackList(yandexLibrary, 'yandexLibraryList', previousLength);
     if (Number.isInteger(data.total)) yandexLibraryTotal = data.total;
@@ -439,6 +447,9 @@ async function toggleYandexLike(event, track, button) {
     });
     if (!liked) {
       const index = yandexLibrary.findIndex(t => t.yandexId === track.yandexId);
+      if (index >= 0 && currentPlaylist === yandexLibrary && currentTrack?.yandexId === track.yandexId) {
+        currentIndex = index - 1;
+      }
       if (index >= 0) yandexLibrary.splice(index, 1);
       renderTrackList(yandexLibrary, 'yandexLibraryList');
     } else {

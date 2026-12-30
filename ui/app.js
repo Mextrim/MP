@@ -1394,6 +1394,7 @@ function initAudioContext() {
 
 function playTrack(track, playlist = null) {
   if (!track) return;
+  pendingYandexNext = null;
   clearVolumeFade();
   if (audioHandoff) finishAudioHandoff();
   const previousTrack = currentTrack;
@@ -1405,6 +1406,9 @@ function playTrack(track, playlist = null) {
       ? exactIdx
       : playlist.findIndex(t => (track.id && t.id === track.id && t.owner_id === track.owner_id) || (t.title === track.title && t.artist === track.artist));
     if (currentIndex < 0) currentIndex = 0;
+  } else {
+    const index = currentPlaylist.indexOf(track);
+    if (index >= 0) currentIndex = index;
   }
 
   const isRadio = !!(track.isRadio || (!track.duration && track.source !== 'yandex'));
@@ -1678,8 +1682,25 @@ function isTrackPlayable(track) {
   return !!(track.src && String(track.src).trim().length > 4);
 }
 
+// Collections can change while a track is playing. Resolve its position again
+// before navigating instead of relying on the previously stored index.
+function getPlaybackQueueIndex() {
+  const exact = currentPlaylist.indexOf(currentTrack);
+  if (exact >= 0) return exact;
+  if (currentTrack) {
+    const match = currentPlaylist.findIndex(t => t && (
+      (currentTrack.id && t.id === currentTrack.id && t.source === currentTrack.source
+        && t.owner_id === currentTrack.owner_id) ||
+      (currentTrack.src && t.src === currentTrack.src)
+    ));
+    if (match >= 0) return match;
+  }
+  return Math.max(-1, Math.min(currentIndex, currentPlaylist.length - 1));
+}
+
 function nextTrack() {
-  if (currentPlaylist.length === 0) return;
+  if (!currentPlaylist.length && !hasMoreYandexTracks()) return;
+  currentIndex = getPlaybackQueueIndex();
   if (hasMoreYandexTracks() && currentIndex >= currentPlaylist.length - 1) {
     const track = currentTrack;
     const list = currentPlaylist;
@@ -1688,48 +1709,52 @@ function nextTrack() {
     pendingYandexNext = pending;
     (async () => {
       while (pendingYandexNext === pending && currentTrack === track && currentPlaylist === list && hasMoreYandexTracks()
-          && currentIndex >= list.length - 1) {
+          && getPlaybackQueueIndex() >= list.length - 1) {
         const offset = yandexLibraryOffset;
         await loadMoreYandexLibrary();
         if (yandexLibraryOffset === offset) break;
       }
       if (pendingYandexNext !== pending || currentTrack !== track || currentPlaylist !== list) return;
-      if (hasMoreYandexTracks() && currentIndex >= list.length - 1) {
-        isPlaying = false;
-        updatePlayerUI();
-        syncTrackState(false);
+      if (hasMoreYandexTracks() && getPlaybackQueueIndex() >= list.length - 1) {
+        if (audio.ended) {
+          isPlaying = false;
+          updatePlayerUI();
+          syncTrackState(false);
+        }
         showToast('Не удалось загрузить следующий трек Яндекса. Повторите попытку.', 'fa-solid fa-triangle-exclamation');
         return;
       }
       pendingYandexNext = null;
       nextTrack();
     })().catch(() => {
-      if (currentTrack === track) {
-        isPlaying = false;
-        updatePlayerUI();
-        syncTrackState(false);
+      if (pendingYandexNext === pending && currentTrack === track) {
+        if (audio.ended) {
+          isPlaying = false;
+          updatePlayerUI();
+          syncTrackState(false);
+        }
+        showToast('Не удалось загрузить следующий трек Яндекса.', 'fa-solid fa-triangle-exclamation');
       }
     }).finally(() => { if (pendingYandexNext === pending) pendingYandexNext = null; });
     return;
   }
+  pendingYandexNext = null;
   hapticTick();
   const total = currentPlaylist.length;
-  for (let attempt = 0; attempt < total; attempt++) {
-    if (isShuffle) {
-      let nextIdx = Math.floor(Math.random() * total);
-      if (total > 1 && nextIdx === currentIndex) {
-        nextIdx = (currentIndex + 1 + Math.floor(Math.random() * (total - 1))) % total;
-      }
-      currentIndex = nextIdx;
-    } else {
-      currentIndex = (currentIndex + 1) % total;
-    }
-    if (isTrackPlayable(currentPlaylist[currentIndex])) {
-      playTrack(currentPlaylist[currentIndex]);
-      return;
-    }
+  const from = currentIndex;
+  const candidates = [];
+  for (let step = 1; step <= total; step++) {
+    const index = (from + step + total) % total;
+    if (index !== from && isTrackPlayable(currentPlaylist[index])) candidates.push(index);
   }
-  playTrack(currentPlaylist[currentIndex]);
+  if (!candidates.length && from >= 0 && isTrackPlayable(currentPlaylist[from])) candidates.push(from);
+  if (!candidates.length) return;
+  currentIndex = isShuffle ? candidates[Math.floor(Math.random() * candidates.length)] : candidates[0];
+  const next = currentPlaylist[currentIndex];
+  if (next === currentTrack) {
+    try { audio.currentTime = 0; } catch (_) {}
+  }
+  playTrack(next);
 }
 
 function hasMoreYandexTracks() {
@@ -1743,6 +1768,7 @@ function maybeCrossfadeNext() {
       || isCurrentTrackRadio() || repeatMode === 2 || (sleepBadge && sleepBadge.textContent === '1T')
       || !Number.isFinite(audio.duration) || audio.duration <= 2) return;
   const remaining = audio.duration - audio.currentTime;
+  if (remaining > 0 && remaining < 20) currentIndex = getPlaybackQueueIndex();
   if (remaining > 0 && remaining < 20 && hasMoreYandexTracks()
       && currentIndex >= currentPlaylist.length - 2 && Date.now() - lastYandexPrefetchAt > 15000) {
     lastYandexPrefetchAt = Date.now();
@@ -1757,29 +1783,29 @@ function maybeCrossfadeNext() {
 }
 
 function prevTrack() {
-  if (currentPlaylist.length === 0) return;
+  pendingYandexNext = null;
+  if (!currentPlaylist.length) return;
   hapticTick();
-  if (audio.currentTime > 3) {
+  if (audio.currentTime > 3 && !audio.ended) {
     audio.currentTime = 0;
     return;
   }
+  currentIndex = getPlaybackQueueIndex();
   const total = currentPlaylist.length;
-  for (let attempt = 0; attempt < total; attempt++) {
-    if (isShuffle) {
-      let prevIdx = Math.floor(Math.random() * total);
-      if (total > 1 && prevIdx === currentIndex) {
-        prevIdx = (currentIndex - 1 + total) % total;
-      }
-      currentIndex = prevIdx;
-    } else {
-      currentIndex = (currentIndex - 1 + total) % total;
-    }
-    if (isTrackPlayable(currentPlaylist[currentIndex])) {
-      playTrack(currentPlaylist[currentIndex]);
-      return;
-    }
+  const from = currentIndex;
+  const candidates = [];
+  for (let step = 1; step <= total; step++) {
+    const index = (from - step + total * 2) % total;
+    if (index !== from && isTrackPlayable(currentPlaylist[index])) candidates.push(index);
   }
-  playTrack(currentPlaylist[currentIndex]);
+  if (!candidates.length && from >= 0 && isTrackPlayable(currentPlaylist[from])) candidates.push(from);
+  if (!candidates.length) return;
+  currentIndex = isShuffle ? candidates[Math.floor(Math.random() * candidates.length)] : candidates[0];
+  const previous = currentPlaylist[currentIndex];
+  if (previous === currentTrack) {
+    try { audio.currentTime = 0; } catch (_) {}
+  }
+  playTrack(previous);
 }
 
 let isSeekingDrag = false;
@@ -2260,6 +2286,7 @@ function handleAudioEnded() {
     return;
   }
 
+  currentIndex = getPlaybackQueueIndex();
   if (repeatMode === 2) {
     audio.currentTime = 0;
     audio.play();
