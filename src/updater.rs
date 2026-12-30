@@ -227,6 +227,22 @@ pub fn allowed_post(request: &str, port: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "requires access to GitHub"]
+    fn live_github_release() {
+        let info = check("0.0.0");
+        assert_eq!(info["ok"], true, "{info}");
+        assert_eq!(info["has_update"], true, "{info}");
+        assert!(valid_url(info["download_url"].as_str().unwrap_or("")));
+    }
+    #[test]
+    #[ignore = "downloads the public Windows release from GitHub"]
+    fn live_prepare_verifies_download() {
+        let result = prepare("0.0.0");
+        let prepared = PREPARED.lock().unwrap().take();
+        if let Some(p) = prepared { let _ = fs::remove_file(p.path); }
+        assert_eq!(result["ok"], true, "{result}");
+    }
     #[test] fn versions_and_urls() {
         assert!(version("v2.0.3-windows") > version("2.0.2"));
         assert!(version("v3.0.10-preview").is_none());
