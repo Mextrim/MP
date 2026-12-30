@@ -86,6 +86,8 @@ enum Message {
     YandexLike(Result<(), String>),
     VkAdd(Result<(), String>),
     Playlists(Result<Vec<native_api::Playlist>, String>),
+    YandexCollections(Result<Value, String>),
+    YandexCollection(u64, Result<Vec<Track>, String>),
     Update(Result<String, String>),
     UpdateCheck(Value),
     UpdatePrepared(Value),
@@ -126,6 +128,12 @@ struct App {
     ym_results: Vec<Track>,
     vk_library: Vec<Track>,
     ym_library: Vec<Track>,
+    ym_collections: Vec<Value>,
+    ym_collection: Option<Value>,
+    ym_collection_tracks: Vec<Track>,
+    ym_collection_seq: u64,
+    ym_collection_loading: bool,
+    ym_collections_loaded: bool,
     vk_playlists: Vec<native_api::Playlist>,
     vk_view: String,
     vk_view_tracks: Vec<Track>,
@@ -229,6 +237,12 @@ impl App {
             ym_results: vec![],
             vk_library: vec![],
             ym_library: vec![],
+            ym_collections: vec![],
+            ym_collection: None,
+            ym_collection_tracks: vec![],
+            ym_collection_seq: 0,
+            ym_collection_loading: false,
+            ym_collections_loaded: false,
             radio: native_api::radio_tracks(),
             local,
             vk_playlists: vec![],
@@ -330,6 +344,27 @@ impl App {
             };
             Message::Library(source, result)
         });
+    }
+    fn load_yandex_collections(&mut self) {
+        self.ym_collections_loaded = true;
+        let dir = self.dir.clone();
+        self.task(move || Message::YandexCollections(native_api::yandex_request(&dir, "collections", Value::Null)));
+    }
+    fn open_yandex_collection(&mut self, item: Value) {
+        self.ym_collection_seq += 1;
+        let seq = self.ym_collection_seq;
+        let query = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("type", item["type"].as_str().unwrap_or(""))
+            .append_pair("id", item["id"].as_str().unwrap_or(""))
+            .append_pair("owner", item["owner"].as_str().unwrap_or(""))
+            .append_pair("uuid", item["uuid"].as_str().unwrap_or(""))
+            .finish();
+        self.ym_collection = Some(item);
+        self.ym_collection_tracks.clear();
+        self.ym_collection_loading = true;
+        let dir = self.dir.clone();
+        self.task(move || Message::YandexCollection(seq, native_api::yandex_request(&dir, &format!("collection?{query}"), Value::Null)
+            .map(|v| native_api::yandex_tracks(&v))));
     }
     fn search(&mut self) {
         let q = self.query.trim().to_owned();
@@ -656,6 +691,20 @@ impl App {
                 Message::VkAdd(Err(e)) => self.notice = e,
                 Message::Playlists(Ok(p)) => self.vk_playlists = p,
                 Message::Playlists(Err(e)) => self.notice = e,
+                Message::YandexCollections(result) => match result {
+                    Ok(v) => {
+                        self.ym_collections = v["collections"].as_array().cloned().unwrap_or_default();
+                        if v["partial"] == true { self.notice = "Часть коллекции недоступна".into(); }
+                    }
+                    Err(e) => { self.notice = format!("Ошибка коллекции Яндекса: {e}"); }
+                },
+                Message::YandexCollection(seq, result) if seq == self.ym_collection_seq => {
+                    self.ym_collection_loading = false;
+                    match result {
+                        Ok(tracks) => self.ym_collection_tracks = tracks,
+                        Err(e) => self.notice = format!("Ошибка загрузки треков: {e}"),
+                    }
+                }
                 Message::Update(r) => self.notice = r.unwrap_or_else(|e| e),
                 Message::UpdateCheck(info) => {
                     self.update_busy = false;
@@ -1197,7 +1246,13 @@ impl App {
                 ui.label(if connected { "Яндекс Музыка • подключена" } else { "Яндекс Музыка • не подключена" });
                 if connected {
                     if ui.button("Отключить").clicked() {
-                        let _ = native_api::yandex_request(&self.dir,"disconnect",json!({})); self.ym_library.clear();
+                        let _ = native_api::yandex_request(&self.dir,"disconnect",json!({}));
+                        self.ym_library.clear();
+                        self.ym_collections.clear();
+                        self.ym_collection = None;
+                        self.ym_collection_tracks.clear();
+                        self.ym_collections_loaded = false;
+                        self.ym_collection_seq += 1;
                     }
                 } else if ui.button("Войти через Яндекс").clicked() && !self.device_busy { self.device_start(); }
             });
@@ -1665,10 +1720,50 @@ impl eframe::App for App {
                                     );
                                 }
                             } else {
-                                if ui.button("Обновить коллекцию").clicked() {
-                                    self.load_library("yandex");
+                                if !self.ym_collections_loaded { self.load_yandex_collections(); }
+                                if let Some(item) = self.ym_collection.clone() {
+                                    if ui.button("← К коллекции").clicked() {
+                                        self.ym_collection_seq += 1;
+                                        self.ym_collection = None;
+                                        self.ym_collection_loading = false;
+                                    } else {
+                                        ui.heading(item["title"].as_str().unwrap_or("Коллекция"));
+                                        ui.label(item["artist"].as_str().unwrap_or(""));
+                                        ui.horizontal(|ui| {
+                                            let play = ui.button("Слушать").clicked();
+                                            let shuffle = ui.button("Перемешать").clicked();
+                                            if play || shuffle {
+                                                let list = self.ym_collection_tracks.clone();
+                                                self.shuffle = shuffle;
+                                                let index = if shuffle && !list.is_empty() {
+                                                    (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                                                        .unwrap_or_default().subsec_nanos() as usize) % list.len()
+                                                } else { 0 };
+                                                if let Some(first) = list.get(index).cloned() { self.play(first, list); }
+                                            }
+                                        });
+                                        if self.ym_collection_loading { ui.spinner(); }
+                                        else { self.track_list(ui, self.ym_collection_tracks.clone()); }
+                                    }
+                                } else {
+                                    if ui.button("Обновить коллекцию").clicked() {
+                                        self.load_library("yandex");
+                                        self.load_yandex_collections();
+                                    }
+                                    ui.heading("Альбомы и плейлисты");
+                                    ui.horizontal_wrapped(|ui| {
+                                        for item in self.ym_collections.clone() {
+                                            let kind = if item["type"] == "album" { "Альбом" } else { "Плейлист" };
+                                            let title = item["title"].as_str().unwrap_or(kind);
+                                            if ui.button(format!("{title} · {kind}")).clicked() {
+                                                self.open_yandex_collection(item);
+                                            }
+                                        }
+                                    });
+                                    ui.separator();
+                                    ui.heading("Мне нравится");
+                                    self.track_list(ui, self.ym_library.clone());
                                 }
-                                self.track_list(ui, self.ym_library.clone());
                             }
                         }
                     }

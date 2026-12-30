@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-icon" title="MP (MEX PLAYER)"><img src="logo.svg" alt=""></div>
         <span class="brand-name"><b>MP (MEX PLAYER)</b></span>
-        <span class="badge-brand" id="titlebarVersionBadge">v2.0.3</span>
+        <span class="badge-brand" id="titlebarVersionBadge">v2.0.4</span>
       </div>
     </div>
 
@@ -180,12 +180,36 @@
             <button class="btn-ghost" onclick="disconnectYandex()">Отключить</button>
           </div>
         </div>
+        <div class="vk-playlists-section" id="yandexCollectionsSection" style="display:none">
+          <div class="vk-playlists-head">
+            <div class="vk-playlists-title"><i class="fa-solid fa-compact-disc"></i> Альбомы и плейлисты <span class="vk-pl-count-pill" id="yandexCollectionsCount">0</span></div>
+            <div class="vk-pl-nav-controls">
+              <button class="vk-pl-nav-btn" type="button" onclick="scrollYandexCollections(-1)" aria-label="Прокрутить влево"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="vk-pl-nav-btn" type="button" onclick="scrollYandexCollections(1)" aria-label="Прокрутить вправо"><i class="fa-solid fa-chevron-right"></i></button>
+              <button class="vk-pl-nav-btn" type="button" onclick="loadYandexCollections()" aria-label="Обновить альбомы и плейлисты"><i class="fa-solid fa-arrows-rotate"></i></button>
+            </div>
+          </div>
+          <div class="vk-playlists-wrap"><div class="vk-playlists-row" id="yandexCollectionsRow"></div></div>
+          <p class="yandex-status" id="yandexCollectionsStatus" role="status"></p>
+        </div>
+        <div class="vk-album-bar" id="yandexCollectionDetail" style="display:none">
+          <button type="button" class="btn-ghost" onclick="closeYandexCollection()"><i class="fa-solid fa-arrow-left"></i> К коллекции</button>
+          <img id="yandexDetailCover" class="vk-album-bar-cover" alt="">
+          <div class="vk-album-bar-meta"><div class="vk-album-bar-title" id="yandexDetailTitle"></div><div class="vk-album-bar-sub" id="yandexDetailSub"></div></div>
+          <div class="vk-album-bar-actions">
+            <button type="button" class="btn-primary" onclick="playYandexCollection(false)"><i class="fa-solid fa-play"></i> Слушать</button>
+            <button type="button" class="btn-ghost" onclick="playYandexCollection(true)" aria-label="Перемешать"><i class="fa-solid fa-shuffle"></i></button>
+          </div>
+        </div>
+        <div class="track-table" id="yandexCollectionTracks" style="display:none"></div>
+        <div id="yandexLibraryArea">
         <div class="yandex-library-heading" id="yandexLibraryHeading" hidden>
           <h3>Мне нравится</h3><span id="yandexLibraryCount" class="vk-pl-count-pill"></span>
         </div>
         <p id="yandexMessage" class="yandex-status" role="status" aria-live="polite"></p>
         <div class="track-table" id="yandexLibraryList"></div>
         <button type="button" class="btn-ghost" id="yandexMoreButton" hidden>Загрузить ещё</button>
+        </div>
       </section>
 
       <!-- View: Home -->
@@ -1041,7 +1065,7 @@
               <i class="fa-solid fa-cloud-arrow-down"></i>
             </div>
             <div style="flex:1">
-              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.3</span></h3>
+              <h3 class="settings-card-title">Обновления MP (MEX PLAYER) <span id="appVersionBadge" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(39,135,245,0.18);color:var(--accent);margin-left:6px">v2.0.4</span></h3>
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
@@ -1579,9 +1603,9 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.3"></script>
+  <script src="app.js?v=2.0.4"></script>
   <script src="mobile-nav.js?v=3.0.9"></script>
-  <script src="yandex.js?v=2.0.0"></script>
+  <script src="yandex.js?v=2.0.4"></script>
 </body>
 </html>
 

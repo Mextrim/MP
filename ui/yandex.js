@@ -13,6 +13,11 @@ let yandexLoginSeq = 0;
 let yandexLoginTimer;
 let yandexResumeLogin = null;
 let yandexVerificationUrl = "";
+let yandexCollections = [];
+let yandexCollectionsSeq = 0;
+let yandexDetailSeq = 0;
+let yandexActiveCollection = null;
+let yandexCollectionTracks = [];
 
 async function yandexRequest(path, body) {
   let response;
@@ -169,6 +174,132 @@ function setYandexAccount(connected, name = '') {
   document.getElementById('yandexAccountName').textContent = connected ? `Аккаунт · ${name}` : '';
   document.getElementById('yandexCollectionControls').hidden = !connected;
   document.getElementById('yandexLibraryHeading').hidden = !connected;
+  if (!connected) {
+    ++yandexCollectionsSeq;
+    ++yandexDetailSeq;
+    yandexCollections = [];
+    closeYandexCollection();
+    document.getElementById('yandexCollectionsSection').style.display = 'none';
+    document.getElementById('yandexCollectionsRow').innerHTML = '';
+  }
+}
+
+async function loadYandexCollections() {
+  const seq = ++yandexCollectionsSeq;
+  const section = document.getElementById('yandexCollectionsSection');
+  const status = document.getElementById('yandexCollectionsStatus');
+  section.style.display = 'block';
+  status.textContent = 'Загружаем альбомы и плейлисты…';
+  try {
+    const data = await yandexRequest('collections');
+    if (seq !== yandexCollectionsSeq || !yandexConnected) return;
+    if (!Array.isArray(data.collections)) throw new Error('invalid_response');
+    yandexCollections = data.collections;
+    renderYandexCollections();
+    status.textContent = data.partial ? 'Часть коллекции недоступна. Попробуйте обновить список.'
+      : yandexCollections.length ? '' : 'В коллекции пока нет альбомов и плейлистов.';
+  } catch (error) {
+    if (seq === yandexCollectionsSeq) status.textContent = yandexError(error);
+  }
+}
+
+function renderYandexCollections() {
+  const row = document.getElementById('yandexCollectionsRow');
+  row.replaceChildren();
+  document.getElementById('yandexCollectionsCount').textContent = String(yandexCollections.length);
+  for (const item of yandexCollections) {
+    const card = document.createElement('div');
+    card.className = 'vk-pl-card';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', item.title);
+    const cover = document.createElement('div');
+    cover.className = 'vk-pl-cover-wrap';
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.src = item.cover || getFallbackCover(item.title, item.artist || 'Яндекс Музыка');
+    image.onerror = () => { image.onerror = null; image.src = getFallbackCover(item.title, item.artist || 'Яндекс Музыка'); };
+    const badge = document.createElement('span');
+    badge.className = 'vk-pl-type';
+    badge.textContent = item.type === 'album' ? 'АЛЬБОМ' : 'ПЛЕЙЛИСТ';
+    const play = document.createElement('div');
+    play.className = 'vk-pl-play';
+    play.innerHTML = '<i class="fa-solid fa-play"></i>';
+    cover.append(image, badge, play);
+    const title = document.createElement('div');
+    title.className = 'vk-pl-title';
+    title.textContent = item.title;
+    const sub = document.createElement('div');
+    sub.className = 'vk-pl-sub';
+    sub.textContent = [item.artist, item.year || '', item.count ? item.count + ' тр.' : ''].filter(Boolean).join(' · ')
+      || (item.type === 'album' ? 'Альбом' : 'Плейлист');
+    card.append(cover, title, sub);
+    card.addEventListener('click', event => openYandexCollection(item, !!event.target.closest('.vk-pl-play')));
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openYandexCollection(item); }
+    });
+    row.appendChild(card);
+  }
+}
+
+function scrollYandexCollections(direction) {
+  document.getElementById('yandexCollectionsRow').scrollBy({ left: direction * 360, behavior: 'smooth' });
+}
+
+async function openYandexCollection(item, autoplay = false) {
+  const seq = ++yandexDetailSeq;
+  yandexActiveCollection = item;
+  yandexCollectionTracks = [];
+  document.getElementById('yandexCollectionsSection').style.display = 'none';
+  document.getElementById('yandexLibraryArea').style.display = 'none';
+  document.getElementById('yandexCollectionControls').hidden = true;
+  document.getElementById('yandexCollectionDetail').style.display = 'flex';
+  const list = document.getElementById('yandexCollectionTracks');
+  list.style.display = '';
+  list.textContent = 'Загружаем треки…';
+  document.getElementById('yandexDetailTitle').textContent = item.title;
+  document.getElementById('yandexDetailSub').textContent = item.artist || (item.type === 'album' ? 'Альбом' : 'Плейлист');
+  document.getElementById('yandexDetailCover').src = item.cover || getFallbackCover(item.title, item.artist || 'Яндекс Музыка');
+  const params = new URLSearchParams({ type: item.type, id: item.id || '', owner: item.owner || '', uuid: item.uuid || '' });
+  try {
+    const data = await yandexRequest('collection?' + params);
+    if (seq !== yandexDetailSeq) return;
+    if (!Array.isArray(data.tracks)) throw new Error('invalid_response');
+    yandexCollectionTracks = data.tracks.map(mapYandexTrack);
+    renderTrackList(yandexCollectionTracks, 'yandexCollectionTracks');
+    document.getElementById('yandexDetailSub').textContent += ' · ' + yandexCollectionTracks.length + ' тр.';
+    if (autoplay) playYandexCollection(false);
+  } catch (error) {
+    if (seq === yandexDetailSeq) {
+      list.replaceChildren();
+      const message = document.createElement('p');
+      message.textContent = yandexError(error);
+      const retry = document.createElement('button');
+      retry.className = 'btn-ghost';
+      retry.textContent = 'Повторить';
+      retry.onclick = () => openYandexCollection(item, autoplay);
+      list.append(message, retry);
+    }
+  }
+}
+
+function closeYandexCollection() {
+  ++yandexDetailSeq;
+  yandexActiveCollection = null;
+  yandexCollectionTracks = [];
+  document.getElementById('yandexCollectionDetail').style.display = 'none';
+  document.getElementById('yandexCollectionTracks').style.display = 'none';
+  document.getElementById('yandexLibraryArea').style.display = '';
+  document.getElementById('yandexCollectionsSection').style.display = yandexConnected ? 'block' : 'none';
+  document.getElementById('yandexCollectionControls').hidden = !yandexConnected;
+}
+
+function playYandexCollection(shuffled = false) {
+  if (!yandexCollectionTracks.length) { showToast('Треки ещё не загружены'); return; }
+  if (shuffled !== isShuffle) toggleShuffle(true);
+  const first = shuffled ? yandexCollectionTracks[Math.floor(Math.random() * yandexCollectionTracks.length)] : yandexCollectionTracks[0];
+  playTrack(first, yandexCollectionTracks);
 }
 
 function playYandexLibrary(shuffled = false) {
@@ -197,6 +328,10 @@ async function openYandexView() {
 }
 
 async function loadYandexLibrary() {
+  if (yandexConnected) {
+    closeYandexCollection();
+    loadYandexCollections();
+  }
   const seq = ++yandexLibrarySeq;
   yandexLibrary = [];
   yandexLikedIds.clear();

@@ -222,6 +222,115 @@ fn tracks_from(items: Option<&Vec<Value>>) -> Vec<Value> {
     items.into_iter().flatten().filter_map(compact).collect()
 }
 
+fn cover_url(raw: &str) -> String {
+    let raw = raw.trim_start_matches("https://").trim_start_matches("http://");
+    if raw.is_empty() || raw.contains(char::is_whitespace) { return String::new(); }
+    let url = format!("https://{}", raw.replace("%%", "400x400"));
+    if url::Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_owned)).is_none() {
+        return String::new();
+    }
+    url
+}
+
+fn collection_item(v: &Value, kind: &str) -> Option<Value> {
+    let id = id_string(if kind == "album" { &v["id"] } else { &v["kind"] });
+    let owner = id_string(&v["owner"]["uid"]);
+    let uuid = v["playlistUuid"].as_str().unwrap_or("");
+    let uuid = if !uuid.is_empty() && uuid.len() <= 80 && uuid.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') { uuid } else { "" };
+    if kind == "album" && !valid_id(&id) || kind == "playlist" && !(valid_id(&id) && valid_id(&owner) || !uuid.is_empty()) { return None; }
+    let artist = v["artists"].as_array().map(|a| a.iter().filter_map(|x| x["name"].as_str()).collect::<Vec<_>>().join(", "))
+        .filter(|s| !s.is_empty()).unwrap_or_else(|| v["owner"]["name"].as_str().unwrap_or("").to_owned());
+    let cover = v["coverUri"].as_str().or_else(|| v["ogImage"].as_str())
+        .or_else(|| v["cover"]["uri"].as_str()).or_else(|| v["cover"]["itemsUri"][0].as_str()).unwrap_or("");
+    let title = v["title"].as_str().filter(|s| !s.is_empty()).unwrap_or(if kind == "album" { "Альбом" } else { "Плейлист" });
+    Some(json!({"type":kind,"id":id,"owner":owner,"uuid":uuid,"title":title,"artist":artist,
+        "cover":cover_url(cover),"year":v["year"],"count":v["trackCount"].as_u64().unwrap_or(0)}))
+}
+
+fn collections(dir: &Path) -> Value {
+    let session = load(dir);
+    if session.token.is_empty() || !valid_id(&session.uid) { return error("auth_required"); }
+    let paths = [
+        (format!("/users/{}/playlists/list", session.uid), "playlist", false),
+        (format!("/users/{}/likes/playlists", session.uid), "playlist", true),
+        (format!("/users/{}/likes/albums?rich=true", session.uid), "album", true),
+    ];
+    let mut items = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut failures = Vec::new();
+    let mut successes = 0;
+    for (path, kind, liked) in paths {
+        match get(&path, &session.token, false) {
+            Ok(data) => {
+                let Some(rows) = data.as_array() else { failures.push("invalid_response"); continue; };
+                successes += 1;
+                for row in rows {
+                    let value = if liked { &row[kind] } else { row };
+                    if let Some(item) = collection_item(value, kind) {
+                        let key = format!("{kind}:{}:{}:{}", item["owner"], item["id"], item["uuid"]);
+                        // Owner and kind identify the same playlist even if only one response includes a UUID.
+                        let key = if kind == "playlist" && item["owner"].as_str().is_some_and(valid_id) && item["id"].as_str().is_some_and(valid_id) {
+                            format!("{kind}:{}:{}", item["owner"], item["id"])
+                        } else { key };
+                        if seen.insert(key) { items.push(item); }
+                    }
+                }
+            }
+            Err(e) => failures.push(e),
+        }
+    }
+    if successes == 0 { return error(failures.first().copied().unwrap_or("api_error")); }
+    json!({"ok":true,"collections":items,"partial":!failures.is_empty()})
+}
+
+fn collection_tracks(session: &Session, params: &std::collections::HashMap<String, String>) -> Value {
+    if session.token.is_empty() || !valid_id(&session.uid) { return error("auth_required"); }
+    let get_param = |key: &str| params.get(key).map(String::as_str).unwrap_or("");
+    let id = get_param("id");
+    let owner = get_param("owner");
+    let uuid = get_param("uuid");
+    let path = match get_param("type") {
+        "album" if valid_id(id) => format!("/albums/{id}/with-tracks"),
+        "playlist" if valid_id(id) && valid_id(owner) => format!("/users/{owner}/playlists/{id}"),
+        "playlist" if !uuid.is_empty() && uuid.len() <= 80 && uuid.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => format!("/playlist/{uuid}"),
+        _ => return error("invalid_id"),
+    };
+    let data = match get(&path, &session.token, false) { Ok(v) => v, Err(e) => return error(e) };
+    let rows: Vec<&Value> = if get_param("type") == "album" {
+        data["volumes"].as_array().into_iter().flatten().filter_map(Value::as_array).flatten().collect()
+    } else {
+        data["tracks"].as_array().into_iter().flatten().collect()
+    };
+    let mut missing = Vec::new();
+    for row in &rows {
+        let track = if row["track"].is_object() { &row["track"] } else { row };
+        if compact(track).is_none() {
+            let id = id_string(&row["id"]);
+            let album = id_string(&row["albumId"]);
+            if valid_id(&id) { missing.push(if valid_id(&album) { format!("{id}:{album}") } else { id }); }
+        }
+    }
+    let mut resolved = std::collections::HashMap::new();
+    for batch in missing.chunks(40) {
+        let fields = batch.iter().map(|id| ("track-ids", id.as_str()));
+        let response = match api_agent().post(&format!("{API}/tracks"))
+            .header("Authorization", &format!("OAuth {}", session.token))
+            .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621").send_form(fields) {
+            Ok(r) => r, Err(e) => return error(request_error(e)),
+        };
+        let Ok(text) = response.into_body().read_to_string() else { return error("invalid_response"); };
+        let Ok(data): Result<Value, _> = serde_json::from_str(&text) else { return error("invalid_response"); };
+        for track in data["result"].as_array().into_iter().flatten() {
+            if let Some(t) = compact(track) { resolved.insert(id_string(&track["id"]), t); }
+        }
+    }
+    let tracks: Vec<Value> = rows.into_iter().filter_map(|row| {
+        let track = if row["track"].is_object() { &row["track"] } else { row };
+        compact(track).or_else(|| resolved.get(&id_string(&row["id"])).cloned())
+    }).collect();
+    json!({"ok":true,"tracks":tracks})
+}
+
 fn sign(timestamp: &str, id: &str, quality: &str) -> String {
     let mut mac = Hmac::<Sha256>::new_from_slice(DESKTOP_KEY.as_bytes()).expect("HMAC key");
     mac.update(format!("{timestamp}{id}{quality}mp3raw").as_bytes());
@@ -274,6 +383,8 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
                 Err(e) => error(e),
             }
         }
+        ("GET", "/api/yandex/collections") => collections(dir),
+        ("GET", "/api/yandex/collection") => collection_tracks(&session, &params),
         ("GET", "/api/yandex/library") => {
             if !valid_id(&session.uid) || session.token.is_empty() { return error("auth_required"); }
             let offset = match params.get("offset") {
@@ -413,6 +524,19 @@ pub fn stream(dir: &Path, raw_query: &str, range: Option<&str>, output: &mut Tcp
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn normalizes_album_and_playlist_cards() {
+        let album = collection_item(&json!({"id":123,"title":"Album","artists":[{"name":"Artist"}],
+            "coverUri":"img.example/%%","year":2024}), "album").unwrap();
+        assert_eq!(album["id"], "123");
+        assert_eq!(album["cover"], "https://img.example/400x400");
+        assert_eq!(album["artist"], "Artist");
+        let playlist = collection_item(&json!({"kind":7,"owner":{"uid":42,"name":"Owner"},
+            "title":"Mix","cover":{"uri":"img.example/%%"}}), "playlist").unwrap();
+        assert_eq!(playlist["owner"], "42");
+        assert_eq!(playlist["id"], "7");
+        assert!(collection_item(&json!({"kind":7}), "playlist").is_none());
+    }
     #[test]
     fn classifies_http_failures() {
         assert_eq!(http_error(401), "auth_required");

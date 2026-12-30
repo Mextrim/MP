@@ -14,6 +14,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.HashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -124,6 +126,129 @@ final class YandexMusic {
             if (track != null) dest.put(track);
         }
     }
+    private JSONArray getArray(String path, String activeToken) throws Exception {
+        JSONArray result = request(API + path, activeToken, null, false).optJSONArray("result");
+        if (result == null) throw new org.json.JSONException("Expected array");
+        return result;
+    }
+    private static String coverUrl(String raw) {
+        if (raw == null || raw.isEmpty() || raw.matches(".*\\s.*")) return "";
+        return "https://" + raw.replaceFirst("^https?://", "").replace("%%", "400x400");
+    }
+    private static JSONObject collectionItem(JSONObject v, String type) {
+        if (v == null) return null;
+        String itemId = v.optString(type.equals("album") ? "id" : "kind", "");
+        JSONObject owner = v.optJSONObject("owner");
+        String ownerId = owner == null ? "" : owner.optString("uid", "");
+        String uuid = v.optString("playlistUuid", "");
+        if (!uuid.matches("[A-Za-z0-9-]{1,80}")) uuid = "";
+        if (type.equals("album") ? !id(itemId) : !(id(itemId) && id(ownerId)) && uuid.isEmpty()) return null;
+        JSONArray artists = v.optJSONArray("artists");
+        StringBuilder artist = new StringBuilder();
+        for (int i = 0; artists != null && i < artists.length(); i++) {
+            JSONObject a = artists.optJSONObject(i);
+            if (a == null || a.optString("name", "").isEmpty()) continue;
+            if (artist.length() > 0) artist.append(", ");
+            artist.append(a.optString("name"));
+        }
+        if (artist.length() == 0 && owner != null) artist.append(owner.optString("name", ""));
+        JSONObject cover = v.optJSONObject("cover");
+        String uri = v.optString("coverUri", "");
+        if (uri.isEmpty()) uri = v.optString("ogImage", "");
+        if (uri.isEmpty() && cover != null) {
+            uri = cover.optString("uri", "");
+            JSONArray images = cover.optJSONArray("itemsUri");
+            if (uri.isEmpty() && images != null) uri = images.optString(0, "");
+        }
+        return object("type", type, "id", itemId, "owner", ownerId, "uuid", uuid,
+            "title", v.optString("title", type.equals("album") ? "Альбом" : "Плейлист"),
+            "artist", artist.toString(), "cover", coverUrl(uri), "year", v.optInt("year", 0),
+            "count", v.optInt("trackCount", 0));
+    }
+    private JSONObject collections() {
+        String activeToken = token(), activeUid = uid();
+        if (activeToken.isEmpty() || !id(activeUid)) return error("auth_required");
+        String[] paths = {"/users/" + activeUid + "/playlists/list",
+            "/users/" + activeUid + "/likes/playlists", "/users/" + activeUid + "/likes/albums?rich=true"};
+        JSONArray result = new JSONArray();
+        HashSet<String> seen = new HashSet<>();
+        int successes = 0;
+        String failure = "network";
+        for (int n = 0; n < paths.length; n++) {
+            String type = n == 2 ? "album" : "playlist";
+            try {
+                JSONArray rows = getArray(paths[n], activeToken);
+                successes++;
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject row = rows.optJSONObject(i);
+                    JSONObject item = collectionItem(n == 0 ? row : row == null ? null : row.optJSONObject(type), type);
+                    if (item == null) continue;
+                    String key = type + ":" + item.optString("owner") + ":" + item.optString("id");
+                    if (!id(item.optString("id"))) key = type + ":" + item.optString("uuid");
+                    if (seen.add(key)) result.put(item);
+                }
+            } catch (ApiException e) { failure = e.code; }
+              catch (Exception ignored) {}
+        }
+        if (!activeToken.equals(token()) || !activeUid.equals(uid())) return error("auth_required");
+        return successes == 0 ? error(failure) : object("ok", true, "collections", result, "partial", successes < paths.length);
+    }
+    private JSONObject collectionTracks(java.util.Map<String, String> query) {
+        String activeToken = token();
+        if (activeToken.isEmpty() || !id(uid())) return error("auth_required");
+        String type = query.get("type"), itemId = query.get("id"), owner = query.get("owner"), uuid = query.get("uuid");
+        String path;
+        if ("album".equals(type) && id(itemId)) path = "/albums/" + itemId + "/with-tracks";
+        else if ("playlist".equals(type) && id(itemId) && id(owner)) path = "/users/" + owner + "/playlists/" + itemId;
+        else if ("playlist".equals(type) && uuid != null && uuid.matches("[A-Za-z0-9-]{1,80}")) path = "/playlist/" + uuid;
+        else return error("invalid_id");
+        try {
+            JSONObject data = request(API + path, activeToken, null, false).getJSONObject("result");
+            JSONArray rows = new JSONArray();
+            if ("album".equals(type)) {
+                JSONArray volumes = data.optJSONArray("volumes");
+                for (int i = 0; volumes != null && i < volumes.length(); i++) {
+                    JSONArray volume = volumes.optJSONArray(i);
+                    for (int j = 0; volume != null && j < volume.length(); j++) rows.put(volume.opt(j));
+                }
+            } else {
+                JSONArray playlistRows = data.optJSONArray("tracks");
+                if (playlistRows != null) rows = playlistRows;
+            }
+            ArrayList<String> missing = new ArrayList<>();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                JSONObject nested = row.optJSONObject("track");
+                if (compact(nested != null ? nested : row) != null) continue;
+                String trackId = row.optString("id", ""), albumId = row.optString("albumId", "");
+                if (id(trackId)) missing.add(trackId + (id(albumId) ? ":" + albumId : ""));
+            }
+            HashMap<String, JSONObject> resolved = new HashMap<>();
+            for (int start = 0; start < missing.size(); start += 40) {
+                StringBuilder form = new StringBuilder("with-positions=True");
+                for (int i = start; i < Math.min(start + 40, missing.size()); i++)
+                    form.append("&track-ids=").append(enc(missing.get(i)));
+                JSONArray batch = request(API + "/tracks", activeToken, form.toString(), false).getJSONArray("result");
+                for (int i = 0; i < batch.length(); i++) {
+                    JSONObject raw = batch.optJSONObject(i);
+                    JSONObject track = raw == null ? null : compact(raw);
+                    if (track != null) resolved.put(raw.optString("id"), track);
+                }
+            }
+            JSONArray tracks = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                JSONObject nested = row.optJSONObject("track");
+                JSONObject track = compact(nested != null ? nested : row);
+                if (track == null) track = resolved.get(row.optString("id"));
+                if (track != null) tracks.put(track);
+            }
+            return activeToken.equals(token()) ? object("ok", true, "tracks", tracks) : error("auth_required");
+        } catch (ApiException e) { return error(e.code); }
+          catch (Exception e) { return error("network"); }
+    }
     private JSONObject connect(String value) throws Exception {
         String tok = value.trim().replaceFirst("^OAuth\\s+", "");
         if (tok.isEmpty() || tok.length() > 4096 || tok.matches(".*[\\s\\p{Cntrl}].*")) return error("invalid_token");
@@ -190,6 +315,8 @@ final class YandexMusic {
 
     JSONObject handle(String method, String path, java.util.Map<String, String> query, String body) {
         if ("GET".equals(method) && path.equals("/api/yandex/library")) return library(query);
+        if ("GET".equals(method) && path.equals("/api/yandex/collections")) return collections();
+        if ("GET".equals(method) && path.equals("/api/yandex/collection")) return collectionTracks(query);
         return handleLocked(method, path, query, body);
     }
 
