@@ -423,7 +423,7 @@ function getRadioSvgFallback(id) {
   });
 }
 
-// Built-in demo tracks removed; live tracks come from VK My Music, Radio, or local files
+// Built-in demo tracks removed; live tracks come from VK My Music, Radio, or Yandex Music
 
 function isLegacyDemoTrack(t) {
   return !!(t && t.src && String(t.src).includes('soundhelix.com'));
@@ -1338,13 +1338,20 @@ let favoriteTracks = readStoredArray('vk_favorites');
 function healTrackCovers(tracks) {
   if (!Array.isArray(tracks)) return [];
   return tracks
-    .filter(t => !isLegacyDemoTrack(t))
+    .filter(t => t && !isLegacyDemoTrack(t) && !isLocalTrack(t))
     .map(t => {
       if (!t.cover || t.cover.includes('images.unsplash.com')) {
         t.cover = getFallbackCover(t.title, t.artist);
       }
       return t;
     });
+}
+function isLocalTrack(track) {
+  if (!track) return false;
+  const src = String(track.src || track.url || '');
+  return !!(track.isLocal || track.is_local || track.source === 'local' ||
+    /^(?:local|custom)[_:-]/i.test(String(track.id || '')) ||
+    /^(?:file:|content:|blob:|[a-z]:[\\/]|\/(?:Users|home|storage|sdcard|mnt)\/)/i.test(src) || src.includes('/api/cache_file'));
 }
 const rawMyCount = myMusicTracks.length;
 const rawFavCount = favoriteTracks.length;
@@ -1370,6 +1377,7 @@ function initAudioContext() {
 }
 
 function playTrack(track, playlist = null) {
+  if (!track || isLocalTrack(track)) return;
   if (!track) return;
   pendingYandexNext = null;
   clearVolumeFade();
@@ -1483,7 +1491,7 @@ function playTrack(track, playlist = null) {
     }
   };
 
-  // Update audio source if changed (prefer local Android offline cache when available)
+  // Update the stream source if it changed.
   if (effectiveSrc && effectiveSrc.includes('.m3u8')) {
     const startHls = (HlsLib) => {
       if (currentTrack !== track) return;
@@ -1643,9 +1651,8 @@ let audioErrorRetries = 0;
 let audioRecoveryTimer = null;
 
 function isTrackPlayable(track) {
-  if (!track) return false;
+  if (!track || isLocalTrack(track)) return false;
   if (track.isRadio) return !!track.src;
-  if (typeof isTrackCached === 'function' && isTrackCached(track)) return true;
   return !!(track.src && String(track.src).trim().length > 4);
 }
 
@@ -2677,7 +2684,7 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     return;
   }
 
-  const allowAddVk = targetElementId !== 'myMusicTrackList' && targetElementId !== 'cachedTrackList';
+  const allowAddVk = targetElementId !== 'myMusicTrackList';
   const isAndroid = !!(window.MexAndroid || document.body.classList.contains('android-app'));
 
   const buildRow = (track, index) => {
@@ -2701,8 +2708,6 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     const canAddToVk = allowAddVk && !track.isRadio && track.owner_id && track.id;
     const alreadyInMy = canAddToVk && isTrackInMyMusic(track);
     const coverPlayIcon = isPlayingCurrent && isPlaying ? 'fa-pause' : 'fa-play';
-    const canCacheOffline = isAndroid && track.source !== 'yandex' && !track.isRadio && track.src && !String(track.id || '').startsWith('local-');
-    const isCached = canCacheOffline && isTrackCached(track);
     const isFavNow = !!(track.liked || favoriteTracks.some(t => t.id === track.id || (t.title === track.title && t.artist === track.artist)));
     const favBtnTitle = (activeVkPlaylist && track.owner_id && track.id && !isTrackInMyMusic(track))
       ? 'Лайк и добавить в VK Музыку'
@@ -2717,7 +2722,7 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
         </div>
       </div>
       <div class="track-info">
-        <div class="track-title">${escapeHtml(track.title || 'Без названия')}${isCached ? ' <span class="offline-pill" title="Доступно без интернета"><i class="fa-solid fa-circle-check"></i></span>' : ''}</div>
+        <div class="track-title">${escapeHtml(track.title || 'Без названия')}</div>
         <div class="track-artist"><span>${escapeHtml(track.artist || 'Неизвестный исполнитель')}</span>${track.source === 'vk' ? '<span class="track-source">VK</span>' : track.source === 'yandex' ? '<span class="track-source">Яндекс</span>' : ''}</div>
       </div>
       <div class="track-album">${escapeHtml(track.album || 'Сингл')}</div>
@@ -2727,17 +2732,14 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
           <button class="track-act-btn btn-add-vk ${alreadyInMy ? 'added' : ''}" title="${alreadyInMy ? 'Уже в VK Музыке' : 'Добавить к себе на страницу VK'}">
             <i class="fa-solid ${alreadyInMy ? 'fa-check' : 'fa-plus'}"></i>
           </button>` : ''}
-        ${canCacheOffline ? `
-          <button class="track-act-btn btn-cache ${isCached ? 'cached' : ''}" title="${isCached ? 'В кэше (доступно офлайн) — нажмите, чтобы удалить' : 'Сохранить в кэш (офлайн)'}">
-            <i class="fa-solid ${isCached ? 'fa-circle-check' : 'fa-cloud-arrow-down'}"></i>
-          </button>` : ''}
+
         <button class="track-act-btn btn-fav ${isFavNow ? 'liked' : ''}" title="${favBtnTitle}">
           <i class="${isFavNow ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
         </button>
         ${track.source === 'yandex' ? `
           <button class="track-act-btn btn-yandex-like" title="Отметить в Яндекс Музыке"><i class="fa-solid fa-music"></i></button>` : ''}
-        ${(track.source !== 'yandex' && !track.isRadio && (track.src || (track.owner_id && track.id)) && !String(track.id || '').startsWith('local-')) ? `
-          <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackCacheKey(track))}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
+        ${(track.source !== 'yandex' && !track.isRadio && !isLocalTrack(track) && (track.src || (track.owner_id && track.id))) ? `
+          <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackMediaKey(track))}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
             <i class="fa-solid fa-download"></i>
           </button>` : ''}
         <button type="button" class="track-act-btn btn-more" aria-label="Другие действия с треком" aria-expanded="false" title="Другие действия">
@@ -2768,8 +2770,6 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     const addVkBtn = row.querySelector('.btn-add-vk');
     if (addVkBtn) addVkBtn.addEventListener('click', (e) => addToVkPage(e, track, addVkBtn));
 
-    const cacheBtn = row.querySelector('.btn-cache');
-    if (cacheBtn) cacheBtn.addEventListener('click', (e) => toggleCacheTrack(e, track, cacheBtn));
 
     const favBtn = row.querySelector('.btn-fav');
     if (favBtn) favBtn.addEventListener('click', (e) => toggleFavorite(e, track, favBtn));
@@ -3674,14 +3674,10 @@ function playAll(tracks) {
   }
 }
 
-// --- Offline Audio Cache (Android) & Native MP3 Downloads (PC & Android) ---
-const cachedTracksMap = new Map();
-let cachedTracksList = [];
-let cacheBatchRunning = false;
+// --- Track identifiers and MP3 downloads ---
 
-function getTrackCacheKey(track) {
+function getTrackMediaKey(track) {
   if (!track) return '';
-  if (track.cache_key) return String(track.cache_key);
   if (track.owner_id && track.id) return `vk_${track.owner_id}_${track.id}`;
   const raw = `${track.artist || ''}_${track.title || ''}`.toLowerCase();
   let hash = 0;
@@ -3691,209 +3687,21 @@ function getTrackCacheKey(track) {
   return `tr_${Math.abs(hash)}`;
 }
 
-function isTrackCached(track) {
-  const key = getTrackCacheKey(track);
-  return !!(key && cachedTracksMap.has(key));
-}
-
 function getEffectiveTrackSrc(track) {
-  if (!track) return '';
+  if (!track || isLocalTrack(track)) return '';
   if (track.source === 'yandex' && track.src) {
     const url = new URL(track.src, LOCAL_API_BASE);
     url.searchParams.set('quality', musicQualityPreference('yandex'));
     return url.toString();
   }
-  if (!track.isRadio && (window.MexAndroid || document.body.classList.contains('android-app'))) {
-    const key = getTrackCacheKey(track);
-    const cached = key ? cachedTracksMap.get(key) : null;
-    if (cached && cached.src) return cached.src;
-  }
-  return track.src || '';
+  const src = String(track.src || '');
+  return src;
 }
 
 function formatBytesMb(bytes) {
   const b = Number(bytes) || 0;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} КБ`;
   return `${(b / (1024 * 1024)).toFixed(1)} МБ`;
-}
-
-async function loadCachedTracks(rerender = true) {
-  if (!window.MexAndroid && !document.body.classList.contains('android-app')) return;
-  try {
-    const resp = await fetch(`${LOCAL_API_BASE}/api/cache/list`);
-    const data = await resp.json();
-    if (!data || !data.ok) return;
-    cachedTracksMap.clear();
-    cachedTracksList = (data.tracks || []).map(t => ({
-      ...t,
-      cache_key: t.cache_key,
-      cached: true
-    }));
-    cachedTracksList.forEach(t => {
-      if (t.cache_key) cachedTracksMap.set(t.cache_key, t);
-    });
-    const statsEl = document.getElementById('offlineCacheStats');
-    if (statsEl) {
-      statsEl.textContent = `${cachedTracksList.length} треков · ${formatBytesMb(data.total_bytes || 0)} — доступно без интернета`;
-    }
-    const listEl = document.getElementById('cachedTrackList');
-    if (listEl) {
-      if (cachedTracksList.length === 0) {
-        listEl.innerHTML = '<div style="text-align:center;padding:14px 8px;color:var(--text-muted);font-size:12px">Нажмите иконку облака рядом с любым треком VK, чтобы слушать его без интернета</div>';
-      } else {
-        renderTrackList(cachedTracksList, 'cachedTrackList');
-      }
-    }
-    if (rerender && typeof myMusicTracks !== 'undefined' && myMusicTracks.length > 0 && !activeVkPlaylist) {
-      renderTrackList(myMusicTracks, 'myMusicTrackList');
-    }
-  } catch (err) {
-    console.warn('loadCachedTracks error:', err);
-  }
-}
-
-async function toggleCacheTrack(e, track, btnEl) {
-  if (e) e.stopPropagation();
-  if (!track) return;
-  const key = getTrackCacheKey(track);
-  if (!key) return;
-
-  if (isTrackCached(track)) {
-    try {
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-      }
-      const resp = await fetch(`${LOCAL_API_BASE}/api/cache/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key })
-      });
-      const data = await resp.json();
-      if (data && data.ok) {
-        cachedTracksMap.delete(key);
-        showToast(`Удалено из кэша: ${track.title}`, 'fa-solid fa-trash');
-        await loadCachedTracks(true);
-      }
-    } catch (_) {
-      showToast('Не удалось удалить из кэша', 'fa-solid fa-triangle-exclamation');
-    } finally {
-      if (btnEl) btnEl.disabled = false;
-    }
-    return;
-  }
-
-  if (!track.src || track.src.includes('.m3u8')) {
-    showToast('Для этого трека нет прямой MP3-ссылки для кэша', 'fa-solid fa-triangle-exclamation');
-    return;
-  }
-
-  try {
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-    }
-    showToast(`Кэшируем: ${track.title}...`, 'fa-solid fa-cloud-arrow-down');
-    const resp = await fetch(`${LOCAL_API_BASE}/api/cache/save`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key,
-        id: track.id,
-        owner_id: track.owner_id || 0,
-        title: track.title || '',
-        artist: track.artist || '',
-        album: track.album || 'VK Музыка (Кэш)',
-        duration: track.duration || 0,
-        cover: track.cover || '',
-        url: track.src
-      })
-    });
-    const data = await resp.json();
-    if (data && data.ok) {
-      showToast(`В кэше (офлайн): ${track.title} (${formatBytesMb(data.size)})`, 'fa-solid fa-circle-check');
-      await loadCachedTracks(true);
-    } else {
-      showToast(`Ошибка кэширования: ${(data && data.error) || 'неизвестная ошибка'}`, 'fa-solid fa-triangle-exclamation');
-      if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i>';
-    }
-  } catch (_) {
-    showToast('Ошибка сети при кэшировании трека', 'fa-solid fa-triangle-exclamation');
-    if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i>';
-  } finally {
-    if (btnEl) btnEl.disabled = false;
-  }
-}
-
-async function toggleCacheAllVk() {
-  const btn = document.getElementById('btnCacheAllVk');
-  if (cacheBatchRunning) {
-    cacheBatchRunning = false;
-    if (btn) btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> В кэш (офлайн)';
-    showToast('Пакетное кэширование остановлено', 'fa-solid fa-stop');
-    return;
-  }
-  const sourceList = (typeof myMusicTracks !== 'undefined' ? myMusicTracks : []).filter(t => t && t.src && !t.isRadio && !t.src.includes('.m3u8') && !isTrackCached(t));
-  if (sourceList.length === 0) {
-    showToast('Все доступные треки уже в офлайн-кэше!', 'fa-solid fa-circle-check');
-    return;
-  }
-  cacheBatchRunning = true;
-  let done = 0;
-  const total = sourceList.length;
-  showToast(`Кэшируем ${total} треков для офлайн-прослушивания...`, 'fa-solid fa-cloud-arrow-down');
-  for (const track of sourceList) {
-    if (!cacheBatchRunning) break;
-    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${done}/${total}`;
-    try {
-      const key = getTrackCacheKey(track);
-      const resp = await fetch(`${LOCAL_API_BASE}/api/cache/save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          key,
-          id: track.id,
-          owner_id: track.owner_id || 0,
-          title: track.title || '',
-          artist: track.artist || '',
-          album: track.album || 'VK Музыка (Кэш)',
-          duration: track.duration || 0,
-          cover: track.cover || '',
-          url: track.src
-        })
-      });
-      const data = await resp.json();
-      if (data && data.ok) done++;
-    } catch (_) {}
-  }
-  cacheBatchRunning = false;
-  if (btn) btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> В кэш (офлайн)';
-  await loadCachedTracks(true);
-  showToast(`Сохранено в офлайн-кэш: ${done} из ${total}`, 'fa-solid fa-circle-check');
-}
-
-function playCachedTracks() {
-  if (cachedTracksList.length > 0) {
-    playTrack(cachedTracksList[0], cachedTracksList);
-  } else {
-    showToast('Офлайн-кэш пока пуст', 'fa-solid fa-cloud-arrow-down');
-  }
-}
-
-async function clearAudioCache() {
-  if (cachedTracksList.length === 0) {
-    showToast('Кэш уже пуст', 'fa-solid fa-circle-check');
-    return;
-  }
-  try {
-    await fetch(`${LOCAL_API_BASE}/api/cache/clear`, { method: 'POST' });
-    cachedTracksMap.clear();
-    cachedTracksList = [];
-    await loadCachedTracks(true);
-    showToast('Офлайн-кэш очищен', 'fa-solid fa-trash');
-  } catch (_) {
-    showToast('Ошибка очистки кэша', 'fa-solid fa-triangle-exclamation');
-  }
 }
 
 function openDownloadsFolder() {
@@ -4057,12 +3865,12 @@ function getDownloadJobButtons(job) {
   const buttons = new Set([...job.buttons].filter(btn => {
     if (!btn) return false;
     const isSharedPlayerButton = btn.id === 'btnDownloadCurrent' || btn.id === 'btnNpDownload';
-    return !isSharedPlayerButton || (currentTrack && getTrackCacheKey(currentTrack) === job.key);
+    return !isSharedPlayerButton || (currentTrack && getTrackMediaKey(currentTrack) === job.key);
   }));
   document.querySelectorAll('.btn-dl[data-download-key]').forEach(btn => {
     if (btn.dataset.downloadKey === job.key) buttons.add(btn);
   });
-  if (currentTrack && getTrackCacheKey(currentTrack) === job.key) {
+  if (currentTrack && getTrackMediaKey(currentTrack) === job.key) {
     const playerBtn = document.getElementById('btnDownloadCurrent');
     const nowPlayingBtn = document.getElementById('btnNpDownload');
     if (playerBtn) buttons.add(playerBtn);
@@ -4118,7 +3926,7 @@ function syncCurrentDownloadButtons() {
   const playerBtn = document.getElementById('btnDownloadCurrent');
   const nowPlayingBtn = document.getElementById('btnNpDownload');
   const buttons = [playerBtn, nowPlayingBtn];
-  const job = currentTrack ? downloadJobs.get(getTrackCacheKey(currentTrack)) : null;
+  const job = currentTrack ? downloadJobs.get(getTrackMediaKey(currentTrack)) : null;
   buttons.forEach(btn => {
     if (!btn) return;
     if (job) {
@@ -4231,7 +4039,7 @@ function downloadTrack(e, track, btnEl, options = {}) {
     return Promise.resolve({ ok: false, error: 'radio' });
   }
 
-  const key = getTrackCacheKey(track);
+  const key = getTrackMediaKey(track);
   const collectionFolder = String(options.collectionFolder || '').trim();
   const existingJob = downloadJobs.get(key);
   if (existingJob) {
@@ -4246,7 +4054,7 @@ function downloadTrack(e, track, btnEl, options = {}) {
 
   const srcUrl = getEffectiveTrackSrc(track) || track.src || '';
   const hasVkId = !!(track.owner_id && track.id && !String(track.id).startsWith('vk-'));
-  if (!srcUrl && !hasVkId && !isTrackCached(track)) {
+  if (!srcUrl && !hasVkId) {
     showToast('Ссылка на MP3 недоступна. Обновите список треков VK.', 'fa-solid fa-triangle-exclamation');
     return Promise.resolve({ ok: false, error: 'missing_url' });
   }
@@ -4280,10 +4088,10 @@ function downloadCurrentTrack() {
 function getDownloadableTracks(tracks) {
   const unique = new Map();
   (Array.isArray(tracks) ? tracks : []).forEach(track => {
-    if (!track || track.isRadio || String(track.id || '').startsWith('local-')) return;
+    if (!track || track.isRadio || isLocalTrack(track)) return;
     const hasVkId = !!(track.owner_id && track.id && !String(track.id).startsWith('vk-'));
     if (!track.src && !hasVkId) return;
-    const key = getTrackCacheKey(track);
+    const key = getTrackMediaKey(track);
     if (key && !unique.has(key)) unique.set(key, track);
   });
   return [...unique.values()];
@@ -4780,42 +4588,6 @@ function openModal(id) {
 function closeModal(id) {
   const modal = document.getElementById(id);
   if (modal) modal.classList.remove('active');
-}
-
-function addCustomTrack() {
-  const titleEl = document.getElementById('customTrackTitle');
-  const artistEl = document.getElementById('customTrackArtist');
-  const urlEl = document.getElementById('customTrackUrl');
-
-  const title = titleEl ? titleEl.value.trim() : '';
-  const url = urlEl ? urlEl.value.trim() : '';
-  const artist = (artistEl ? artistEl.value.trim() : '') || 'MP (MEX PLAYER)';
-
-  if (!url) {
-    showToast('Укажите прямую ссылку на аудиофайл или поток', 'fa-solid fa-triangle-exclamation');
-    return;
-  }
-
-  const newTrack = {
-    id: `custom-${Date.now()}`,
-    title: title || 'Пользовательский трек',
-    artist: artist,
-    album: 'Моя коллекция',
-    duration: url.includes('.mp3') || url.includes('.wav') || url.includes('.flac') ? 180 : 0,
-    cover: getFallbackCover(title || 'MP (MEX PLAYER)', artist),
-    src: url,
-    liked: true
-  };
-
-  myMusicTracks.unshift(newTrack);
-  saveMyMusic();
-  renderTrackList(myMusicTracks, 'myMusicTrackList');
-  if (titleEl) titleEl.value = '';
-  if (artistEl) artistEl.value = '';
-  if (urlEl) urlEl.value = '';
-  closeModal('addTrackModal');
-  playTrack(newTrack, myMusicTracks);
-  showToast(`Трек «${newTrack.title}» добавлен и запущен!`, 'fa-solid fa-circle-check');
 }
 
 function closeModalOnBackdrop(e, id) {
@@ -5351,17 +5123,6 @@ function updateNowPlayingOverlay() {
   if (npLikeBtn) npLikeBtn.classList.toggle('active', isFavNow);
   if (npLikeIcon) npLikeIcon.className = isFavNow ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
 
-  const npCacheBtn = document.getElementById('btnNpCache');
-  const npCacheIcon = document.getElementById('npCacheIcon');
-  const npCacheLabel = document.getElementById('npCacheLabel');
-  if (npCacheBtn) {
-    const canCache = !radioMode && !String(currentTrack.id || '').startsWith('local-');
-    npCacheBtn.style.display = (canCache && (window.MexAndroid || document.body.classList.contains('android-app'))) ? 'inline-flex' : 'none';
-    const cached = canCache && isTrackCached(currentTrack);
-    npCacheBtn.classList.toggle('active', cached);
-    if (npCacheIcon) npCacheIcon.className = cached ? 'fa-solid fa-circle-check' : 'fa-solid fa-cloud-arrow-down';
-    if (npCacheLabel) npCacheLabel.textContent = cached ? 'В кэше' : 'В кэш';
-  }
   const npDlBtn = document.getElementById('btnNpDownload');
   if (npDlBtn) npDlBtn.style.display = radioMode ? 'none' : 'inline-flex';
   if (!radioMode) {
@@ -5476,7 +5237,6 @@ function initApp() {
       if (window.MexAndroid) {
         initAndroidPerks();
         bindAndroidSwipeGestures();
-        loadCachedTracks(true);
       }
       loadSavedSession();
       bindSeekbarDrag('seekbarContainer');
@@ -5932,14 +5692,6 @@ function shareCurrentTrack() {
   } else if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() => showToast('Скопировано в буфер обмена', 'fa-solid fa-share-nodes')).catch(() => {});
   }
-}
-
-function toggleCurrentCache() {
-  if (!currentTrack || isCurrentTrackRadio()) return;
-  hapticTick();
-  toggleCacheTrack(null, currentTrack, document.getElementById('btnNpCache')).then(() => {
-    updateNowPlayingOverlay();
-  });
 }
 
 function bindAndroidSwipeGestures() {

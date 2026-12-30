@@ -12,8 +12,8 @@ manifest_file="${app_dir}/src/main/AndroidManifest.xml"
 test -f "$gradle_file"
 test -f "$manifest_file"
 
-sed -i 's/versionName = "1\.0"/versionName = "0.0.6"/' "$gradle_file"
-sed -i 's/versionCode = 1/versionCode = 21/' "$gradle_file"
+sed -i 's/versionName = "1\.0"/versionName = "0.0.7"/' "$gradle_file"
+sed -i 's/versionCode = 1/versionCode = 22/' "$gradle_file"
 sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest_file"
 
 # Lifecycle 2.10 raises its minSdk to 23. Keep all Lifecycle modules on 2.9.4

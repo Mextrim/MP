@@ -29,15 +29,9 @@ struct Track {
     #[serde(default)]
     cover: String,
     #[serde(default)]
-    is_local: bool,
-    #[serde(default)]
     is_radio: bool,
     #[serde(default)]
     station_id: String,
-    #[serde(default)]
-    cache_key: String,
-    #[serde(default)]
-    cached: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
@@ -116,14 +110,6 @@ struct UpdateInfo {
     notes: String,
 }
 
-#[derive(Debug, Deserialize)]
-struct CacheReply {
-    #[serde(default)]
-    ok: bool,
-    #[serde(default)]
-    tracks: Vec<Track>,
-}
-
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Home,
@@ -131,7 +117,6 @@ enum Page {
     Favorites,
     Search,
     Music,
-    Cache,
     Settings,
 }
 
@@ -143,7 +128,6 @@ impl Page {
             Self::Favorites => "Любимое",
             Self::Search => "Поиск",
             Self::Music => "Моя музыка",
-            Self::Cache => "Офлайн-кэш",
             Self::Settings => "Настройки",
         }
     }
@@ -155,7 +139,6 @@ impl Page {
             Self::Favorites => "♥",
             Self::Search => "⌕",
             Self::Music => "♫",
-            Self::Cache => "▤",
             Self::Settings => "⚙",
         }
     }
@@ -173,7 +156,6 @@ fn App() -> Element {
     let playlists = use_signal(Vec::<Playlist>::new);
     let mut selected_playlist = use_signal(|| None::<Playlist>);
     let radio_stations = use_signal(Vec::<RadioStation>::new);
-    let cached_tracks = use_signal(Vec::<Track>::new);
     let favorites = use_signal(Vec::<Track>::new);
     let current = use_signal(|| None::<Track>);
     let mut playback_queue = use_signal(Vec::<Track>::new);
@@ -305,7 +287,6 @@ fn App() -> Element {
 
     let visible_tracks = match page() {
         Page::Favorites => favorites(),
-        Page::Cache => cached_tracks(),
         _ => tracks(),
     };
     let search = query().trim().to_lowercase();
@@ -641,32 +622,14 @@ fn App() -> Element {
                             }
                         }
                     }
-                } else if page() == Page::Search || page() == Page::Music || page() == Page::Favorites || page() == Page::Cache {
+                } else if page() == Page::Search || page() == Page::Music || page() == Page::Favorites {
                     section { class: "track-section",
                         div { class: "list-heading",
                             div {
-                                h2 { if page() == Page::Favorites { "Избранное" } else if page() == Page::Music { "Моя музыка VK" } else if page() == Page::Cache { "Офлайн-кэш" } else { "Результаты поиска" } }
+                                h2 { if page() == Page::Favorites { "Избранное" } else if page() == Page::Music { "Моя музыка VK" } else { "Результаты поиска" } }
                                 p { "{visible_tracks.len()} треков" }
                             }
-                            if page() == Page::Cache {
-                                    button {
-                                        class: "clear-cache-button",
-                                        onclick: move |_| {
-                                            let mut cached_tracks = cached_tracks;
-                                            let mut notice = notice;
-                                            spawn(async move {
-                                                match Request::post("/api/cache/clear").send().await {
-                                                    Ok(response) if response.ok() => {
-                                                        cached_tracks.set(Vec::new());
-                                                        notice.set("Офлайн-кэш очищен".to_owned());
-                                                    }
-                                                    _ => notice.set("Не удалось очистить офлайн-кэш".to_owned()),
-                                                }
-                                            });
-                                        },
-                                        "Очистить"
-                                    }
-                            }
+
                             if loading() { span { class: "loading-label", "Загружаем…" } }
                         }
                         if page() == Page::Music {
@@ -730,11 +693,9 @@ fn App() -> Element {
                         }
                         if visible_tracks.is_empty() && !loading() {
                             div { class: "empty-panel compact-empty",
-                                h3 { if page() == Page::Cache { "Музыка не найдена" } else { "Пока нет треков" } }
-                                p { if page() == Page::Cache { "Сохрани треки VK для прослушивания без интернета." } else { "Подключи VK в настройках или выполни поиск." } }
-                                if page() != Page::Cache {
-                                    button { class: "secondary-button", onclick: move |_| page.set(Page::Settings), "Подключить VK" }
-                                }
+                                h3 { "Пока нет треков" }
+                                p { "Подключи VK в настройках или выполни поиск." }
+                                button { class: "secondary-button", onclick: move |_| page.set(Page::Settings), "Подключить VK" }
                             }
                         } else {
                             div { class: "track-list",
@@ -747,28 +708,12 @@ fn App() -> Element {
                                         on_play: move |selected: Track| {
                                             let queue = match page() {
                                                 Page::Favorites => favorites(),
-                                                Page::Cache => cached_tracks(),
                                                 _ => tracks(),
                                             };
                                             playback_queue.set(queue);
                                             play_track(selected, current);
                                         },
                                         on_favorite: move |selected: Track| toggle_favorite(selected, favorites),
-                                        on_cache: move |selected: Track| {
-                                            let mut notice = notice;
-                                            let key = format!("{}_{}", selected.owner_id, selected.id);
-                                            let url = if selected.url.is_empty() { selected.src.clone() } else { selected.url.clone() };
-                                            spawn(async move {
-                                                let body = serde_json::json!({"key": key, "url": url, "title": selected.title, "artist": selected.artist, "album": selected.album, "cover": selected.cover, "duration": selected.duration, "id": selected.id, "owner_id": selected.owner_id}).to_string();
-                                                match Request::post("/api/cache/save").header("Content-Type", "application/json").body(body).unwrap().send().await {
-                                                    Ok(response) => match response.json::<serde_json::Value>().await {
-                                                        Ok(value) if value["ok"].as_bool().unwrap_or(false) => notice.set("Трек сохранён для прослушивания офлайн".to_owned()),
-                                                        _ => notice.set("Не удалось сохранить трек в офлайн-кэш".to_owned()),
-                                                    },
-                                                    Err(_) => notice.set("Не удалось сохранить трек в офлайн-кэш".to_owned()),
-                                                }
-                                            });
-                                        },
                                         on_download: move |selected: Track| {
                                             let url = if selected.url.is_empty() { selected.src.clone() } else { selected.url.clone() };
                                             let filename = format!("{} - {}.mp3", selected.artist, selected.title);
@@ -778,26 +723,7 @@ fn App() -> Element {
                                                 notice.set("Загрузка MP3 началась".to_owned());
                                             }
                                         },
-                                        can_delete_cache: page() == Page::Cache,
-                                        on_delete_cache: move |selected: Track| {
-                                            let mut cached_tracks = cached_tracks;
-                                            let mut notice = notice;
-                                            let key = if selected.cache_key.is_empty() { format!("{}_{}", selected.owner_id, selected.id) } else { selected.cache_key.clone() };
-                                            spawn(async move {
-                                                let body = serde_json::json!({"key": key}).to_string();
-                                                match Request::post("/api/cache/delete").header("Content-Type", "application/json").body(body).unwrap().send().await {
-                                                    Ok(response) => match response.json::<serde_json::Value>().await {
-                                                        Ok(value) if value["ok"].as_bool().unwrap_or(false) => {
-                                                            cached_tracks.set(cached_tracks().into_iter().filter(|item| item.cache_key != key).collect());
-                                                            notice.set("Трек удалён из офлайн-кэша".to_owned());
-                                                        }
-                                                        _ => notice.set("Не удалось удалить трек из кэша".to_owned()),
-                                                    },
-                                                    Err(_) => notice.set("Не удалось удалить трек из кэша".to_owned()),
-                                                }
-                                            });
-                                        },
-                                        can_add_to_vk: page() == Page::Search && !track.is_local && track.id != 0 && track.owner_id != 0,
+                                        can_add_to_vk: page() == Page::Search && track.id != 0 && track.owner_id != 0,
                                         on_add_to_vk: move |selected: Track| {
                                             let mut notice = notice;
                                             spawn(async move {
@@ -876,7 +802,7 @@ fn App() -> Element {
             }
 
             nav { class: "bottom-nav",
-                for item in [Page::Home, Page::Radio, Page::Favorites, Page::Music, Page::Cache, Page::Settings] {
+                for item in [Page::Home, Page::Radio, Page::Favorites, Page::Music, Page::Settings] {
                     button {
                         class: if page() == item { "nav-item active" } else { "nav-item" },
                         onclick: move |_| {
@@ -907,19 +833,6 @@ fn App() -> Element {
                                     }
                                     match fetch_user_tracks().await {
                                         Ok(items) => { tracks.set(items); notice.set(String::new()); }
-                                        Err(message) => notice.set(message),
-                                    }
-                                    loading.set(false);
-                                });
-                            } else if item == Page::Cache {
-                                let mut cached_tracks = cached_tracks;
-                                let mut notice = notice;
-                                let mut loading = loading;
-                                cached_tracks.set(Vec::new());
-                                spawn(async move {
-                                    loading.set(true);
-                                    match fetch_cache_tracks().await {
-                                        Ok(items) => { cached_tracks.set(items); notice.set(String::new()); }
                                         Err(message) => notice.set(message),
                                     }
                                     loading.set(false);
@@ -990,19 +903,14 @@ fn TrackRow(
     is_current: bool,
     on_play: EventHandler<Track>,
     on_favorite: EventHandler<Track>,
-    on_cache: EventHandler<Track>,
     on_download: EventHandler<Track>,
-    can_delete_cache: bool,
-    on_delete_cache: EventHandler<Track>,
     can_add_to_vk: bool,
     on_add_to_vk: EventHandler<Track>,
 ) -> Element {
     let selected = track.clone();
     let favorited = track.clone();
-    let cache_item = track.clone();
     let download_item = track.clone();
     let play_item = track.clone();
-    let delete_item = track.clone();
     let vk_item = track.clone();
     let mut cover_failed = use_signal(|| false);
     rsx! {
@@ -1017,11 +925,9 @@ fn TrackRow(
             }
             span { class: "track-duration", "{format_duration(track.duration)}" }
             button { class: "icon-button", title: "Добавить или убрать из избранного", onclick: move |_| on_favorite.call(favorited.clone()), "♡" }
-            if !track.is_local && !track.is_radio && !track.url.is_empty() {
-                if !track.cached { button { class: "icon-button", title: "Сохранить для офлайн", onclick: move |_| on_cache.call(cache_item.clone()), "⇩" } }
+            if !track.is_radio && !track.url.is_empty() {
                 button { class: "icon-button", title: "Скачать MP3", onclick: move |_| on_download.call(download_item.clone()), "↓" }
             }
-            if can_delete_cache { button { class: "icon-button cache-delete", title: "Удалить из офлайн-кэша", onclick: move |_| on_delete_cache.call(delete_item.clone()), "×" } }
             if can_add_to_vk { button { class: "icon-button vk-add-button", title: "Добавить в музыку VK", onclick: move |_| on_add_to_vk.call(vk_item.clone()), "+" } }
             button { class: "play-button", title: "Слушать", onclick: move |_| on_play.call(play_item.clone()), "▶" }
         }
@@ -1149,22 +1055,6 @@ async fn fetch_playlist_tracks(playlist: &Playlist) -> Result<Vec<Track>, String
         urlencoding::encode(&playlist.access_key)
     );
     fetch_tracks(url).await
-}
-
-async fn fetch_cache_tracks() -> Result<Vec<Track>, String> {
-    let response = Request::get("/api/cache/list")
-        .send()
-        .await
-        .map_err(|_| "Не удалось открыть офлайн-кэш".to_owned())?;
-    let reply: CacheReply = response
-        .json()
-        .await
-        .map_err(|_| "Сервер вернул некорректный ответ".to_owned())?;
-    if reply.ok {
-        Ok(reply.tracks)
-    } else {
-        Err("Не удалось открыть офлайн-кэш".to_owned())
-    }
 }
 
 fn native_call(name: &str, args: &[JsValue]) -> Option<JsValue> {

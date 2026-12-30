@@ -255,17 +255,9 @@
               <i class="fa-solid fa-arrows-rotate"></i>
               Обновить
             </button>
-            <button class="btn-ghost android-only" id="btnCacheAllVk" onclick="toggleCacheAllVk()" title="Сохранить треки VK в кэш для прослушивания без интернета">
-              <i class="fa-solid fa-cloud-arrow-down"></i>
-              В кэш (офлайн)
-            </button>
             <button class="btn-ghost" onclick="openModal('authModal')" title="Подключить или сменить аккаунт VK">
               <i class="fa-brands fa-vk"></i>
               VK ID
-            </button>
-            <button class="btn-ghost" onclick="openModal('addTrackModal')" title="Добавить файл вручную">
-              <i class="fa-solid fa-plus"></i>
-              Добавить
             </button>
           </div>
         </div>
@@ -309,30 +301,6 @@
               <i class="fa-solid fa-shuffle"></i>
             </button>
           </div>
-        </div>
-
-        <!-- Android Offline VK Audio Cache -->
-        <div class="offline-cache-card android-only" id="offlineCacheCard">
-          <div class="offline-cache-header">
-            <div style="display:flex;align-items:center;gap:12px">
-              <div class="settings-icon-badge" style="width:42px;height:42px;border-radius:12px;font-size:18px">
-                <i class="fa-solid fa-cloud-arrow-down"></i>
-              </div>
-              <div>
-                <div class="offline-cache-title">Офлайн кэш VK Музыки</div>
-                <div class="offline-cache-sub" id="offlineCacheStats">0 треков · 0 МБ — доступно без интернета</div>
-              </div>
-            </div>
-            <div class="offline-cache-actions">
-              <button class="btn-primary" id="btnPlayCache" onclick="playCachedTracks()" style="padding:8px 14px;font-size:12px">
-                <i class="fa-solid fa-play"></i> Слушать
-              </button>
-              <button class="btn-ghost" id="btnClearCache" onclick="clearAudioCache()" style="padding:8px 12px;font-size:12px" title="Очистить кэш">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-          </div>
-          <div class="track-table" id="cachedTrackList"></div>
         </div>
 
         <div class="track-table" id="myMusicTrackList"></div>
@@ -1199,10 +1167,6 @@
             <i class="fa-regular fa-heart" id="npLikeIcon"></i>
             <span>Нравится</span>
           </button>
-          <button class="np-pill-btn android-only" id="btnNpCache" onclick="toggleCurrentCache()" title="Сохранить в офлайн-кэш">
-            <i class="fa-solid fa-cloud-arrow-down" id="npCacheIcon"></i>
-            <span id="npCacheLabel">В кэш</span>
-          </button>
           <button type="button" class="np-pill-btn" id="btnNpDownload" onclick="downloadCurrentTrack()" title="Скачать MP3" aria-label="Скачать текущий трек в MP3">
             <i class="fa-solid fa-download"></i>
             <span>MP3</span>
@@ -1232,7 +1196,7 @@
         <li>Если Android спросит, разрешите установку приложений для браузера или файлового менеджера.</li>
       </ol>
       <p style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:16px">
-        При удалении очистится офлайн-кэш и потребуется снова войти в VK. Скачанные MP3 в папке Download/Mex Player останутся.
+        Для продолжения потребуется снова войти в VK. Скачанные MP3 останутся на устройстве.
       </p>
       <div style="display:flex;gap:10px">
         <button class="btn-ghost" style="flex:1;justify-content:center" onclick="closeModal('legacyAndroidUpdateModal')">Позже</button>
@@ -1308,33 +1272,6 @@
         <button class="btn-primary" id="btnSaveVkToken" style="flex:2;justify-content:center;padding:12px" onclick="saveVkToken()">
           <i class="fa-solid fa-check" style="margin-right:6px"></i>
           Сохранить токен
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add Custom Track -->
-  <div class="modal-overlay" id="addTrackModal" onclick="closeModalOnBackdrop(event, 'addTrackModal')">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="modal-title"><i class="fa-solid fa-circle-plus" style="margin-right:8px;color:var(--accent)"></i> Добавить трек</h3>
-        <button class="modal-close" onclick="closeModal('addTrackModal')"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Название трека</label>
-        <input type="text" class="form-input" id="customTrackTitle" placeholder="Например: Nightcall">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Исполнитель</label>
-        <input type="text" class="form-input" id="customTrackArtist" placeholder="Например: Kavinsky">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Прямая ссылка на аудио (MP3 / AAC / M3U8) </label>
-        <input type="text" class="form-input" id="customTrackUrl" placeholder="https://example.com/track.mp3">
-      </div>
-      <div style="display:flex;gap:10px;margin-top:8px">
-        <button class="btn-primary" style="flex:1.4;justify-content:center;padding:11px" onclick="addCustomTrack()">
-          <i class="fa-solid fa-plus" style="margin-right:6px"></i> Добавить в медиатеку
         </button>
       </div>
     </div>

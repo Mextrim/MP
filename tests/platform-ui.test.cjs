@@ -32,8 +32,12 @@ test('platform-specific controls and update instructions stay separate', () => {
     assert.ok(windows.includes(`id="${id}"`), `Windows missing ${id}`);
     assert.ok(!android.includes(`id="${id}"`), `Android contains ${id}`);
   }
-  for (const id of ['androidPerksCard', 'offlineCacheCard', 'btnCacheAllVk', 'legacyAndroidUpdateModal']) {
+  for (const id of ['androidPerksCard', 'legacyAndroidUpdateModal']) {
     assert.ok(android.includes(`id="${id}"`), `Android missing ${id}`);
+    assert.ok(!windows.includes(`id="${id}"`), `Windows contains ${id}`);
+  }
+  for (const id of ['offlineCacheCard', 'btnCacheAllVk', 'btnNpCache', 'addTrackModal']) {
+    assert.ok(!android.includes(`id="${id}"`), `Android contains ${id}`);
     assert.ok(!windows.includes(`id="${id}"`), `Windows contains ${id}`);
   }
   assert.match(windows, /Плеер перезапустится автоматически/);
