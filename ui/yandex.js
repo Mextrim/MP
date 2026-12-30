@@ -7,6 +7,7 @@ let yandexSearchSeq = 0;
 let yandexLibrarySeq = 0;
 let yandexLibraryOffset = -1;
 let yandexLibraryLoading = false;
+let yandexLibraryPending = null;
 let yandexLibraryTotal = null;
 let yandexLoginSeq = 0;
 let yandexLoginTimer;
@@ -179,7 +180,7 @@ function playYandexLibrary(shuffled = false) {
   if (shuffled && !isShuffle) toggleShuffle(true);
   if (!shuffled && isShuffle) toggleShuffle(true);
   const first = shuffled ? tracks[Math.floor(Math.random() * tracks.length)] : tracks[0];
-  playTrack(first, tracks);
+  playTrack(first, yandexLibrary);
 }
 
 async function openYandexView() {
@@ -207,7 +208,17 @@ async function loadYandexLibrary() {
   await loadMoreYandexLibrary(seq);
 }
 
-async function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
+function loadMoreYandexLibrary(seq = yandexLibrarySeq) {
+  if (yandexLibraryPending && yandexLibraryPending.seq === seq) return yandexLibraryPending.promise;
+  const pending = { seq, promise: null };
+  pending.promise = fetchMoreYandexLibrary(seq).finally(() => {
+    if (yandexLibraryPending === pending) yandexLibraryPending = null;
+  });
+  yandexLibraryPending = pending;
+  return pending.promise;
+}
+
+async function fetchMoreYandexLibrary(seq) {
   if (yandexLibraryLoading || yandexLibraryOffset < 0) return;
   yandexLibraryLoading = true;
   const message = document.getElementById('yandexMessage');
@@ -292,7 +303,8 @@ async function toggleYandexLike(event, track, button) {
       if (el.closest('.track-row')?.dataset.trackId === track.id) updateYandexLikeButton(el, track);
     });
     if (!liked) {
-      yandexLibrary = yandexLibrary.filter(t => t.yandexId !== track.yandexId);
+      const index = yandexLibrary.findIndex(t => t.yandexId === track.yandexId);
+      if (index >= 0) yandexLibrary.splice(index, 1);
       renderTrackList(yandexLibrary, 'yandexLibraryList');
     } else {
       yandexLibrary.push(track);

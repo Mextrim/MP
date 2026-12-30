@@ -42,7 +42,72 @@ let eqFilters = [];
 const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 
 // Unified Audio Engine: Direct WASAPI/DirectSound playback without WebAudio CORS muting
-const audio = document.getElementById('audioElement');
+let audio = document.getElementById('audioElement');
+const audioListeners = [];
+let audioHandoff = null;
+let handledEndAudio = null;
+let pendingYandexNext = null;
+let lastYandexPrefetchAt = 0;
+
+// Keep playback handlers attached to the active media element after a crossfade.
+function onAudio(event, handler) {
+  const listener = e => { if (e.currentTarget === audio) handler(e); };
+  audioListeners.push([event, listener]);
+  audio.addEventListener(event, listener);
+}
+
+function finishAudioHandoff() {
+  if (!audioHandoff) return;
+  const handoff = audioHandoff;
+  audioHandoff = null;
+  clearInterval(handoff.timer);
+  clearTimeout(handoff.timeout);
+  try { handoff.outgoing.pause(); } catch (_) {}
+  try { handoff.outgoing.removeAttribute('src'); handoff.outgoing.load(); handoff.outgoing.remove(); } catch (_) {}
+  try { if (handoff.node) handoff.node.disconnect(); } catch (_) {}
+  if (audio) {
+    audio.muted = isMuted;
+    audio.volume = isMuted ? 0 : volume;
+  }
+}
+
+function prepareAudioHandoff(nextSrc) {
+  if (audioHandoff) finishAudioHandoff();
+  if (!nextSrc || !appSettings || appSettings.fadeTransitions === false || isMuted || volume <= 0.02 ||
+      !audio || audio.paused || audio.ended || !audio.getAttribute('src') ||
+      window.currentHls || String(nextSrc).includes('.m3u8')) return false;
+  const outgoing = audio;
+  const incoming = document.createElement('audio');
+  incoming.preload = 'auto';
+  incoming.crossOrigin = 'anonymous';
+  incoming.hidden = true;
+  outgoing.removeAttribute('id');
+  incoming.id = 'audioElement';
+  outgoing.parentNode.insertBefore(incoming, outgoing.nextSibling);
+  audio = incoming;
+  for (const [event, listener] of audioListeners) incoming.addEventListener(event, listener);
+  const node = audioSourceNode;
+  audioSourceNode = null;
+  audioHandoff = { outgoing, incoming, node, timer: null, timeout: null, started: false, initial: outgoing.volume };
+  incoming.volume = 0;
+  audioHandoff.timeout = setTimeout(finishAudioHandoff, 5000);
+  return true;
+}
+
+function startAudioHandoff() {
+  const handoff = audioHandoff;
+  if (!handoff || handoff.incoming !== audio || handoff.started) return;
+  handoff.started = true;
+  clearTimeout(handoff.timeout);
+  const started = Date.now();
+  handoff.timer = setInterval(() => {
+    if (audioHandoff !== handoff) return;
+    const t = Math.min(1, (Date.now() - started) / 1200);
+    handoff.outgoing.volume = Math.max(0, Math.min(1, handoff.initial * Math.cos(t * Math.PI / 2)));
+    audio.volume = isMuted ? 0 : Math.max(0, Math.min(1, volume * Math.sin(t * Math.PI / 2)));
+    if (t >= 1) finishAudioHandoff();
+  }, 30);
+}
 const btnPlayPause = document.getElementById('btnPlayPause');
 const playIcon = document.getElementById('playIcon');
 const seekbarFill = document.getElementById('seekbarFill');
@@ -1204,7 +1269,7 @@ function updateRadioQualityButton() {
   const btn = document.getElementById('btnRadioQuality');
   if (!btn) return;
   const st = currentTrack && currentTrack.stationId ? radioStations.find(s => s.id === currentTrack.stationId) : null;
-  if (st && getRadioQualities(st).length > 1 && (currentTrack.isRadio || !currentTrack.duration)) {
+  if (st && getRadioQualities(st).length > 1 && (currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'))) {
     const q = getStationQuality(st);
     btn.style.display = '';
     btn.textContent = q.short;
@@ -1255,6 +1320,10 @@ function initAudioContext() {
 
 function playTrack(track, playlist = null) {
   if (!track) return;
+  clearVolumeFade();
+  if (audioHandoff) finishAudioHandoff();
+  const previousTrack = currentTrack;
+  handledEndAudio = null;
   if (playlist) {
     currentPlaylist = playlist;
     const exactIdx = playlist.findIndex(t => t === track);
@@ -1327,11 +1396,12 @@ function playTrack(track, playlist = null) {
     log: `playTrack: "${track.title}" by "${track.artist}", isRadio=${isRadio}, src="${track.src}"`
   });
 
-  // Apply volume and unmute state before playback
-  audio.volume = isMuted ? 0 : volume;
-  audio.muted = isMuted;
-
   const isAndroid = !!(window.MexAndroid || document.body.classList.contains('android-app'));
+  const effectiveSrc = (typeof getEffectiveTrackSrc === 'function') ? getEffectiveTrackSrc(track) : track.src;
+  const handoff = previousTrack && previousTrack !== track && !isRadio && !previousTrack.isRadio
+    ? prepareAudioHandoff(effectiveSrc) : false;
+  audio.volume = handoff || isMuted ? 0 : volume;
+  audio.muted = isMuted;
   const beginAudioPlay = () => {
     if (currentTrack !== track) return;
     if (!isAndroid) {
@@ -1343,6 +1413,7 @@ function playTrack(track, playlist = null) {
     const playPromise = audio.play();
     if (playPromise !== undefined) {
       playPromise.then(() => {
+        if (currentTrack !== track) return;
         ipcSend('log', {
           log: `audio.play() SUCCESS: "${track.title}" (vol: ${audio.volume}, muted: ${audio.muted})`
         });
@@ -1350,6 +1421,7 @@ function playTrack(track, playlist = null) {
         updatePlayerUI();
         syncTrackState(true);
       }).catch(err => {
+        if (currentTrack !== track) return;
         if (err && err.name === 'AbortError') return;
         ipcSend('log', {
           log: `audio.play() FAILED for "${track.title}": ${err.name} - ${err.message}`
@@ -1364,7 +1436,6 @@ function playTrack(track, playlist = null) {
   };
 
   // Update audio source if changed (prefer local Android offline cache when available)
-  const effectiveSrc = (typeof getEffectiveTrackSrc === 'function') ? getEffectiveTrackSrc(track) : track.src;
   if (effectiveSrc && effectiveSrc.includes('.m3u8')) {
     const startHls = (HlsLib) => {
       if (currentTrack !== track) return;
@@ -1459,6 +1530,8 @@ function playTrack(track, playlist = null) {
 }
 
 function togglePlay() {
+  pendingYandexNext = null;
+  finishAudioHandoff();
   if (!currentTrack || isLegacyDemoTrack(currentTrack)) {
     if (isLegacyDemoTrack(currentTrack)) {
       currentTrack = null;
@@ -1476,7 +1549,7 @@ function togglePlay() {
         audioCtx.resume().catch(() => {});
       }
     }
-    const isRadio = !!(currentTrack.isRadio || !currentTrack.duration);
+    const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
     if ((!audio.src || isRadio) && currentTrack.src) {
       playTrack(currentTrack, currentPlaylist.length ? currentPlaylist : null);
       return;
@@ -1530,6 +1603,38 @@ function isTrackPlayable(track) {
 
 function nextTrack() {
   if (currentPlaylist.length === 0) return;
+  if (hasMoreYandexTracks() && currentIndex >= currentPlaylist.length - 1) {
+    const track = currentTrack;
+    const list = currentPlaylist;
+    if (pendingYandexNext && pendingYandexNext.track === track) return;
+    const pending = { track };
+    pendingYandexNext = pending;
+    (async () => {
+      while (pendingYandexNext === pending && currentTrack === track && currentPlaylist === list && hasMoreYandexTracks()
+          && currentIndex >= list.length - 1) {
+        const offset = yandexLibraryOffset;
+        await loadMoreYandexLibrary();
+        if (yandexLibraryOffset === offset) break;
+      }
+      if (pendingYandexNext !== pending || currentTrack !== track || currentPlaylist !== list) return;
+      if (hasMoreYandexTracks() && currentIndex >= list.length - 1) {
+        isPlaying = false;
+        updatePlayerUI();
+        syncTrackState(false);
+        showToast('Не удалось загрузить следующий трек Яндекса. Повторите попытку.', 'fa-solid fa-triangle-exclamation');
+        return;
+      }
+      pendingYandexNext = null;
+      nextTrack();
+    })().catch(() => {
+      if (currentTrack === track) {
+        isPlaying = false;
+        updatePlayerUI();
+        syncTrackState(false);
+      }
+    }).finally(() => { if (pendingYandexNext === pending) pendingYandexNext = null; });
+    return;
+  }
   hapticTick();
   const total = currentPlaylist.length;
   for (let attempt = 0; attempt < total; attempt++) {
@@ -1548,6 +1653,30 @@ function nextTrack() {
     }
   }
   playTrack(currentPlaylist[currentIndex]);
+}
+
+function hasMoreYandexTracks() {
+  return typeof yandexLibrary !== 'undefined' && currentPlaylist === yandexLibrary
+    && typeof yandexLibraryOffset !== 'undefined' && yandexLibraryOffset >= 0
+    && typeof loadMoreYandexLibrary === 'function';
+}
+
+function maybeCrossfadeNext() {
+  if (!isPlaying || !currentTrack || !audio || audio.paused || audio.ended || isSeekingDrag
+      || isCurrentTrackRadio() || repeatMode === 2 || (sleepBadge && sleepBadge.textContent === '1T')
+      || !Number.isFinite(audio.duration) || audio.duration <= 2) return;
+  const remaining = audio.duration - audio.currentTime;
+  if (remaining > 0 && remaining < 20 && hasMoreYandexTracks()
+      && currentIndex >= currentPlaylist.length - 2 && Date.now() - lastYandexPrefetchAt > 15000) {
+    lastYandexPrefetchAt = Date.now();
+    loadMoreYandexLibrary().catch(() => {});
+  }
+  if (appSettings.fadeTransitions === false || isMuted || window.currentHls) return;
+  if (remaining <= 0 || remaining > 1.15 || currentPlaylist.length < 2) return;
+  const hasNext = currentIndex < currentPlaylist.length - 1 || repeatMode === 1 || isShuffle;
+  const following = currentPlaylist[(currentIndex + 1) % currentPlaylist.length];
+  if (!isShuffle && following && String(following.src || '').includes('.m3u8')) return;
+  if (hasNext && !(hasMoreYandexTracks() && currentIndex >= currentPlaylist.length - 1)) nextTrack();
 }
 
 function prevTrack() {
@@ -1579,7 +1708,7 @@ function prevTrack() {
 let isSeekingDrag = false;
 
 function isCurrentTrackRadio() {
-  return !!(currentTrack && (currentTrack.isRadio || (!currentTrack.duration && !(audio.duration && isFinite(audio.duration) && audio.duration > 0))));
+  return !!(currentTrack && (currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex' && !(audio.duration && isFinite(audio.duration) && audio.duration > 0))));
 }
 
 function getEffectiveAudioDuration() {
@@ -1704,6 +1833,7 @@ function handleSeekHover(e) {
 }
 
 function setVolume(val) {
+  finishAudioHandoff();
   volume = Math.max(0, Math.min(100, parseFloat(val))) / 100;
   audio.volume = volume;
   if (volume > 0 && isMuted) {
@@ -1714,6 +1844,7 @@ function setVolume(val) {
 }
 
 function toggleMute() {
+  finishAudioHandoff();
   isMuted = !isMuted;
   audio.muted = isMuted;
   audio.volume = isMuted ? 0 : volume;
@@ -1817,7 +1948,7 @@ let lastSyncedPos = -1;
 function syncTrackState(playingOverride = null, force = false) {
   if (!currentTrack) return;
   const now = Date.now();
-  const isRadio = !!(currentTrack.isRadio || !currentTrack.duration);
+  const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
   const currentlyPlaying = playingOverride !== null ? playingOverride : !audio.paused;
 
   const dur = isRadio ? 0 : Math.round(audio.duration || currentTrack.duration || 0);
@@ -1878,11 +2009,13 @@ function syncTrackState(playingOverride = null, force = false) {
 }
 
 // Native HTML5 Audio Events
-audio.addEventListener('play', () => {
+onAudio('play', () => {
   ipcSend('log', { log: `[Audio Event] 'play' - readyState: ${audio.readyState}` });
 });
 
-audio.addEventListener('playing', () => {
+onAudio('playing', () => {
+  handledEndAudio = null;
+  startAudioHandoff();
   ipcSend('log', { log: `[Audio Event] 'playing' - AUDIO IS STREAMING AUDIBLY (vol: ${audio.volume}, muted: ${audio.muted})` });
   audioErrorRetries = 0;
   isPlaying = true;
@@ -1890,29 +2023,31 @@ audio.addEventListener('playing', () => {
   syncTrackState(true);
 });
 
-audio.addEventListener('pause', () => {
+onAudio('pause', () => {
+  if (audio.ended) return;
   ipcSend('log', { log: `[Audio Event] 'pause'` });
   isPlaying = false;
   updatePlayerUI();
   syncTrackState(false);
 });
 
-audio.addEventListener('waiting', () => {
+onAudio('waiting', () => {
   ipcSend('log', { log: `[Audio Event] 'waiting' (buffering...)` });
 });
 
-audio.addEventListener('canplay', () => {
+onAudio('canplay', () => {
   consecutiveErrorSkips = 0;
   ipcSend('log', { log: `[Audio Event] 'canplay' (stream ready to play)` });
 });
 
 let radioErrorRetries = 0;
-audio.addEventListener('error', () => {
+onAudio('error', () => {
+  finishAudioHandoff();
   if (!audio.getAttribute('src')) return;
   const failedTrack = currentTrack;
   const code = audio.error ? audio.error.code : 0;
   const msg = audio.error ? audio.error.message : 'Unknown';
-  const isRadio = !!(failedTrack && (failedTrack.isRadio || !failedTrack.duration));
+  const isRadio = !!(failedTrack && (failedTrack.isRadio || (!failedTrack.duration && failedTrack.source !== 'yandex')));
   ipcSend('log', { log: `[Audio Event] 'error': Code ${code} (${msg}), src="${audio.src}"` });
 
   if (failedTrack && isRadio && isPlaying && radioErrorRetries < 1) {
@@ -1981,7 +2116,8 @@ audio.addEventListener('error', () => {
 
 let lastTimeUiStr = '';
 let lastTimeUiPct = '';
-audio.addEventListener('timeupdate', () => {
+onAudio('timeupdate', () => {
+  maybeCrossfadeNext();
   if (isCurrentTrackRadio()) {
     if (Date.now() - lastSyncTime > 2000) {
       syncTrackState();
@@ -2018,7 +2154,7 @@ audio.addEventListener('timeupdate', () => {
   }
 });
 
-audio.addEventListener('loadedmetadata', () => {
+onAudio('loadedmetadata', () => {
   const dur = getEffectiveAudioDuration();
   if (isCurrentTrackRadio()) {
     const playerBar = document.querySelector('.player-bar');
@@ -2031,7 +2167,10 @@ audio.addEventListener('loadedmetadata', () => {
   }
 });
 
-audio.addEventListener('ended', () => {
+function handleAudioEnded() {
+  if (handledEndAudio === audio) return;
+  handledEndAudio = audio;
+  finishAudioHandoff();
   ipcSend('log', { log: `[Audio Event] 'ended' - Track finished` });
 
   // Sleep timer: Stop after current track (1T)
@@ -2047,14 +2186,15 @@ audio.addEventListener('ended', () => {
   if (repeatMode === 2) {
     audio.currentTime = 0;
     audio.play();
-  } else if (repeatMode === 1 || isShuffle || currentIndex < currentPlaylist.length - 1) {
+  } else if (repeatMode === 1 || isShuffle || currentIndex < currentPlaylist.length - 1 || hasMoreYandexTracks()) {
     nextTrack();
   } else {
     isPlaying = false;
     updatePlayerUI();
     syncTrackState(false);
   }
-});
+}
+onAudio('ended', handleAudioEnded);
 
 // Update UI
 function updatePlayerUI() {
@@ -2099,7 +2239,7 @@ function updatePlayerUI() {
     const btnAddVk = document.getElementById('btnAddCurrentVk');
     const addVkIcon = document.getElementById('currentAddVkIcon');
     if (btnAddVk) {
-      const canAdd = !!(currentTrack.owner_id && currentTrack.id && !(currentTrack.isRadio || !currentTrack.duration));
+      const canAdd = !!(currentTrack.owner_id && currentTrack.id && !(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex')));
       btnAddVk.style.display = canAdd ? 'flex' : 'none';
       if (canAdd) {
         const added = isTrackInMyMusic(currentTrack);
@@ -2174,7 +2314,7 @@ function updateDiscordPreview() {
   if (!dTitle) return;
 
   if (currentTrack) {
-    const isRadio = !!(currentTrack.isRadio || !currentTrack.duration);
+    const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
     dTitle.textContent = currentTrack.title || 'Mex Player';
     dArtist.textContent = isRadio ? (currentTrack.album || 'Прямой эфир') : (currentTrack.artist || 'Неизвестный исполнитель');
     dAlbum.textContent = currentTrack.album || (isRadio ? 'Радиостанция' : 'Mex Player');
@@ -2308,6 +2448,10 @@ function initAudioNodes() {
     }
 
     audioSourceNode = audioCtx.createMediaElementSource(audio);
+    if (eqFilters.length && eqCompressor && analyserNode) {
+      audioSourceNode.connect(eqFilters[0]);
+      return;
+    }
     eqFilters = EQ_FREQUENCIES.map((freq, i) => {
       const filter = audioCtx.createBiquadFilter();
       if (i === 0) {
@@ -3542,7 +3686,7 @@ function clearSearch() {
 // Favorites & Library management
 function toggleFavorite(e, track, btnEl = null) {
   if (e) e.stopPropagation();
-  if (track && (track.isRadio || !track.duration)) {
+  if (track && (track.isRadio || (!track.duration && track.source !== 'yandex'))) {
     const st = resolveRadioStation(track);
     if (st) {
       toggleFavoriteRadio(st.id, null);
@@ -5422,7 +5566,7 @@ function renderQueueList() {
     row.onclick = () => {
       playTrack({
         ...item,
-        isRadio: !!(item.isRadio || !item.duration)
+        isRadio: !!(item.isRadio || (!item.duration && item.source !== 'yandex'))
       }, currentPlaylist);
     };
     listEl.appendChild(row);
@@ -6073,7 +6217,7 @@ window.ensureBgAudioAlive = function() {
     if (audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
-    if (audio && audio.paused && audio.src) {
+    if (audio && audio.paused && !audio.ended && audio.src) {
       audio.play().catch(() => {});
     }
   } catch (_) {}
@@ -6093,16 +6237,8 @@ setInterval(() => {
   if (audioCtx && audioCtx.state === 'suspended') {
     audioCtx.resume().catch(() => {});
   }
-  if ((window.MexAndroid || document.body.classList.contains('android-app'))
-      && !isCurrentTrackRadio() && audio && audio.duration && isFinite(audio.duration)
-      && audio.duration > 5 && audio.currentTime >= audio.duration - 0.3) {
-    if (repeatMode === 2) {
-      audio.currentTime = 0;
-      audio.play().catch(() => {});
-    } else if (repeatMode === 1 || isShuffle || currentIndex < currentPlaylist.length - 1) {
-      nextTrack();
-    }
-  }
+  if (audio && audio.ended) handleAudioEnded();
+  else maybeCrossfadeNext();
 }, 2500);
 
 if (document.readyState === 'loading') {

@@ -67,7 +67,11 @@ test('collection controls follow account state and play loaded tracks', async ()
   app.context.isShuffle = false;
   app.context.isTrackPlayable = () => true;
   app.context.toggleShuffle = () => { app.context.isShuffle = !app.context.isShuffle; };
-  app.context.playTrack = (track, list) => played.push([track.yandexId, list.length]);
+  const library = app.run('yandexLibrary');
+  app.context.playTrack = (track, list) => {
+    assert.equal(list, library);
+    played.push([track.yandexId, list.length]);
+  };
   app.run('playYandexLibrary(false)');
   app.run('playYandexLibrary(true)');
   assert.deepEqual(played[0], ['1', 2]);
