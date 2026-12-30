@@ -32,8 +32,8 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 <br/>
 
-[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/MP/releases/tag/v2.1.2-windows) &nbsp;•&nbsp;
-[📱 Скачать APK для Android](https://github.com/Mextrim/MP/releases/tag/v3.1.2-android) &nbsp;•&nbsp;
+[⬇️ Скачать для Windows (EXE)](https://github.com/Mextrim/MP/releases/tag/v2.1.3-windows) &nbsp;•&nbsp;
+[📱 Скачать APK для Android](https://github.com/Mextrim/MP/releases/tag/v3.1.3-android) &nbsp;•&nbsp;
 [🧹 Скачать очистку кэша Android](https://github.com/Mextrim/MP/releases/download/v1.9.20/MexPlayer-Cache-Cleaner-v1.0.0.apk) &nbsp;•&nbsp;
 [🍎 Открыть веб-приложение для iPhone](https://mextrim.github.io/MP/) &nbsp;•&nbsp;
 [📦 Все релизы](https://github.com/Mextrim/MP/releases)
@@ -177,7 +177,7 @@ VK Музыка • Офлайн-кэш на Android • Скачивание MP
 
 ### Android
 1. Новый APK ставится как отдельное приложение, поэтому удалять старую версию не нужно. Данные и вход VK из старой версии автоматически не переносятся.
-2. Нажмите [**Скачать MP для Android**](https://github.com/Mextrim/MP/releases/tag/v3.1.2-android) и откройте APK из загрузок.
+2. Нажмите [**Скачать MP для Android**](https://github.com/Mextrim/MP/releases/tag/v3.1.3-android) и откройте APK из загрузок.
 3. При запросе Android разрешите установку приложений для браузера или файлового менеджера, которым скачали APK, затем вернитесь к установщику и нажмите **Установить**.
 
 ---

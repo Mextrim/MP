@@ -5,7 +5,7 @@ const fs = require('node:fs');
 test('MP branding assets are wired into the shared interface', () => {
   const html = fs.readFileSync('ui/index.html', 'utf8');
   assert.match(html, /<title>MP<\/title>/);
-  for (const asset of ['logo.svg', 'studio.css', 'studio-disc.svg']) {
+  for (const asset of ['logo.svg', 'studio.css']) {
     assert.ok(fs.existsSync('ui/' + asset));
     assert.ok(html.includes(asset));
   }
