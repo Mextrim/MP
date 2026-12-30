@@ -284,7 +284,7 @@ impl App {
             update_busy: true,
             update_deadline: None,
         };
-        app.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
+        app.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
         if !app.vk_token.is_empty() {
             app.load_library("vk");
         }
@@ -323,13 +323,13 @@ impl App {
         if self.update_busy { return; }
         self.update_busy = true;
         self.notice = "Проверяем обновления…".into();
-        self.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
+        self.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
     }
     fn prepare_update(&mut self) {
         if self.update_busy { return; }
         self.update_busy = true;
         self.notice = "Загружаем обновление…".into();
-        self.task(|| Message::UpdatePrepared(updater::prepare_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
+        self.task(|| Message::UpdatePrepared(updater::prepare_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
     }
     fn load_library(&self, source: &str) {
         let source = source.to_owned();

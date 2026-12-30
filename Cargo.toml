@@ -1,17 +1,17 @@
 [package]
-name = "vkplayer"
-version = "2.0.5"
+name = "mp"
+version = "2.0.6"
 edition = "2021"
 autobins = false
-default-run = "vkplayer"
+default-run = "mp"
 
 [[bin]]
-name = "vkplayer"
+name = "mp"
 path = "src/main.rs"
 required-features = ["web-ui"]
 
 [[bin]]
-name = "vkplayer-native"
+name = "mp-native"
 path = "src/native.rs"
 
 [features]

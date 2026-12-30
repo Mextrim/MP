@@ -930,9 +930,19 @@ const radioStations = [
 // Safe Storage Wrapper (handles WebView2 about:blank / restricted origins gracefully)
 const safeStorage = {
   _mem: {},
+  legacyKey(key) { return key.startsWith('mp_') ? 'vk' + 'player_' + key.slice(3) : null; },
   getItem(key) {
     try {
-      return window.localStorage.getItem(key);
+      const value = window.localStorage.getItem(key);
+      if (value !== null) return value;
+      const legacy = this.legacyKey(key);
+      const old = legacy && window.localStorage.getItem(legacy);
+      if (old !== null && old !== false && legacy) {
+        window.localStorage.setItem(key, old);
+        window.localStorage.removeItem(legacy);
+        return old;
+      }
+      return null;
     } catch (e) {
       return this._mem[key] || null;
     }
@@ -947,6 +957,8 @@ const safeStorage = {
   removeItem(key) {
     try {
       window.localStorage.removeItem(key);
+      const legacy = this.legacyKey(key);
+      if (legacy) window.localStorage.removeItem(legacy);
     } catch (e) {
       delete this._mem[key];
     }
@@ -1283,7 +1295,7 @@ function playTrack(track, playlist = null) {
   }
   if (appSettings && appSettings.rememberTrack) {
     try {
-      safeStorage.set('vkplayer_last_track', JSON.stringify({
+      safeStorage.set('mp_last_track', JSON.stringify({
         id: track.id,
         stationId: track.stationId,
         stationTitle: track.stationTitle,
@@ -1448,7 +1460,7 @@ function togglePlay() {
   if (!currentTrack || isLegacyDemoTrack(currentTrack)) {
     if (isLegacyDemoTrack(currentTrack)) {
       currentTrack = null;
-      safeStorage.remove('vkplayer_last_track');
+      safeStorage.remove('mp_last_track');
       updatePlayerUI();
     }
     showToast('Выберите трек или радиостанцию для воспроизведения', 'fa-solid fa-music');
@@ -1745,7 +1757,7 @@ function syncPlaybackModeUI() {
 
 function toggleShuffle(silent = false) {
   isShuffle = !isShuffle;
-  safeStorage.set('vkplayer_shuffle', isShuffle ? '1' : '0');
+  safeStorage.set('mp_shuffle', isShuffle ? '1' : '0');
   syncPlaybackModeUI();
   if (!silent) {
     showToast(isShuffle ? 'Случайный порядок включён' : 'Случайный порядок выключен', 'fa-solid fa-shuffle');
@@ -1754,7 +1766,7 @@ function toggleShuffle(silent = false) {
 
 function toggleRepeat(silent = false) {
   repeatMode = (repeatMode + 1) % 3;
-  safeStorage.set('vkplayer_repeat', String(repeatMode));
+  safeStorage.set('mp_repeat', String(repeatMode));
   syncPlaybackModeUI();
   if (!silent) {
     const labels = ['Повтор выключен', 'Повтор всего плейлиста', 'Повтор одного трека'];
@@ -1764,7 +1776,7 @@ function toggleRepeat(silent = false) {
 
 function toggleRepeatOneQuick() {
   repeatMode = (repeatMode === 2) ? 0 : 2;
-  safeStorage.set('vkplayer_repeat', String(repeatMode));
+  safeStorage.set('mp_repeat', String(repeatMode));
   syncPlaybackModeUI();
   showToast(repeatMode === 2 ? 'Повтор одного трека включён' : 'Повтор одного трека выключен', 'fa-solid fa-repeat');
 }
@@ -1777,7 +1789,7 @@ function playMyMusicShuffled() {
     return;
   }
   isShuffle = true;
-  safeStorage.set('vkplayer_shuffle', '1');
+  safeStorage.set('mp_shuffle', '1');
   syncPlaybackModeUI();
   const rnd = playable[Math.floor(Math.random() * playable.length)];
   playTrack(rnd, list);
@@ -2237,7 +2249,7 @@ function drawVisualizer() {
 let eqGains = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 let eqCompressor = null;
 try {
-  const savedEq = JSON.parse(safeStorage.get('vkplayer_eq_gains') || 'null');
+  const savedEq = JSON.parse(safeStorage.get('mp_eq_gains') || 'null');
   if (Array.isArray(savedEq) && savedEq.length === 10) {
     eqGains = savedEq.map(v => Math.max(-12, Math.min(12, parseFloat(v) || 0)));
   }
@@ -2334,7 +2346,7 @@ function setupEqualizerUI() {
     container.appendChild(band);
   });
 
-  const savedPreset = safeStorage.get('vkplayer_eq_preset') || 'flat';
+  const savedPreset = safeStorage.get('mp_eq_preset') || 'flat';
   document.querySelectorAll('.eq-preset-btn').forEach(b => {
     const oc = b.getAttribute('onclick') || '';
     b.classList.toggle('active', oc.includes(`'${savedPreset}'`));
@@ -2364,8 +2376,8 @@ function setEqBand(index, gain, fromPreset = false) {
     }
   }
   if (!fromPreset) {
-    safeStorage.set('vkplayer_eq_gains', JSON.stringify(eqGains));
-    safeStorage.set('vkplayer_eq_preset', 'custom');
+    safeStorage.set('mp_eq_gains', JSON.stringify(eqGains));
+    safeStorage.set('mp_eq_preset', 'custom');
     document.querySelectorAll('.eq-preset-btn').forEach(b => b.classList.remove('active'));
   }
 }
@@ -2391,8 +2403,8 @@ function applyEqPreset(preset, btn) {
     setEqBand(idx, val, true);
   });
   syncAndroidNativeEq();
-  safeStorage.set('vkplayer_eq_gains', JSON.stringify(eqGains));
-  safeStorage.set('vkplayer_eq_preset', preset);
+  safeStorage.set('mp_eq_gains', JSON.stringify(eqGains));
+  safeStorage.set('mp_eq_preset', preset);
 }
 
 // --- Sleep Timer ---
@@ -4237,7 +4249,7 @@ function playActiveVkPlaylist(shuffled = false) {
     return;
   }
   isShuffle = !!shuffled;
-  safeStorage.set('vkplayer_shuffle', isShuffle ? '1' : '0');
+  safeStorage.set('mp_shuffle', isShuffle ? '1' : '0');
   syncPlaybackModeUI();
   const first = shuffled ? playable[Math.floor(Math.random() * playable.length)] : playable[0];
   playTrack(first, list);
@@ -4577,7 +4589,7 @@ let appSettings = { ...DEFAULT_APP_SETTINGS };
 
 function loadAppSettings() {
   try {
-    const raw = safeStorage.get('vkplayer_app_settings');
+    const raw = safeStorage.get('mp_app_settings');
     if (raw) {
       appSettings = { ...DEFAULT_APP_SETTINGS, ...JSON.parse(raw) };
     }
@@ -4588,7 +4600,7 @@ function loadAppSettings() {
 
 function saveAppSettings() {
   try {
-    safeStorage.set('vkplayer_app_settings', JSON.stringify(appSettings));
+    safeStorage.set('mp_app_settings', JSON.stringify(appSettings));
   } catch (_) {}
 }
 
@@ -4859,11 +4871,11 @@ function initApp() {
   // Restore last track if enabled (never restore legacy SoundHelix demo tracks or auto-start hidden music)
   if (appSettings.rememberTrack) {
     try {
-      const savedTrackRaw = safeStorage.get('vkplayer_last_track');
+      const savedTrackRaw = safeStorage.get('mp_last_track');
       if (savedTrackRaw) {
         const savedTrack = JSON.parse(savedTrackRaw);
         if (savedTrack && isLegacyDemoTrack(savedTrack)) {
-          safeStorage.remove('vkplayer_last_track');
+          safeStorage.remove('mp_last_track');
         } else if (savedTrack && savedTrack.src) {
           if (appSettings.autoplayOnStart) {
             playTrack(savedTrack);
@@ -4888,8 +4900,8 @@ function initApp() {
   requestAnimationFrame(() => {
     setTimeout(() => {
       setupEqualizerUI();
-      isShuffle = safeStorage.get('vkplayer_shuffle') === '1';
-      repeatMode = parseInt(safeStorage.get('vkplayer_repeat') || '0', 10) || 0;
+      isShuffle = safeStorage.get('mp_shuffle') === '1';
+      repeatMode = parseInt(safeStorage.get('mp_repeat') || '0', 10) || 0;
       syncPlaybackModeUI();
       updateFavRadioBadges();
       renderFavRadioGrid();
@@ -5138,7 +5150,7 @@ function hapticTick() {
 
 function initAndroidPerks() {
   try {
-    const saved = JSON.parse(safeStorage.get('vkplayer_android_perks') || 'null');
+    const saved = JSON.parse(safeStorage.get('mp_android_perks') || 'null');
     if (saved && typeof saved === 'object') {
       androidPerks = { ...androidPerks, ...saved };
     }
@@ -5164,7 +5176,7 @@ function initAndroidPerks() {
 
 function updateAndroidPerk(key, val) {
   androidPerks[key] = !!val;
-  safeStorage.set('vkplayer_android_perks', JSON.stringify(androidPerks));
+  safeStorage.set('mp_android_perks', JSON.stringify(androidPerks));
   if (key === 'materialYou') {
     applyMaterialYouAccent(!!val);
     hapticTick();

@@ -1,11 +1,11 @@
 {
-  "name": "mexplayer",
+  "name": "mp",
   "version": "1.0.0",
   "description": "Современный музыкальный плеер MP с Hi-Fi звуком, чартами VK и онлайн-радио",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "core": "VKPlayer.exe --core",
+    "core": "MP.exe --core",
     "build": "cargo build --release --offline",
     "dev": "electron ."
   },

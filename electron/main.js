@@ -89,21 +89,21 @@ async function ensureCoreDaemon() {
   if (status.up && !status.healthy) {
     console.warn('[MP] Stale Audio Core detected on port', CORE_PORT, '- restarting...');
     try {
-      spawn('taskkill', ['/im', 'VKPlayer.exe', '/f'], { windowsHide: true });
+      spawn('taskkill', ['/im', 'MP.exe', '/f'], { windowsHide: true });
       await new Promise(r => setTimeout(r, 400));
     } catch (_) {}
   }
 
   // Find core executable
   const possiblePaths = [
-    path.join(APP_DIR, 'VKPlayer.exe'),
-    path.join(APP_DIR, 'target', 'release', 'vkplayer.exe'),
-    path.join(APP_DIR, 'target', 'debug', 'vkplayer.exe'),
+    path.join(APP_DIR, 'MP.exe'),
+    path.join(APP_DIR, 'target', 'release', 'mp.exe'),
+    path.join(APP_DIR, 'target', 'debug', 'mp.exe'),
   ];
 
   let exePath = possiblePaths.find(p => fs.existsSync(p));
   if (!exePath) {
-    console.warn('[MP] Could not find VKPlayer.exe.');
+    console.warn('[MP] Could not find MP.exe.');
     return;
   }
 

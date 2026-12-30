@@ -54,7 +54,7 @@ fn select_release(releases: &Value, current: &str, asset_name: &str) -> Option<V
 fn current_string(v: (u32, u32, u32)) -> String { format!("{}.{}.{}", v.0, v.1, v.2) }
 
 pub fn check(current: &str) -> Value {
-    check_for(current, "VKPlayer.exe")
+    check_for(current, "MP.exe")
 }
 
 pub fn check_for(current: &str, asset_name: &str) -> Value {
@@ -117,7 +117,7 @@ fn hash_file(path: &Path) -> Result<String, &'static str> {
 }
 
 pub fn prepare(current: &str) -> Value {
-    prepare_for(current, "VKPlayer.exe")
+    prepare_for(current, "MP.exe")
 }
 
 pub fn prepare_for(current: &str, asset_name: &str) -> Value {
@@ -269,9 +269,9 @@ mod tests {
         assert!(version("v2.0.3-windows") > version("2.0.2"));
         assert!(version("v3.0.10-preview").is_none());
         assert!(!valid_url("https://github.com.evil.test/Mextrim/MP/releases/download/x"));
-        assert!(valid_url("https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"));
-        assert!(valid_url("https://github.com/mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"));
-        assert!(!valid_url("https://github.com/mextrim/MP-other/releases/download/v2.0.3/VKPlayer.exe"));
+        assert!(valid_url("https://github.com/Mextrim/MP/releases/download/v2.0.3/MP.exe"));
+        assert!(valid_url("https://github.com/mextrim/MP/releases/download/v2.0.3/MP.exe"));
+        assert!(!valid_url("https://github.com/mextrim/MP-other/releases/download/v2.0.3/MP.exe"));
     }
     #[test] fn origin_required() {
         assert!(allowed_post("POST / HTTP/1.1\r\nHost: 127.0.0.1:37456\r\nOrigin: http://127.0.0.1:37456\r\n\r\n", 37456));
@@ -280,9 +280,9 @@ mod tests {
     #[test] fn selects_only_windows_assets() {
         let releases = json!([
             {"tag_name":"v3.0.10","assets":[{"name":"MexPlayer-Android.apk"}]},
-            {"tag_name":"v2.0.3","assets":[{"name":"VKPlayer.exe","digest":format!("sha256:{}", "a".repeat(64)),
-             "browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"}]}
+            {"tag_name":"v2.0.3","assets":[{"name":"MP.exe","digest":format!("sha256:{}", "a".repeat(64)),
+             "browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3/MP.exe"}]}
         ]);
-        assert_eq!(select_release(&releases, "2.0.2", "VKPlayer.exe").unwrap()["latest_version"], "2.0.3");
+        assert_eq!(select_release(&releases, "2.0.2", "MP.exe").unwrap()["latest_version"], "2.0.3");
     }
 }
