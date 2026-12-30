@@ -9,7 +9,7 @@ test('MP (MEX PLAYER) branding assets are wired into the shared interface', () =
     assert.ok(fs.existsSync('ui/' + asset));
     assert.ok(html.includes(asset));
   }
-  for (const view of ['home', 'charts', 'mymusic', 'yandex']) {
+  for (const view of ['home', 'mymusic', 'yandex']) {
     assert.ok(html.includes('id="view-' + view + '"'));
   }
 });

@@ -127,13 +127,6 @@ pub fn vk_search(token: &str, query: &str) -> Result<Vec<Track>, String> {
         &[("q", query), ("count", "100"), ("auto_complete", "1")],
     )?))
 }
-pub fn vk_chart(token: &str) -> Result<Vec<Track>, String> {
-    Ok(vk_tracks(&vk_call(
-        token,
-        "audio.getPopular",
-        &[("count", "100"), ("only_eng", "0")],
-    )?))
-}
 #[derive(Clone, Debug)]
 pub struct Playlist {
     pub id: String,

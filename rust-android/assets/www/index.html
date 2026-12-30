@@ -94,12 +94,6 @@
         <span>Любимое радио</span>
         <span class="badge" id="favRadioCount">0</span>
       </div>
-      <div class="nav-item" onclick="switchTab('charts')" id="tab-charts">
-        <i class="fa-solid fa-fire-flame-curved"></i>
-        <span>Чарты VK</span>
-        <span class="badge" id="chartsCount">100</span>
-      </div>
-
       <div class="nav-section-title">Моя коллекция</div>
       <div class="nav-item" onclick="switchTab('mymusic')" id="tab-mymusic">
         <i class="fa-solid fa-headphones"></i>
@@ -146,13 +140,9 @@
           <div class="hero-content">
             <span class="hero-tag"><i class="fa-solid fa-wave-square"></i> MEX PLAYER STUDIO</span>
             <h1 class="hero-title">Музыка под твоё настроение</h1>
-            <p class="hero-desc">Мощный музыкальный плеер с живыми чартами VK и 61 радиостанцией.</p>
+            <p class="hero-desc">Мощный музыкальный плеер с коллекцией VK и 61 радиостанцией.</p>
             <div class="hero-actions"><button class="btn-primary" onclick="playStationById('tvoefm')"><i class="fa-solid fa-play"></i> Слушать ТВОЁ ФМ</button><button class="btn-ghost" onclick="switchTab('radio')"><i class="fa-solid fa-radio"></i> Все станции</button></div>
             <div class="hero-actions">
-              <button class="btn-primary" onclick="switchTab('charts')">
-                <i class="fa-solid fa-fire-flame-curved"></i>
-                Топ чарты VK
-              </button>
               <button class="btn-ghost" onclick="switchTab('radio')">
                 <i class="fa-solid fa-radio"></i>
                 Радиостанции (61)
@@ -198,68 +188,6 @@
         </div>
         <div class="cards-grid" id="genreGrid"></div>
 
-        <div class="section-header" style="margin-top:28px">
-          <h2 class="section-title"><span class="section-icon-badge" style="color:#f59e0b;background:rgba(245,158,11,0.14)"><i class="fa-solid fa-trophy"></i></span> Топ чарт VK Музыки</h2>
-          <div class="section-actions">
-            <button class="btn-ghost" onclick="playVkChart()" title="Слушать весь чарт">
-              <i class="fa-solid fa-play"></i>
-              Слушать чарт
-            </button>
-            <button class="btn-ghost" onclick="switchTab('charts')">
-              <i class="fa-solid fa-list-ol"></i>
-              Все 100 треков
-            </button>
-          </div>
-        </div>
-        <div class="radio-filter-bar chart-filter-bar" style="margin-bottom:14px">
-          <button class="radio-filter-btn chart-filter-btn active" data-chart="top100" onclick="switchChartKind('top100', this)">
-            <i class="fa-solid fa-fire"></i> Россия Топ-100
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="sng" onclick="switchChartKind('sng', this)">
-            <i class="fa-solid fa-earth-europe"></i> СНГ Топ-100
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="new" onclick="switchChartKind('new', this)">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Новинки VK
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="popular" onclick="switchChartKind('popular', this)">
-            <i class="fa-solid fa-star"></i> Популярное
-          </button>
-        </div>
-        <div class="track-table" id="homeChartTrackList"></div>
-      </section>
-
-      <!-- View: VK Charts -->
-      <section class="view-section" id="view-charts">
-        <div class="section-header">
-          <h2 class="section-title" id="vkChartSectionTitle"><span class="section-icon-badge" style="color:#f59e0b;background:rgba(245,158,11,0.14)"><i class="fa-solid fa-trophy"></i></span> Чарт VK Музыки • Россия Топ-100</h2>
-          <div class="section-actions">
-            <button class="btn-ghost" onclick="loadVkCharts(currentChartKind, true)">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              Обновить чарт
-            </button>
-            <button class="btn-primary" onclick="playVkChart()">
-              <i class="fa-solid fa-play"></i>
-              Включить чарт
-            </button>
-          </div>
-        </div>
-
-        <div class="radio-filter-bar chart-filter-bar" style="margin-bottom:16px">
-          <button class="radio-filter-btn chart-filter-btn active" data-chart="top100" onclick="switchChartKind('top100', this)">
-            <i class="fa-solid fa-fire"></i> Россия Топ-100
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="sng" onclick="switchChartKind('sng', this)">
-            <i class="fa-solid fa-earth-europe"></i> СНГ Топ-100
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="new" onclick="switchChartKind('new', this)">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Новинки VK
-          </button>
-          <button class="radio-filter-btn chart-filter-btn" data-chart="popular" onclick="switchChartKind('popular', this)">
-            <i class="fa-solid fa-star"></i> Популярное
-          </button>
-        </div>
-
-        <div class="track-table" id="vkChartsTrackList"></div>
       </section>
 
       <!-- View: Radio & Mixes -->

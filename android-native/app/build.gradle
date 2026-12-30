@@ -26,8 +26,8 @@ tasks.register('stageWebAssets', Sync) {
         def appJsFile = stagedWebAssets.get().file('www/app.js').asFile
         [indexFile, appJsFile].each { file ->
             def text = file.getText('UTF-8')
-                    .replace('v1.9.20', 'v2.0.1')
-                    .replace('v1.9.17</span>', 'v2.0.1</span>')
+                    .replace('v1.9.20', 'v2.0.2')
+                    .replace('v1.9.17</span>', 'v2.0.2</span>')
             if (file == indexFile) {
                 def result = new StringBuilder()
                 def rest = text
@@ -50,7 +50,7 @@ tasks.register('stageWebAssets', Sync) {
                 text = result.append(rest).toString()
             } else {
                 def start = text.indexOf('// --- OBS Stream Widget Controls & Studio Playground ---')
-                def end = text.indexOf('// --- VK Charts, VK Search & Add to VK Page ---', start)
+                def end = text.indexOf('// --- VK Search & Add to VK Page ---', start)
                 if (start < 0 || end < 0) throw new GradleException('OBS code boundaries not found')
                 text = text.substring(0, start) + text.substring(end)
             }
@@ -66,7 +66,7 @@ tasks.register('stageAndroidSources', Copy) {
     doLast {
         def serverFile = stagedAndroidSources.get().file('com/mexplayer/app/LocalServer.java').asFile
         def text = serverFile.getText('UTF-8')
-                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "2.0.1"')
+                .replace('APP_VERSION = "1.9.17"', 'APP_VERSION = "2.0.2"')
                 .replace('PORT = 37457', 'PORT = 37501')
                 .replace('getFilesDir(), "mplayer"', 'getFilesDir(), "mplayer-next"')
         if (previewBuild) text = text.replace('PORT = 37501', 'PORT = 37502')
@@ -82,8 +82,8 @@ android {
         applicationId 'com.mexplayer.next'
         minSdk 21
         targetSdk 35
-        versionCode 22
-        versionName '2.0.1'
+        versionCode 23
+        versionName '2.0.2'
     }
 
     sourceSets {

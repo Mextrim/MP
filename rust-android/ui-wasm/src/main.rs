@@ -130,7 +130,7 @@ enum Page {
     Home,
     Radio,
     Favorites,
-    Charts,
+    Search,
     Music,
     Files,
     Settings,
@@ -142,7 +142,7 @@ impl Page {
             Self::Home => "Главная",
             Self::Radio => "Радио",
             Self::Favorites => "Любимое",
-            Self::Charts => "Чарты",
+            Self::Search => "Поиск",
             Self::Music => "Моя музыка",
             Self::Files => "Файлы",
             Self::Settings => "Настройки",
@@ -154,7 +154,7 @@ impl Page {
             Self::Home => "⌂",
             Self::Radio => "◉",
             Self::Favorites => "♥",
-            Self::Charts => "♨",
+            Self::Search => "⌕",
             Self::Music => "♫",
             Self::Files => "▤",
             Self::Settings => "⚙",
@@ -305,13 +305,6 @@ fn App() -> Element {
         spawn(async move {
             loading.set(true);
             vk_connected.set(fetch_vk_connected().await.unwrap_or(false));
-            match fetch_tracks("/api/vk_charts?kind=top100".to_owned()).await {
-                Ok(items) => tracks.set(items),
-                Err(message) => {
-                    log_message(&message);
-                    notice.set(message);
-                }
-            }
             loading.set(false);
         });
     });
@@ -372,7 +365,7 @@ fn App() -> Element {
                                         }
                                         loading.set(false);
                                     });
-                                    page.set(Page::Charts);
+                                    page.set(Page::Search);
                                 }
                             }
                         }
@@ -398,7 +391,7 @@ fn App() -> Element {
                                     }
                                     loading.set(false);
                                 });
-                                page.set(Page::Charts);
+                                page.set(Page::Search);
                             }
                         },
                         "Найти"
@@ -413,7 +406,7 @@ fn App() -> Element {
                         h1 { "{page().title()}" }
                         p { class: "page-subtitle", "Управляй музыкой в одном месте" }
                     }
-                    button {
+                    if page() == Page::Search { button {
                         class: "refresh-button",
                         onclick: move |_| {
                             let mut tracks = tracks;
@@ -421,15 +414,17 @@ fn App() -> Element {
                             let mut notice = notice;
                             spawn(async move {
                                 loading.set(true);
-                                match fetch_tracks("/api/vk_charts?kind=top100".to_owned()).await {
-                                    Ok(items) => { tracks.set(items); notice.set("Чарт обновлён".to_owned()); }
+                                let q = query().trim().to_owned();
+                                if q.is_empty() { loading.set(false); return; }
+                                match fetch_tracks(format!("/api/vk_search?q={}", urlencoding::encode(&q))).await {
+                                    Ok(items) => { tracks.set(items); notice.set("Поиск обновлён".to_owned()); }
                                     Err(message) => notice.set(message),
                                 }
                                 loading.set(false);
                             });
                         },
                         "↻ Обновить"
-                    }
+                    } }
                 }
 
                 if !notice().is_empty() {
@@ -446,7 +441,6 @@ fn App() -> Element {
                             button { class: "primary-button radio-cta", onclick: move |_| toggle_station(tvoe_fm_station(), current),
                                 if current().as_ref().map(|track| track.is_radio && track.station_id == "tvoefm").unwrap_or(false) { "ТВОЁ ФМ · В ЭФИРЕ" } else { "▶  Слушать ТВОЁ ФМ" }
                             }
-                            button { class: "hero-chart-link", onclick: move |_| page.set(Page::Charts), "Перейти к чартам VK →" }
                         }
                         div { class: "hero-station-art",
                             img { src: "/radio_logos/tvoefm.svg", alt: "ТВОЁ ФМ" }
@@ -709,11 +703,11 @@ fn App() -> Element {
                             }
                         }
                     }
-                } else if page() == Page::Home || page() == Page::Charts || page() == Page::Music || page() == Page::Favorites || page() == Page::Files {
+                } else if page() == Page::Search || page() == Page::Music || page() == Page::Favorites || page() == Page::Files {
                     section { class: "track-section",
                         div { class: "list-heading",
                             div {
-                                h2 { if page() == Page::Favorites { "Избранное" } else if page() == Page::Music { "Моя музыка VK" } else if page() == Page::Files { "Офлайн-кэш" } else { "VK Музыка · Топ 100" } }
+                                h2 { if page() == Page::Favorites { "Избранное" } else if page() == Page::Music { "Моя музыка VK" } else if page() == Page::Files { "Офлайн-кэш" } else { "Результаты поиска" } }
                                 p { "{visible_tracks.len()} треков" }
                             }
                             if page() == Page::Files {
@@ -871,7 +865,7 @@ fn App() -> Element {
                                                 }
                                             });
                                         },
-                                        can_add_to_vk: page() == Page::Charts && !track.is_local && track.id != 0 && track.owner_id != 0,
+                                        can_add_to_vk: page() == Page::Search && !track.is_local && track.id != 0 && track.owner_id != 0,
                                         on_add_to_vk: move |selected: Track| {
                                             let mut notice = notice;
                                             spawn(async move {
@@ -950,7 +944,7 @@ fn App() -> Element {
             }
 
             nav { class: "bottom-nav",
-                for item in [Page::Home, Page::Radio, Page::Favorites, Page::Charts, Page::Music, Page::Files, Page::Settings] {
+                for item in [Page::Home, Page::Radio, Page::Favorites, Page::Music, Page::Files, Page::Settings] {
                     button {
                         class: if page() == item { "nav-item active" } else { "nav-item" },
                         onclick: move |_| {

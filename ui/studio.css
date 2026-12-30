@@ -113,7 +113,7 @@ html[data-theme="light"] {
 .settings-card, .discord-settings-card, .modal-dialog, .queue-drawer {
   border-color: var(--border-color);
 }
-.radio-filter-btn.active, .chart-filter-btn.active {
+.radio-filter-btn.active {
   border-color: var(--border-active) !important;
   color: var(--accent) !important;
 }

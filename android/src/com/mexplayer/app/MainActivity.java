@@ -85,9 +85,9 @@ public class MainActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setAllowFileAccess(true);
-        ws.setAllowContentAccess(true);
-        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setUserAgentString(ws.getUserAgentString() + " MexPlayerAndroid/1.1");
 
         webView.setWebChromeClient(new WebChromeClient());
@@ -157,7 +157,10 @@ public class MainActivity extends Activity {
 
     void openExternal(String url) {
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            Uri uri = Uri.parse(url);
+            if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                || uri.getHost() == null) return;
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception ignored) {}
@@ -165,6 +168,9 @@ public class MainActivity extends Activity {
 
     void downloadAudio(String url, String filename) {
         try {
+            Uri source = Uri.parse(url);
+            if (!("https".equalsIgnoreCase(source.getScheme()) || "http".equalsIgnoreCase(source.getScheme()))
+                || source.getHost() == null) return;
             String safeName = (filename == null || filename.trim().isEmpty()) ? "MexPlayer_track.mp3" : filename.replaceAll("[\\\\/:*?\"<>|]", "_");
             if (!safeName.toLowerCase().endsWith(".mp3")) safeName = safeName + ".mp3";
             DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
@@ -440,7 +446,8 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
-            if (uri != null && "127.0.0.1".equals(uri.getHost())) {
+            if (uri != null && "http".equals(uri.getScheme()) &&
+                "127.0.0.1".equals(uri.getHost()) && uri.getPort() == LocalServer.PORT) {
                 return false;
             }
             if (uri != null) {
@@ -516,10 +523,10 @@ public class MainActivity extends Activity {
         AndroidBridge(MainActivity act) { this.activity = act; }
 
         @JavascriptInterface
-        public void prepareGithubUpdate() { GithubUpdater.update(activity, false); }
+        public void prepareGithubUpdate() { GithubUpdater.update(activity, false, null); }
 
         @JavascriptInterface
-        public void installGithubUpdate() { GithubUpdater.update(activity, true); }
+        public void installGithubUpdate(String url) { GithubUpdater.update(activity, true, url); }
 
         @JavascriptInterface
         public void openExternalUrl(String url) {
@@ -819,14 +826,6 @@ public class MainActivity extends Activity {
         private final MainActivity act;
         BatterySettingsRunnable(MainActivity act) { this.act = act; }
         @Override public void run() {
-            try {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    Intent direct = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + act.getPackageName()));
-                    direct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    act.startActivity(direct);
-                    return;
-                }
-            } catch (Exception ignored) {}
             try {
                 Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

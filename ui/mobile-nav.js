@@ -3,7 +3,7 @@
   const overlay = document.getElementById('mobileNavOverlay');
   const trigger = document.getElementById('mobileMoreButton');
   if (!overlay || !trigger) return;
-  const secondary = new Set(['charts', 'local', 'yandex', 'settings']);
+  const secondary = new Set(['local', 'yandex', 'settings']);
   const items = [...overlay.querySelectorAll('[data-mobile-tab]')];
   if (items.some(item => item.dataset.mobileTab === 'obs')) secondary.add('obs');
   function close(restoreFocus = true) {

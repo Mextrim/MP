@@ -1021,83 +1021,6 @@ fn compact_vk_tracks(items: &[serde_json::Value]) -> Vec<serde_json::Value> {
         .collect()
 }
 
-fn fetch_vk_playlist_tracks(
-    token: &str,
-    owner_id: &str,
-    album_id: &str,
-    access_key: &str,
-    fallback_search: &str,
-    count: &str,
-) -> Result<Vec<serde_json::Value>, String> {
-    let max_tracks = count.parse::<usize>().unwrap_or(100).clamp(1, 5000);
-    match fetch_vk_playlist_track_pages(token, owner_id, album_id, access_key, max_tracks) {
-        Ok(tracks) => return Ok(tracks),
-        Err(error) if error == "auth_required" => return Err(error),
-        _ => {}
-    }
-
-    // Fallback: discover current playlist ID / access_key via audio.searchPlaylists
-    if !fallback_search.is_empty() {
-        if let Some(sp) = vk_api_call(
-            "audio.searchPlaylists",
-            &[("q", fallback_search), ("count", "10")],
-            token,
-        ) {
-            if let Some(pls) = sp
-                .get("response")
-                .and_then(|r| r.get("items"))
-                .and_then(|i| i.as_array())
-            {
-                if let Some(pl) = pls
-                    .iter()
-                    .find(|p| p.get("owner_id").and_then(|o| o.as_i64()) == Some(-147845620))
-                    .or_else(|| pls.first())
-                {
-                    let oid = pl
-                        .get("owner_id")
-                        .and_then(|v| v.as_i64())
-                        .map(|v| v.to_string())
-                        .unwrap_or_default();
-                    let pid = pl
-                        .get("id")
-                        .and_then(|v| v.as_i64())
-                        .map(|v| v.to_string())
-                        .unwrap_or_default();
-                    let akey = pl
-                        .get("access_key")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("");
-                    if !oid.is_empty() && !pid.is_empty() {
-                        if let Ok(tracks) = fetch_vk_playlist_track_pages(
-                            token,
-                            &oid,
-                            &pid,
-                            akey,
-                            max_tracks,
-                        ) {
-                            if !tracks.is_empty() {
-                                return Ok(tracks);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Last fallback: audio.getPopular
-    if let Some(pop) = vk_api_call("audio.getPopular", &[("count", count), ("only_eng", "0")], token)
-    {
-        if let Some(items) = pop.get("response").and_then(|r| r.as_array()) {
-            let tracks = compact_vk_tracks(items);
-            if !tracks.is_empty() {
-                return Ok(tracks);
-            }
-        }
-    }
-    Err("empty".to_string())
-}
-
 fn fetch_vk_playlist_track_pages(
     token: &str,
     owner_id: &str,
@@ -1216,7 +1139,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                             if path.contains("play_radio") {
                                 let _ = p.send_event(UserEvent::EvalScript("if (typeof radioStations !== 'undefined' && radioStations.length > 0) { playTrack(radioStations[0], radioStations); }".to_string()));
                             } else if path.contains("play_track") {
-                                let _ = p.send_event(UserEvent::EvalScript("if (typeof vkChartTracks !== 'undefined' && vkChartTracks.length > 0) { playTrack(vkChartTracks[0], vkChartTracks); }".to_string()));
+                                let _ = p.send_event(UserEvent::EvalScript("if (typeof myMusicTracks !== 'undefined' && myMusicTracks.length > 0) { playTrack(myMusicTracks[0], myMusicTracks); }".to_string()));
                             } else if path.contains("toggle_play") {
                                 let _ = p.send_event(UserEvent::EvalScript("togglePlay();".to_string()));
                             }
@@ -1226,7 +1149,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                         send_http_response(
                             &mut stream,
                             "application/json; charset=utf-8",
-                            br#"{"ok":true,"version":3,"features":["vk_search","vk_charts","vk_add","audio_proxy","mp3_download"]}"#,
+                            br#"{"ok":true,"version":3,"features":["vk_search","vk_add","audio_proxy","mp3_download"]}"#,
                         );
                     } else if path.starts_with("/api/radio_metadata") {
                         let body = serde_json::to_vec(&tvoefm_radio_metadata()).unwrap_or_default();
@@ -1576,79 +1499,6 @@ fn start_obs_server(deps: ObsServerDeps) {
                             });
                             let body = serde_json::to_string(&payload).unwrap_or_default();
                             send_http_response(&mut stream, "application/json; charset=utf-8", body.as_bytes());
-                        }
-                    } else if path.starts_with("/api/vk_charts") {
-                        let session = load_vk_session(&app_dir_clone);
-                        if !session.connected || session.token.trim().is_empty() {
-                            let body = br#"{"ok":false,"error":"auth_required","tracks":[]}"#;
-                            send_http_response(&mut stream, "application/json; charset=utf-8", body);
-                        } else {
-                            let kind = path
-                                .split('?')
-                                .nth(1)
-                                .and_then(|qs| {
-                                    qs.split('&')
-                                        .find_map(|p| p.strip_prefix("kind="))
-                                })
-                                .unwrap_or("top100");
-                            let res = match kind {
-                                "sng" => fetch_vk_playlist_tracks(
-                                    &session.token,
-                                    "-147845620",
-                                    "2291",
-                                    "613736773457edee6c",
-                                    "СНГ: Топ-100",
-                                    "100",
-                                ),
-                                "new" => fetch_vk_playlist_tracks(
-                                    &session.token,
-                                    "-147845620",
-                                    "4",
-                                    "caedf7f1fdb07f73b3",
-                                    "Новинки",
-                                    "100",
-                                ),
-                                "popular" => {
-                                    if let Some(pop) = vk_api_call(
-                                        "audio.getPopular",
-                                        &[("count", "100"), ("only_eng", "0")],
-                                        &session.token,
-                                    ) {
-                                        if let Some(items) = pop.get("response").and_then(|r| r.as_array()) {
-                                            Ok(compact_vk_tracks(items))
-                                        } else if pop.get("error").is_some() {
-                                            Err("auth_required".to_string())
-                                        } else {
-                                            Err("empty".to_string())
-                                        }
-                                    } else {
-                                        Err("network".to_string())
-                                    }
-                                }
-                                _ => fetch_vk_playlist_tracks(
-                                    &session.token,
-                                    "-147845620",
-                                    "2735",
-                                    "c3c868612654f6a991",
-                                    "Россия: Топ-100",
-                                    "100",
-                                ),
-                            };
-                            let json_bytes = match res {
-                                Ok(tracks) => serde_json::to_vec(&serde_json::json!({
-                                    "ok": true,
-                                    "kind": kind,
-                                    "tracks": tracks
-                                }))
-                                .unwrap_or_default(),
-                                Err(err) => serde_json::to_vec(&serde_json::json!({
-                                    "ok": false,
-                                    "error": err,
-                                    "tracks": []
-                                }))
-                                .unwrap_or_default(),
-                            };
-                            send_http_response(&mut stream, "application/json; charset=utf-8", &json_bytes);
                         }
                     } else if path.starts_with("/api/vk_search") {
                         let session = load_vk_session(&app_dir_clone);

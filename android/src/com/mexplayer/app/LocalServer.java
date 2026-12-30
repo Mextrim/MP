@@ -47,6 +47,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class LocalServer {
     public static final int PORT = 37457;
+    private static final String WEB_ORIGIN = "http://127.0.0.1:" + PORT;
     private static final String WEB_PATH = "/mplayer";
     public static final String APP_VERSION = "1.9.17";
     private static final String[] VK_UAS = new String[] {
@@ -195,8 +196,26 @@ public class LocalServer {
                 path = path.substring(WEB_PATH.length());
             }
 
+            // The local API contains account data and accepts state-changing requests.
+            // Only the app's own loopback origin may access it.
+            String expectedHost = "127.0.0.1:" + PORT;
+            String expectedOrigin = "http://" + expectedHost;
+            String hostHeader = "", originHeader = "", fetchSite = "";
+            for (String line : headerLines) {
+                String lower = line.toLowerCase(java.util.Locale.ROOT);
+                if (lower.startsWith("host:")) hostHeader = line.substring(5).trim();
+                if (lower.startsWith("origin:")) originHeader = line.substring(7).trim();
+                if (lower.startsWith("sec-fetch-site:")) fetchSite = line.substring(15).trim();
+            }
+            if (!expectedHost.equals(hostHeader) ||
+                (!originHeader.isEmpty() && !expectedOrigin.equals(originHeader)) ||
+                "cross-site".equalsIgnoreCase(fetchSite)) {
+                sendResponse(out, 403, "text/plain", "Forbidden".getBytes(StandardCharsets.UTF_8), false);
+                return;
+            }
+
             if ("OPTIONS".equalsIgnoreCase(method)) {
-                String resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\n\r\n";
+                String resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: " + WEB_ORIGIN + "\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\n\r\n";
                 out.write(resp.getBytes(StandardCharsets.UTF_8));
                 out.flush();
                 return;
@@ -251,7 +270,7 @@ public class LocalServer {
                 return;
             }
             if (path.equals("/api/health")) {
-                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_charts\",\"vk_add\",\"local_music\",\"audio_proxy\",\"mp3_download\"]}");
+                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_add\",\"local_music\",\"audio_proxy\",\"mp3_download\"]}");
                 return;
             }
             if (path.equals("/api/current")) {
@@ -292,12 +311,6 @@ public class LocalServer {
                 String aid = q.containsKey("album_id") ? q.get("album_id") : "";
                 String akey = q.containsKey("access_key") ? q.get("access_key") : "";
                 sendJson(out, fetchVkPlaylistTracks(oid, aid, akey));
-                return;
-            }
-            if (path.equals("/api/vk_charts")) {
-                Map<String, String> q = parseQuery(query);
-                String kind = q.containsKey("kind") ? q.get("kind") : "top100";
-                sendJson(out, fetchVkCharts(kind));
                 return;
             }
             if (path.equals("/api/vk_search")) {
@@ -486,7 +499,7 @@ public class LocalServer {
                     + "Accept-Ranges: bytes\r\n"
                     + "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n"
                     + "Content-Length: " + len + "\r\n"
-                    + "Access-Control-Allow-Origin: *\r\n"
+                    + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
                     + "Connection: close\r\n\r\n";
                 out.write(header.getBytes(StandardCharsets.UTF_8));
                 out.write(all, start, len);
@@ -498,7 +511,7 @@ public class LocalServer {
                 + "Content-Type: " + mime + "\r\n"
                 + "Accept-Ranges: bytes\r\n"
                 + "Content-Length: " + total + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
+                + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
                 + "Connection: close\r\n\r\n";
             out.write(header.getBytes(StandardCharsets.UTF_8));
             out.write(all);
@@ -799,14 +812,14 @@ public class LocalServer {
                 + "Accept-Ranges: bytes\r\n"
                 + "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n"
                 + "Content-Length: " + len + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
+                + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
                 + "Connection: close\r\n\r\n";
         } else {
             header = "HTTP/1.1 200 OK\r\n"
                 + "Content-Type: audio/mpeg\r\n"
                 + "Accept-Ranges: bytes\r\n"
                 + "Content-Length: " + len + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
+                + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
                 + "Connection: close\r\n\r\n";
         }
         out.write(header.getBytes(StandardCharsets.UTF_8));
@@ -865,7 +878,7 @@ public class LocalServer {
             hdr.append("HTTP/1.1 ").append(code).append(" ").append(statusText).append("\r\n");
             hdr.append("Content-Type: ").append(mime).append("\r\n");
             hdr.append("Accept-Ranges: bytes\r\n");
-            hdr.append("Access-Control-Allow-Origin: *\r\n");
+            hdr.append("Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n");
             hdr.append("Cache-Control: no-store\r\n");
             if (cl != null && !cl.isEmpty()) hdr.append("Content-Length: ").append(cl).append("\r\n");
             if (cr != null && !cr.isEmpty()) hdr.append("Content-Range: ").append(cr).append("\r\n");
@@ -1123,7 +1136,7 @@ public class LocalServer {
         String header = "HTTP/1.1 " + code + " OK\r\n"
             + "Content-Type: " + contentType + "\r\n"
             + "Cache-Control: " + cache + "\r\n"
-            + "Access-Control-Allow-Origin: *\r\n"
+            + "Access-Control-Allow-Origin: " + WEB_ORIGIN + "\r\n"
             + "Content-Length: " + body.length + "\r\n"
             + "Connection: close\r\n\r\n";
         out.write(header.getBytes(StandardCharsets.UTF_8));
@@ -1369,28 +1382,6 @@ public class LocalServer {
             r.put("ok", true);
             r.put("tracks", tracks);
             return r.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"error\":\"parse\",\"tracks\":[]}";
-        }
-    }
-
-    private String fetchVkCharts(String kind) {
-        try {
-            String token = loadSession().optString("token", "").trim();
-            if (token.isEmpty()) return "{\"ok\":false,\"error\":\"no_token\",\"tracks\":[]}";
-            String method = "audio.getPopular";
-            String params = "count=100&access_token=" + enc(token) + "&v=5.131";
-            if ("sng".equals(kind)) params = "count=100&only_eng=0&genre_id=1&access_token=" + enc(token) + "&v=5.131";
-            else if ("new".equals(kind)) { method = "audio.getRecommendations"; params = "count=100&access_token=" + enc(token) + "&v=5.131"; }
-            else if ("popular".equals(kind)) params = "count=100&only_eng=1&access_token=" + enc(token) + "&v=5.131";
-
-            String raw = vkApiCall(method, params);
-            if (raw == null) return "{\"ok\":false,\"error\":\"network\",\"tracks\":[]}";
-            JSONArray tracks = extractAudioItems(raw);
-            JSONObject resp = new JSONObject();
-            resp.put("ok", true);
-            resp.put("tracks", tracks);
-            return resp.toString();
         } catch (Exception e) {
             return "{\"ok\":false,\"error\":\"parse\",\"tracks\":[]}";
         }

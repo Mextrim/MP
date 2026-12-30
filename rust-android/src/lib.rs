@@ -349,7 +349,6 @@ fn api_response(
         "/api/check_update" => (200, json_type, check_update()),
         "/api/fetch_vk_tracks" => { thread::spawn(refresh_vk_data); (200, json_type, r#"{"status":"ok"}"#.into()) },
         "/api/vk_search" => (200, json_type, vk_search(query.get("q").map(String::as_str).unwrap_or(""))),
-        "/api/vk_charts" => (200, json_type, vk_charts(query.get("kind").map(String::as_str).unwrap_or("top100"))),
         "/api/vk_playlists" => (200, json_type, vk_playlists()),
         "/api/vk_playlist_tracks" => (200, json_type, vk_playlist_tracks(&query)),
         "/api/vk_add" if method == "POST" => (200, json_type, vk_add(body)),
@@ -447,22 +446,6 @@ fn vk_search(term: &str) -> String {
             ("auto_complete", "1".into()),
         ],
     )
-}
-
-fn vk_charts(kind: &str) -> String {
-    let (method, mut params) = ("audio.getPopular", vec![("count", "100".to_owned())]);
-    let method = if kind == "new" {
-        "audio.getRecommendations"
-    } else {
-        method
-    };
-    if kind == "sng" {
-        params.extend([("only_eng", "0".into()), ("genre_id", "1".into())]);
-    }
-    if kind == "popular" {
-        params.push(("only_eng", "1".into()));
-    }
-    tracks_response(method, &params)
 }
 
 fn vk_playlists() -> String {

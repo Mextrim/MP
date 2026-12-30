@@ -458,8 +458,6 @@ async function loadVkMore() {
       response = await vkApi('audio.get', { owner_id: playlist.owner_id, album_id: playlist.id, access_key: playlist.access_key, count: 100, offset });
     } else if (state.vkMode === 'search' && state.vkSearchQuery) {
       response = await vkApi('audio.search', { q: state.vkSearchQuery, auto_complete: 1, sort: 2, count: 100, offset });
-    } else if (state.vkMode === 'popular') {
-      response = await vkApi('audio.getPopular', { count: 100, offset, only_eng: 0 });
     } else if (state.vkMode === 'mine') {
       await loadVkMine(true);
       return;
@@ -521,23 +519,6 @@ async function loadVkPlaylist(playlist, button) {
   } catch (error) { $('#vkStatus').textContent = formatVkError(error); }
 }
 
-async function loadVkPopular() {
-  state.vkMode = 'popular';
-  state.vkSelectedPlaylist = null;
-  $('#vkStatus').textContent = 'Загружаем популярные треки VK…';
-  $('#vkMoreButton').classList.add('hidden');
-  try {
-    const response = await vkApi('audio.getPopular', { count: 100, offset: 0, only_eng: 0 });
-    const data = getVkItems(response);
-    state.vkTracks = data.items.map(compactVkTrack).filter(track => track.id && track.src);
-    state.vkOffset = state.vkTracks.length;
-    state.vkTotal = data.count || state.vkTracks.length;
-    renderVkTracks(state.vkTracks);
-    $('#vkStatus').textContent = `${state.vkTracks.length} из ${state.vkTotal || state.vkTracks.length} популярных треков`;
-    $('#vkMoreButton').classList.toggle('hidden', state.vkOffset >= state.vkTotal);
-  } catch (error) { $('#vkStatus').textContent = formatVkError(error); }
-}
-
 async function searchVk(query) {
   if (!query.trim()) return;
   state.vkMode = 'search';
@@ -563,7 +544,6 @@ function setVkMode(mode) {
   $('#vkSearchForm').classList.toggle('hidden', mode !== 'search');
   $('#vkPlaylists').classList.add('hidden');
   if (mode === 'mine') { loadVkMine(); loadVkPlaylists(); }
-  else if (mode === 'popular') loadVkPopular();
   else { state.vkTracks = []; $('#vkTrackList').replaceChildren(); $('#vkStatus').textContent = 'Введите название трека или исполнителя.'; $('#vkSearchInput').focus({ preventScroll: true }); }
 }
 

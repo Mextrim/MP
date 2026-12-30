@@ -368,8 +368,7 @@ function getRadioSvgFallback(id) {
   });
 }
 
-// Built-in demo tracks removed; live tracks come from VK Charts, VK My Music, Radio, or local files
-const chartTracks = [];
+// Built-in demo tracks removed; live tracks come from VK My Music, Radio, or local files
 
 function isLegacyDemoTrack(t) {
   return !!(t && t.src && String(t.src).includes('soundhelix.com'));
@@ -2893,11 +2892,8 @@ function switchTab(tabId) {
   if (tabId === 'radio') {
     const activeBtn = document.querySelector(`.radio-filter-btn[data-genre="${currentRadioFilter}"]`) || document.querySelector('.radio-filter-btn[data-genre="all"]');
     filterRadio(currentRadioFilter, activeBtn);
-  } else if (tabId === 'charts') {
-    loadVkCharts(currentChartKind);
   } else if (tabId === 'home') {
     renderGenreGrid();
-    loadVkCharts(currentChartKind);
   } else if (tabId === 'mymusic') {
     renderTrackList(myMusicTracks, 'myMusicTrackList');
   } else if (tabId === 'local') {
@@ -3124,10 +3120,7 @@ function copyObsUrl() {
   }
 }
 
-// --- VK Charts, VK Search & Add to VK Page ---
-let vkChartCache = {};
-let vkChartTracks = [];
-let currentChartKind = 'top100';
+// --- VK Search & Add to VK Page ---
 let vkSearchTracks = [];
 let vkSearchTimer = null;
 let vkSearchSeq = 0;
@@ -3161,94 +3154,6 @@ function isTrackInMyMusic(track) {
     (tTitle && m.title && m.title.trim().toLowerCase() === tTitle &&
      (m.artist || '').trim().toLowerCase() === tArtist)
   );
-}
-
-function switchChartKind(kind, btn) {
-  currentChartKind = kind;
-  document.querySelectorAll('.chart-filter-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.chart === kind);
-  });
-  const chartTitles = {
-    top100: 'Чарт VK Музыки • Россия Топ-100',
-    sng: 'Чарт VK Музыки • СНГ Топ-100',
-    new: 'Чарт VK Музыки • Новинки VK',
-    popular: 'Чарт VK Музыки • Популярное'
-  };
-  const titleEl = document.getElementById('vkChartSectionTitle');
-  if (titleEl) {
-    titleEl.innerHTML = `<span class="section-icon-badge" style="color:#f59e0b;background:rgba(245,158,11,0.14)"><i class="fa-solid fa-trophy"></i></span> ${chartTitles[kind] || chartTitles.top100}`;
-  }
-  loadVkCharts(kind);
-}
-
-function playVkChart() {
-  if (vkChartTracks.length > 0) {
-    playTrack(vkChartTracks[0], vkChartTracks);
-  } else {
-    showToast('Чарт ещё загружается или требуется вход в VK', 'fa-solid fa-circle-info');
-  }
-}
-
-async function loadVkCharts(kind = currentChartKind, forceRefresh = false, retryCount = 0) {
-  const homeList = document.getElementById('homeChartTrackList');
-  const fullList = document.getElementById('vkChartsTrackList');
-  const countBadge = document.getElementById('chartsCount');
-
-  if (!forceRefresh && Array.isArray(vkChartCache[kind]) && vkChartCache[kind].length > 0) {
-    vkChartTracks = vkChartCache[kind];
-    if (countBadge) countBadge.textContent = vkChartTracks.length;
-    if (homeList) renderTrackList(vkChartTracks.slice(0, 20), 'homeChartTrackList');
-    if (fullList) renderTrackList(vkChartTracks, 'vkChartsTrackList');
-    return;
-  }
-
-  const loadingHtml = '<div class="chart-loading-box"><i class="fa-solid fa-spinner fa-spin" style="color:var(--accent)"></i> Загружаем актуальный чарт VK Музыки...</div>';
-  if (homeList && !homeList.children.length) homeList.innerHTML = loadingHtml;
-  if (fullList && !fullList.children.length) fullList.innerHTML = loadingHtml;
-
-  try {
-    const res = await fetch(`${LOCAL_API_BASE}/api/vk_charts?kind=${encodeURIComponent(kind)}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (data && data.ok && Array.isArray(data.tracks) && data.tracks.length > 0) {
-      const mapped = data.tracks.map(mapVkApiTrack);
-      vkChartCache[kind] = mapped;
-      vkChartTracks = mapped;
-      if (countBadge) countBadge.textContent = mapped.length;
-      if (homeList) renderTrackList(mapped.slice(0, 20), 'homeChartTrackList');
-      if (fullList) renderTrackList(mapped, 'vkChartsTrackList');
-      return;
-    }
-
-    if (data && data.error === 'network' && retryCount < 1) {
-      await new Promise(r => setTimeout(r, 400));
-      return loadVkCharts(kind, forceRefresh, retryCount + 1);
-    }
-
-    const authHtml = `
-      <div style="text-align:center;padding:32px 20px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px">
-        <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:14px">
-          Подключите аккаунт VK (с правами на аудиозаписи), чтобы загрузить актуальные Топ-100 чарты и поиск музыки ВКонтакте.
-        </p>
-        <button class="btn-primary" onclick="openModal('authModal')">
-          <i class="fa-brands fa-vk"></i> Войти через VK ID
-        </button>
-      </div>`;
-    if (homeList) homeList.innerHTML = authHtml;
-    if (fullList) fullList.innerHTML = authHtml;
-  } catch (err) {
-    if (retryCount < 1) {
-      await new Promise(r => setTimeout(r, 400));
-      return loadVkCharts(kind, forceRefresh, retryCount + 1);
-    }
-    const errHtml = `
-      <div class="chart-loading-box" style="flex-direction:column;gap:10px">
-        <span>Не удалось подключиться к серверам VK. Проверьте соединение и повторите.</span>
-        <button class="btn-ghost" onclick="loadVkCharts('${kind}', true)"><i class="fa-solid fa-arrows-rotate"></i> Повторить</button>
-      </div>`;
-    if (homeList) homeList.innerHTML = errHtml;
-    if (fullList) fullList.innerHTML = errHtml;
-  }
 }
 
 async function addToVkPage(e, track, btnEl) {
@@ -3418,7 +3323,7 @@ function handleSearch(query, immediate = false) {
     src: s.src,
     isRadio: true
   }));
-  const allLocal = [...vkChartTracks, ...myMusicTracks, ...localTracks, ...radioAsTracks];
+  const allLocal = [...myMusicTracks, ...localTracks, ...radioAsTracks];
   const seen = new Set();
   const results = allLocal.filter(t => {
     const key = `${t.id || ''}|${(t.title || '').toLowerCase()}|${(t.artist || '').toLowerCase()}`;
@@ -3510,7 +3415,7 @@ function updateBadgeCounts() {
 }
 
 function playMix() {
-  const pool = vkChartTracks.length > 0 ? vkChartTracks : myMusicTracks;
+  const pool = myMusicTracks;
   if (pool.length > 0) {
     playTrack(pool[Math.floor(Math.random() * pool.length)], pool);
   }
@@ -4148,10 +4053,6 @@ function applySession(session) {
     renderTrackList(myMusicTracks, 'myMusicTrackList');
   }
 
-  // Refresh live VK charts & albums/playlists when session connects
-  if (session.connected && Object.keys(vkChartCache).length === 0) {
-    loadVkCharts(currentChartKind);
-  }
   if (session.connected) {
     loadVkPlaylists(false);
   }
@@ -4906,7 +4807,6 @@ function initApp() {
       'tab-home': 'Главная',
       'tab-radio': 'Радио',
       'tab-favradio': 'Любимое',
-      'tab-charts': 'Чарты',
       'tab-mymusic': 'Музыка',
       'tab-local': 'Файлы',
       'tab-settings': 'Опции'
@@ -4984,7 +4884,7 @@ function initApp() {
     applySession(window.__SAVED_SESSION__);
   }
 
-  // Defer heavier initialization (EQ DOM, VK charts network fetch, Discord RPC poll, full session sync) after first paint
+  // Defer heavier initialization (EQ DOM, Discord RPC poll, full session sync) after first paint
   requestAnimationFrame(() => {
     setTimeout(() => {
       setupEqualizerUI();
@@ -4995,7 +4895,6 @@ function initApp() {
       renderFavRadioGrid();
       initAndroidPerks();
       bindAndroidSwipeGestures();
-      loadVkCharts('top100');
       loadSavedSession();
       loadCachedTracks(true);
       bindSeekbarDrag('seekbarContainer');

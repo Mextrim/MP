@@ -1562,20 +1562,13 @@ impl eframe::App for App {
                         } else {
                             if vk {
                                 ui.horizontal(|ui| {
-                                    for view in ["Коллекция", "Популярное", "Плейлисты"]
+                                    for view in ["Коллекция", "Плейлисты"]
                                     {
                                         if ui.selectable_label(self.vk_view == view, view).clicked()
                                         {
                                             self.vk_view = view.into();
                                             let token = self.vk_token.clone();
-                                            if view == "Популярное" {
-                                                self.task(move || {
-                                                    Message::Library(
-                                                        "vk-view".into(),
-                                                        native_api::vk_chart(&token),
-                                                    )
-                                                });
-                                            } else if view == "Плейлисты" {
+                                            if view == "Плейлисты" {
                                                 self.task(move || {
                                                     Message::Playlists(native_api::vk_playlists(
                                                         &token,
@@ -1605,14 +1598,6 @@ impl eframe::App for App {
                                     if ui.button("Обновить").clicked() {
                                         if self.vk_view == "Коллекция" {
                                             self.load_library("vk");
-                                        } else if self.vk_view == "Популярное" {
-                                            let token = self.vk_token.clone();
-                                            self.task(move || {
-                                                Message::Library(
-                                                    "vk-view".into(),
-                                                    native_api::vk_chart(&token),
-                                                )
-                                            });
                                         }
                                     }
                                     self.track_list(

@@ -6,11 +6,11 @@ Android 5.0 (API 21) as the current minimum supported version. The universal
 APK includes 64-bit and 32-bit ARM support.
 
 The Android entry point, embedded asset server, session handling, VK API
-transport, audio cache, search, charts, playlists, and playlist actions are
+transport, audio cache, search, playlists, and playlist actions are
 implemented in Rust. Android now opens the Rust mobile interface by default;
 it is written in Dioxus and compiled to WebAssembly. The interface includes
 VK login and library, VK playlists and track import, local music, favorites,
-charts, offline cache management, MP3 downloads, GitHub update/install, and 61
+offline cache management, MP3 downloads, GitHub update/install, and 61
 radio stations with genre filters, including Tvoe FM. Playback includes a sleep timer,
 next/previous controls, and media notification and lock-screen integration.
 Appearance, the ten-band equalizer, shake-to-skip, vibration, and keep-screen-on

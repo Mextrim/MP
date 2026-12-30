@@ -141,7 +141,9 @@ final class GithubUpdater {
         return out;
     }
     private static void verify(Context context, File apk, String digest) throws Exception {
-        if (digest.startsWith("sha256:")) {
+        if (digest == null || !digest.matches("sha256:[0-9a-fA-F]{64}"))
+            throw new Exception("Missing SHA-256");
+        {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             try (InputStream in = new FileInputStream(apk)) {
                 byte[] b = new byte[8192]; int n;
@@ -168,7 +170,12 @@ final class GithubUpdater {
         if (!dir.exists() && !dir.mkdirs()) throw new Exception("Storage unavailable");
         String saved = context.getSharedPreferences("github_update", 0).getString("url", "");
         if (target.exists() && saved.equals(link)) {
-            try { verify(context, target, digest); return; } catch (Exception ignored) { target.delete(); }
+            try {
+                verify(context, target, digest);
+                context.getSharedPreferences("github_update", 0).edit()
+                    .putString("url", link).putString("digest", digest).apply();
+                return;
+            } catch (Exception ignored) { target.delete(); }
         }
         File temp = new File(dir, "download.apk");
         HttpURLConnection c = null;
@@ -197,7 +204,8 @@ final class GithubUpdater {
                 verify(context, temp, digest);
                 if (target.exists() && !target.delete()) throw new Exception("Storage unavailable");
                 if (!temp.renameTo(target)) throw new Exception("Storage unavailable");
-                context.getSharedPreferences("github_update", 0).edit().putString("url", link).apply();
+                context.getSharedPreferences("github_update", 0).edit()
+                    .putString("url", link).putString("digest", digest).apply();
                 return;
             }
             throw new Exception("Too many redirects");
@@ -206,10 +214,25 @@ final class GithubUpdater {
             if (temp.exists()) temp.delete();
         }
     }
-    static void update(MainActivity activity, boolean install) {
+    static void update(MainActivity activity, boolean install, String expectedUrl) {
         Context context = activity.getApplicationContext();
         WORK.execute(() -> {
             try {
+                if (install) {
+                    String digest = context.getSharedPreferences("github_update", 0).getString("digest", "");
+                    File prepared = UpdateProvider.file(context);
+                    String savedUrl = context.getSharedPreferences("github_update", 0).getString("url", "");
+                    if (prepared.isFile() && !digest.isEmpty() && allowedDownload(expectedUrl) && savedUrl.equals(expectedUrl)) {
+                        try {
+                            verify(context, prepared, digest);
+                            activity.runOnUiThread(() -> install(activity));
+                            return;
+                        } catch (Exception invalid) {
+                            // A stale or damaged download must be checked again against GitHub.
+                            prepared.delete();
+                        }
+                    }
+                }
                 JSONObject info = check(context);
                 if (!info.optBoolean("ok") || !info.optBoolean("has_update")) throw new Exception("No compatible update");
                 activity.updateStatus("Загружаем обновление из GitHub…");
