@@ -1004,14 +1004,16 @@ fn TrackRow(
     let play_item = track.clone();
     let delete_item = track.clone();
     let vk_item = track.clone();
+    let mut cover_failed = use_signal(|| false);
     rsx! {
         article { class: if is_current { "track-row playing" } else { "track-row" },
             span { class: "track-number", "{position:02}" }
-            if track.cover.is_empty() { div { class: "cover-placeholder small-cover", "M" } }
-            else { img { class: "cover small-cover", src: "{track.cover}", alt: "" } }
+            if track.cover.is_empty() || cover_failed() { div { class: "cover-placeholder small-cover", "♪" } }
+            else { img { class: "cover small-cover", src: "{track.cover}", alt: "", loading: "lazy",
+                onerror: move |_| cover_failed.set(true) } }
             button { class: "track-info", onclick: move |_| on_play.call(selected.clone()),
-                strong { "{track.title}" }
-                span { "{track.artist}" }
+                strong { if track.title.is_empty() { "Без названия" } else { "{track.title}" } }
+                span { if track.artist.is_empty() { "Неизвестный исполнитель" } else { "{track.artist}" } }
             }
             span { class: "track-duration", "{format_duration(track.duration)}" }
             button { class: "icon-button", title: "Добавить или убрать из избранного", onclick: move |_| on_favorite.call(favorited.clone()), "♡" }

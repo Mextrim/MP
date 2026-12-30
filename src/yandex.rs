@@ -204,11 +204,15 @@ fn compact(t: &Value) -> Option<Value> {
     let album = t["albums"].as_array().and_then(|a| a.first()).unwrap_or(&Value::Null);
     let album_id = id_string(&album["id"]);
     let album_id = if valid_id(&album_id) { album_id } else { String::new() };
-    let cover = t["coverUri"].as_str().or_else(|| album["coverUri"].as_str()).unwrap_or("");
-    let cover = if cover.is_empty() { String::new() } else { format!("https://{}", cover.trim_start_matches("https://").replace("%%", "400x400")) };
+    let cover = t["coverUri"].as_str().filter(|s| !s.is_empty())
+        .or_else(|| album["coverUri"].as_str()).unwrap_or("");
+    let cover = cover_url(cover);
+    let title = t["title"].as_str().unwrap_or("");
+    let version = t["version"].as_str().filter(|v| !v.is_empty() && !title.contains(*v));
+    let title = version.map(|v| format!("{title} ({v})")).unwrap_or_else(|| title.to_owned());
     Some(json!({
         "id":format!("ym-{id}"), "yandexId":id, "yandexAlbumId":album_id, "source":"yandex",
-        "title":t["title"], "artist":artists, "album":album["title"],
+        "title":title, "artist":artists, "album":album["title"],
         "cover":cover, "duration":t["durationMs"].as_u64().unwrap_or(0) as f64 / 1000.0,
         "src":format!("/api/yandex/stream?id={id}&album={album_id}")
     }))
@@ -223,7 +227,7 @@ fn tracks_from(items: Option<&Vec<Value>>) -> Vec<Value> {
 }
 
 fn cover_url(raw: &str) -> String {
-    let raw = raw.trim_start_matches("https://").trim_start_matches("http://");
+    let raw = raw.trim().trim_start_matches("https://").trim_start_matches("http://").trim_start_matches("//");
     if raw.is_empty() || raw.contains(char::is_whitespace) { return String::new(); }
     let url = format!("https://{}", raw.replace("%%", "400x400"));
     if url::Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_owned)).is_none() {
@@ -559,6 +563,11 @@ mod tests {
         assert_eq!(c["duration"], 123.0);
         assert_eq!(c["src"], "/api/yandex/stream?id=123&album=");
         assert_eq!(c["cover"], "https://example.test/400x400");
+        let versioned = compact(&json!({"id":124,"title":"Test","version":"Live",
+            "coverUri":"http://example.test/%%"})).unwrap();
+        assert_eq!(versioned["title"], "Test (Live)");
+        assert_eq!(versioned["cover"], "https://example.test/400x400");
+        assert_eq!(compact(&json!({"id":125,"title":"Test (Live)","version":"Live"})).unwrap()["title"], "Test (Live)");
         assert!(compact(&json!({"id":"../x","title":"Test"})).is_none());
     }
     #[test]

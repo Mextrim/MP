@@ -149,7 +149,7 @@ function ipcSend(action, payload = {}) {
       }
       if (action === 'fetch_vk_tracks') {
         fetch('/api/fetch_vk_tracks', { method: 'POST' })
-          .then(() => setTimeout(() => { if (window.loadSavedSession) window.loadSavedSession(); }, 600))
+          .then(() => { if (window.loadSavedSession) window.loadSavedSession(); })
           .catch(() => {});
         return;
       }
@@ -1258,7 +1258,7 @@ function updateRadioQualityButton() {
   const btn = document.getElementById('btnRadioQuality');
   if (!btn) return;
   const st = currentTrack && currentTrack.stationId ? radioStations.find(s => s.id === currentTrack.stationId) : null;
-  if (st && getRadioQualities(st).length > 1 && (currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'))) {
+  if (st && getRadioQualities(st).length > 1 && (currentTrack.isRadio || (!currentTrack.duration && !['yandex', 'vk'].includes(currentTrack.source)))) {
     const q = getStationQuality(st);
     btn.style.display = '';
     btn.textContent = q.short;
@@ -1388,7 +1388,7 @@ function playTrack(track, playlist = null) {
     if (index >= 0) currentIndex = index;
   }
 
-  const isRadio = !!(track.isRadio || (!track.duration && track.source !== 'yandex'));
+  const isRadio = !!(track.isRadio || (!track.duration && track.source !== 'yandex' && track.source !== 'vk'));
   if (isRadio) {
     if (!track.stationId && track.id) {
       track.stationId = String(track.id).replace(/^radio-/, '');
@@ -1598,7 +1598,7 @@ function togglePlay() {
         audioCtx.resume().catch(() => {});
       }
     }
-    const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
+    const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && !['yandex', 'vk'].includes(currentTrack.source)));
     if ((!audio.src || isRadio) && currentTrack.src) {
       playTrack(currentTrack, currentPlaylist.length ? currentPlaylist : null);
       return;
@@ -1778,7 +1778,7 @@ function prevTrack() {
 let isSeekingDrag = false;
 
 function isCurrentTrackRadio() {
-  return !!(currentTrack && (currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex' && !(audio.duration && isFinite(audio.duration) && audio.duration > 0))));
+  return !!(currentTrack && (currentTrack.isRadio || (!currentTrack.duration && !['yandex', 'vk'].includes(currentTrack.source) && !(audio.duration && isFinite(audio.duration) && audio.duration > 0))));
 }
 
 function getEffectiveAudioDuration() {
@@ -2018,7 +2018,7 @@ let lastSyncedPos = -1;
 function syncTrackState(playingOverride = null, force = false) {
   if (!currentTrack) return;
   const now = Date.now();
-  const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && currentTrack.source !== 'yandex'));
+  const isRadio = !!(currentTrack.isRadio || (!currentTrack.duration && !['yandex', 'vk'].includes(currentTrack.source)));
   const currentlyPlaying = playingOverride !== null ? playingOverride : !audio.paused;
 
   const dur = isRadio ? 0 : Math.round(audio.duration || currentTrack.duration || 0);
@@ -2114,7 +2114,7 @@ onAudio('error', () => {
   const failedTrack = currentTrack;
   const code = audio.error ? audio.error.code : 0;
   const msg = audio.error ? audio.error.message : 'Unknown';
-  const isRadio = !!(failedTrack && (failedTrack.isRadio || (!failedTrack.duration && failedTrack.source !== 'yandex')));
+  const isRadio = !!(failedTrack && (failedTrack.isRadio || (!failedTrack.duration && !['yandex', 'vk'].includes(failedTrack.source))));
   ipcSend('log', { log: `[Audio Event] 'error': Code ${code} (${msg}), src="${audio.src}"` });
 
   if (failedTrack && isRadio && isPlaying && radioErrorRetries < 1) {
@@ -2639,8 +2639,15 @@ function applyEqPreset(preset, btn) {
 function renderTrackList(tracks, targetElementId, appendFrom = 0) {
   const container = document.getElementById(targetElementId);
   if (!container) return;
-  const append = appendFrom > 0 && container.children.length === appendFrom;
+  if (container._trackObserver) container._trackObserver.disconnect();
+  container._trackObserver = null;
+  const renderToken = Number(container.dataset.renderToken || 0) + 1;
+  container.dataset.renderToken = String(renderToken);
+  container.querySelector('.track-list-more')?.remove();
+  const rendered = Number(container.dataset.renderedTracks || 0);
+  const append = appendFrom > 0 && rendered > 0 && rendered <= appendFrom && container.children.length === rendered;
   if (!append) container.innerHTML = '';
+  container.dataset.renderedTracks = String(append ? rendered : 0);
 
   if (!tracks || tracks.length === 0) {
     if (targetElementId === 'myMusicTrackList') {
@@ -2672,8 +2679,6 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
 
   const allowAddVk = targetElementId !== 'myMusicTrackList' && targetElementId !== 'cachedTrackList';
   const isAndroid = !!(window.MexAndroid || document.body.classList.contains('android-app'));
-  const renderToken = (Number(container.dataset.renderToken || 0) + 1);
-  container.dataset.renderToken = String(renderToken);
 
   const buildRow = (track, index) => {
     const isPlayingCurrent = isTrackMatchingCurrent(track);
@@ -2682,6 +2687,11 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     row.dataset.trackId = track.id !== undefined && track.id !== null ? String(track.id) : '';
     row.dataset.trackTitle = track.title || '';
     row.dataset.trackArtist = track.artist || '';
+    row.dataset.trackSource = track.source || '';
+    row.dataset.trackOwner = track.owner_id == null ? '' : String(track.owner_id);
+    row.tabIndex = 0;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', [track.title, track.artist].filter(Boolean).join(' — ') || 'Трек');
 
     let rankClass = '';
     if (index === 0) rankClass = 'track-num-top1';
@@ -2701,17 +2711,17 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     row.innerHTML = `
       <div class="track-num ${rankClass}">${index + 1}</div>
       <div class="track-cover">
-        <img src="${track.cover || ''}" alt="cover" loading="lazy" decoding="async" onerror="this.src=getFallbackCover('${escapeXml(track.title)}', '${escapeXml(track.artist)}')">
+        <img alt="" loading="lazy" decoding="async">
         <div class="track-cover-play" title="${isPlayingCurrent && isPlaying ? 'Пауза' : 'Воспроизвести'}">
           <i class="fa-solid ${coverPlayIcon}"></i>
         </div>
       </div>
       <div class="track-info">
-        <div class="track-title">${escapeHtml(track.title)}${isCached ? ' <span class="offline-pill" title="Доступно без интернета"><i class="fa-solid fa-circle-check"></i></span>' : ''}</div>
-        <div class="track-artist">${escapeHtml(track.artist)}</div>
+        <div class="track-title">${escapeHtml(track.title || 'Без названия')}${isCached ? ' <span class="offline-pill" title="Доступно без интернета"><i class="fa-solid fa-circle-check"></i></span>' : ''}</div>
+        <div class="track-artist"><span>${escapeHtml(track.artist || 'Неизвестный исполнитель')}</span>${track.source === 'vk' ? '<span class="track-source">VK</span>' : track.source === 'yandex' ? '<span class="track-source">Яндекс</span>' : ''}</div>
       </div>
       <div class="track-album">${escapeHtml(track.album || 'Сингл')}</div>
-      <div class="track-duration">${formatTime(track.duration)}</div>
+      <div class="track-duration">${Number.isFinite(Number(track.duration)) && Number(track.duration) > 0 ? formatTime(track.duration) : '—'}</div>
       <div class="track-actions">
         ${canAddToVk ? `
           <button class="track-act-btn btn-add-vk ${alreadyInMy ? 'added' : ''}" title="${alreadyInMy ? 'Уже в VK Музыке' : 'Добавить к себе на страницу VK'}">
@@ -2727,12 +2737,34 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
         ${track.source === 'yandex' ? `
           <button class="track-act-btn btn-yandex-like" title="Отметить в Яндекс Музыке"><i class="fa-solid fa-music"></i></button>` : ''}
         ${(track.source !== 'yandex' && !track.isRadio && (track.src || (track.owner_id && track.id)) && !String(track.id || '').startsWith('local-')) ? `
-          <button class="track-act-btn btn-dl" data-download-key="${getTrackCacheKey(track)}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
+          <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackCacheKey(track))}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
             <i class="fa-solid fa-download"></i>
           </button>` : ''}
+        <button type="button" class="track-act-btn btn-more" aria-label="Другие действия с треком" aria-expanded="false" title="Другие действия">
+          <i class="fa-solid fa-ellipsis"></i>
+        </button>
       </div>
     `;
 
+    const cover = row.querySelector('.track-cover img');
+    const fallback = () => {
+      cover.onerror = null;
+      cover.src = getFallbackCover(String(track.title || 'Трек'), String(track.artist || 'Исполнитель'));
+    };
+    const coverUrl = typeof track.cover === 'string' ? track.cover.trim() : '';
+    if (/^(https?:\/\/|data:image\/|blob:)/i.test(coverUrl) || /^(?![a-z][a-z\d+.-]*:|\/\/)[^\s]+$/i.test(coverUrl)) {
+      cover.onerror = fallback;
+      cover.src = coverUrl;
+    } else {
+      fallback();
+    }
+
+    const moreBtn = row.querySelector('.btn-more');
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = row.classList.toggle('track-actions-open');
+      moreBtn.setAttribute('aria-expanded', String(open));
+    });
     const addVkBtn = row.querySelector('.btn-add-vk');
     if (addVkBtn) addVkBtn.addEventListener('click', (e) => addToVkPage(e, track, addVkBtn));
 
@@ -2759,24 +2791,33 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
         }
       }
     });
+    row.addEventListener('keydown', (e) => {
+      if (e.target === row && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        row.click();
+      }
+    });
     return row;
   };
 
-  // Chunked progressive rendering: first 80 rows instantly, remaining on animation frames
+  // Render additional rows as the list approaches the viewport.
   const INITIAL_CHUNK = isAndroid ? 40 : 80;
-  const BATCH_SIZE = isAndroid ? 40 : 120;
-  const start = append ? appendFrom : 0;
+  const BATCH_SIZE = isAndroid ? 40 : 80;
+  const start = append ? rendered : 0;
   const firstEnd = Math.min(tracks.length, start + INITIAL_CHUNK);
   const firstFrag = document.createDocumentFragment();
   for (let i = start; i < firstEnd; i++) {
     firstFrag.appendChild(buildRow(tracks[i], i));
   }
   container.appendChild(firstFrag);
+  container.dataset.renderedTracks = String(firstEnd);
 
   if (tracks.length > firstEnd) {
     let cursor = firstEnd;
     const pump = () => {
       if (container.dataset.renderToken !== String(renderToken)) return;
+      if (container._trackObserver) container._trackObserver.disconnect();
+      more.remove();
       const end = Math.min(tracks.length, cursor + BATCH_SIZE);
       const frag = document.createDocumentFragment();
       for (let i = cursor; i < end; i++) {
@@ -2784,23 +2825,33 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
       }
       container.appendChild(frag);
       cursor = end;
-      if (cursor < tracks.length) requestAnimationFrame(pump);
+      container.dataset.renderedTracks = String(cursor);
+      if (cursor < tracks.length) {
+        container.appendChild(more);
+        container._trackObserver?.observe(more);
+      }
     };
-    requestAnimationFrame(pump);
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'track-list-more';
+    more.textContent = 'Показать ещё';
+    more.addEventListener('click', pump);
+    container.appendChild(more);
+    if ('IntersectionObserver' in window) {
+      container._trackObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) pump();
+      }, { rootMargin: '250px' });
+      container._trackObserver.observe(more);
+    }
   }
 }
 
 function isTrackMatchingCurrent(track) {
   if (!currentTrack || !track) return false;
-  if (
-    track.id !== undefined &&
-    track.id !== null &&
-    String(track.id) !== '' &&
-    currentTrack.id !== undefined &&
-    currentTrack.id !== null &&
-    String(track.id) === String(currentTrack.id)
-  ) {
-    return true;
+  if (track.source && currentTrack.source && track.source !== currentTrack.source) return false;
+  if (track.owner_id != null && currentTrack.owner_id != null && String(track.owner_id) !== String(currentTrack.owner_id)) return false;
+  if (track.id != null && String(track.id) !== '' && currentTrack.id != null && String(currentTrack.id) !== '') {
+    return String(track.id) === String(currentTrack.id);
   }
   return track.title === currentTrack.title && track.artist === currentTrack.artist;
 }
@@ -2810,7 +2861,8 @@ function updateActiveRows() {
     const id = row.dataset.trackId;
     const title = row.dataset.trackTitle ?? row.querySelector('.track-title')?.textContent ?? '';
     const artist = row.dataset.trackArtist ?? row.querySelector('.track-artist')?.textContent ?? '';
-    const isCurrent = isTrackMatchingCurrent({ id, title, artist });
+    const isCurrent = isTrackMatchingCurrent({ id, title, artist, source: row.dataset.trackSource,
+      owner_id: row.dataset.trackOwner || null });
 
     row.classList.toggle('playing', isCurrent);
     const playOverlay = row.querySelector('.track-cover-play');
@@ -3323,7 +3375,8 @@ function mapVkApiTrack(t, idx) {
   const albumTitle = typeof t.album === 'string'
     ? t.album
     : ((t.album && t.album.title) ? t.album.title : 'VK Музыка');
-  const rawCover = t.cover || (t.album && t.album.thumb && (t.album.thumb.photo_300 || t.album.thumb.photo_68)) || '';
+  const thumb = t.album && typeof t.album === 'object' && t.album.thumb;
+  const rawCover = t.cover || (thumb && (thumb.photo_600 || thumb.photo_300 || thumb.photo_270 || thumb.photo_135 || thumb.photo_68)) || '';
   return {
     id: t.id || `vk-${idx}`,
     source: 'vk',
@@ -3331,7 +3384,7 @@ function mapVkApiTrack(t, idx) {
     title,
     artist,
     album: albumTitle,
-    duration: t.duration || 180,
+    duration: Number.isFinite(Number(t.duration)) && Number(t.duration) > 0 ? Number(t.duration) : 0,
     cover: rawCover || getFallbackCover(title, artist),
     src: t.url || t.src || '',
     liked: favoriteTracks.some(f => f.id === t.id || (f.title === title && f.artist === artist))
@@ -4361,7 +4414,7 @@ function getVkTracksSignature(tracks) {
   if (!Array.isArray(tracks) || tracks.length === 0) return '';
   let hash = 2166136261;
   for (const track of tracks) {
-    const key = `${track.owner_id || ''}:${track.id || ''}:${track.title || ''}:${track.artist || ''};`;
+    const key = JSON.stringify([track.owner_id, track.id, track.title, track.artist, track.album, track.cover, track.duration, track.url || track.src]);
     for (let i = 0; i < key.length; i++) {
       hash ^= key.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
@@ -4694,10 +4747,7 @@ function syncVkMusic() {
   }
   showToast("Запрашиваем аудиозаписи и альбомы из VK...", "fa-solid fa-arrows-rotate");
   ipcSend('fetch_vk_tracks');
-  fetch(`${LOCAL_API_BASE}/api/fetch_vk_tracks`, { method: 'POST' }).then(() => {
-    setTimeout(loadSavedSession, 2000);
-    setTimeout(() => loadVkPlaylists(true), 2200);
-  }).catch(() => {});
+  loadVkPlaylists(true);
 }
 
 // Receive messages from audio core backend
@@ -4887,6 +4937,8 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Discord Rich Presence & Async Session Loading
+let vkRefreshPollTimer = null;
+let vkRefreshObserved = false;
 async function loadSavedSession() {
   try {
     const res = await fetch(`${LOCAL_API_BASE}/api/session`);
@@ -4894,6 +4946,20 @@ async function loadSavedSession() {
       const data = await res.json();
       if (data && (data.token || data.connected)) {
         applySession(data);
+      }
+      if (window.MexAndroid && data.connected) {
+        const status = await fetch(`${LOCAL_API_BASE}/api/vk_refresh_status`).then(r => r.json()).catch(() => null);
+        if (status?.refreshing) vkRefreshObserved = true;
+        if (status && !status.refreshing && vkRefreshObserved) {
+          vkRefreshObserved = false;
+          setTimeout(loadSavedSession, 0);
+        }
+        if (status?.refreshing && !vkRefreshPollTimer) {
+          vkRefreshPollTimer = setTimeout(() => {
+            vkRefreshPollTimer = null;
+            loadSavedSession();
+          }, 2000);
+        }
       }
     }
   } catch (e) {

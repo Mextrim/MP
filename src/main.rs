@@ -1639,13 +1639,8 @@ fn fetch_vk_full_data(app_dir: PathBuf, mut session: VkSession, proxy: tao::even
         }
         session.connected = true;
 
-        // 2. Fetch Audio Tracks
-        let mut audio_params = vec![("count", "1000")];
+        // Fetch the complete library, keeping the previous snapshot on a failed page.
         let owner_holder = session.user_id.clone().unwrap_or_default();
-        if !owner_holder.is_empty() {
-            audio_params.push(("owner_id", &owner_holder));
-        }
-
         let uas = [
             "Marusia/1.76.1 (Android 14; ru)",
             "VKAndroidApp/8.62-17852 (Android 14; SDK 34; arm64-v8a; Xiaomi 2201116SG; ru; 2400x1080)",
@@ -1654,41 +1649,36 @@ fn fetch_vk_full_data(app_dir: PathBuf, mut session: VkSession, proxy: tao::even
         ];
 
         let mut tracks_found = Vec::new();
-        if let Some(val) = vk_api_call_with_uas("audio.get", &audio_params, &clean, &uas) {
-            if let Some(err) = val.get("error") {
-                let err_code = err.get("error_code").and_then(|c| c.as_i64()).unwrap_or(0);
-                let err_sub = err.get("error_subcode").and_then(|c| c.as_i64()).unwrap_or(0);
-                let err_msg_str = err.get("error_msg").and_then(|m| m.as_str()).unwrap_or("");
-                log_msg(&format!("VK audio.get error {}:{} - {}", err_code, err_sub, err_msg_str));
+        let mut complete = false;
+        for offset in (0..100_000).step_by(1000) {
+            let offset_text = offset.to_string();
+            let mut params = vec![("count", "1000"), ("offset", offset_text.as_str())];
+            if !owner_holder.is_empty() { params.push(("owner_id", owner_holder.as_str())); }
+            let Some(value) = vk_api_call_with_uas("audio.get", &params, &clean, &uas) else { break };
+            if value.get("error").is_some() { break; }
+            let response = &value["response"];
+            let Some(items) = response.as_array().or_else(|| response["items"].as_array()) else { break };
+            let received = items.len();
+            for it in items {
+                tracks_found.push(serde_json::json!({
+                    "id": it.get("id"), "owner_id": it.get("owner_id"),
+                    "artist": it.get("artist"), "title": it.get("title"),
+                    "duration": it.get("duration"), "url": it.get("url"),
+                    "album": it.get("album"),
+                    "cover": it["album"]["thumb"]["photo_300"].as_str().unwrap_or("")
+                }));
             }
-
-            let items_opt = if let Some(items) = val.get("response").and_then(|r| r.get("items")).and_then(|i| i.as_array()) {
-                Some(items.clone())
-            } else {
-                val.get("response").and_then(|r| r.as_array()).cloned()
-            };
-
-            if let Some(items) = items_opt {
-                if !items.is_empty() {
-                    log_msg(&format!("Loaded {} audio tracks from VK", items.len()));
-                    let compacted: Vec<serde_json::Value> = items.into_iter().map(|it| {
-                        serde_json::json!({
-                            "id": it.get("id"),
-                            "owner_id": it.get("owner_id"),
-                            "artist": it.get("artist"),
-                            "title": it.get("title"),
-                            "duration": it.get("duration"),
-                            "url": it.get("url"),
-                            "album": it.get("album"),
-                        })
-                    }).collect();
-                    tracks_found = compacted;
-                }
+            let total = response["count"].as_u64().unwrap_or(u64::MAX) as usize;
+            if received < 1000 || offset + received >= total {
+                complete = true;
+                break;
             }
         }
-
-        if !tracks_found.is_empty() {
+        if complete && !tracks_found.is_empty() {
+            log_msg(&format!("Loaded {} audio tracks from VK", tracks_found.len()));
             session.tracks = tracks_found;
+        } else if !complete {
+            log_msg("VK library refresh incomplete; keeping previous tracks");
         }
 
         // Save updated session to disk

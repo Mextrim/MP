@@ -62,6 +62,7 @@ public class LocalServer {
     private final Object cacheLock = new Object();
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private volatile boolean running = false;
+    private volatile boolean vkRefreshing = false;
     private ServerSocket serverSocket;
     private volatile String currentTrackJson = "{\"title\":\"MP\",\"artist\":\"MP\",\"album\":\"\",\"cover\":\"\",\"duration\":0,\"current_time\":0,\"is_playing\":false}";
 
@@ -284,6 +285,10 @@ public class LocalServer {
                 sendJson(out, loadSession().toString());
                 return;
             }
+            if (path.equals("/api/vk_refresh_status")) {
+                sendJson(out, "{\"refreshing\":" + vkRefreshing + "}");
+                return;
+            }
             if (path.equals("/api/save_token")) {
                 handleSaveToken(body);
                 sendJson(out, "{\"status\":\"ok\"}");
@@ -295,7 +300,7 @@ public class LocalServer {
                 return;
             }
             if (path.equals("/api/fetch_vk_tracks")) {
-                pool.execute(new RefreshRunnable(this, loadSession()));
+                refreshVkData(loadSession());
                 sendJson(out, "{\"status\":\"ok\"}");
                 return;
             }
@@ -1106,6 +1111,7 @@ public class LocalServer {
             sess.put("connected", true);
             if (!uid.isEmpty()) sess.put("user_id", uid);
             saveSession(sess);
+            vkRefreshing = true;
             pool.execute(new RefreshRunnable(this, sess));
         } catch (Exception ignored) {}
     }
@@ -1113,6 +1119,7 @@ public class LocalServer {
     void refreshVkData(JSONObject sess) {
         String token = sess.optString("token", "").trim();
         if (token.isEmpty()) return;
+        vkRefreshing = true;
         try {
             String uRes = vkApiCall("users.get", "fields=photo_100&access_token=" + enc(token) + "&v=5.131");
             if (uRes != null) {
@@ -1130,15 +1137,31 @@ public class LocalServer {
                     saveSession(sess);
                 }
             }
-            String aRes = vkApiCall("audio.get", "count=1000&access_token=" + enc(token) + "&v=5.131");
-            if (aRes != null) {
-                JSONArray tracks = extractAudioItems(aRes);
-                if (tracks.length() > 0) {
-                    sess.put("tracks", tracks);
-                    saveSession(sess);
+            JSONArray tracks = new JSONArray();
+            boolean complete = false;
+            for (int offset = 0; offset < 100000; offset += 1000) {
+                String raw = vkApiCall("audio.get", "count=1000&offset=" + offset + "&access_token=" + enc(token) + "&v=5.131");
+                if (raw == null) break;
+                JSONObject root = new JSONObject(raw);
+                JSONObject response = root.optJSONObject("response");
+                JSONArray items = response != null ? response.optJSONArray("items") : root.optJSONArray("response");
+                if (items == null) break;
+                JSONArray page = extractAudioItems(raw);
+                for (int i = 0; i < page.length(); i++) tracks.put(page.get(i));
+                long total = response != null ? response.optLong("count", Long.MAX_VALUE) : Long.MAX_VALUE;
+                if (items.length() < 1000 || offset + items.length() >= total) {
+                    complete = true;
+                    break;
                 }
             }
-        } catch (Exception ignored) {}
+            if (complete && tracks.length() > 0) {
+                sess.put("tracks", tracks);
+                saveSession(sess);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            vkRefreshing = false;
+        }
     }
 
     private String fetchVkPlaylists() {

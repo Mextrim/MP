@@ -13,7 +13,7 @@ use native_audio::{Command as AudioCommand, Event as AudioEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet, VecDeque},
     fs,
     path::PathBuf,
     process::Command,
@@ -90,6 +90,7 @@ enum Message {
     UpdateCheck(Value),
     UpdatePrepared(Value),
     Cover(u64, Option<egui::ColorImage>),
+    TrackThumbnail(String, Option<egui::ColorImage>),
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -160,6 +161,9 @@ struct App {
     discord_signal: discord::WakeSignal,
     cover: Option<egui::TextureHandle>,
     pending_cover: Option<egui::ColorImage>,
+    thumbnails: HashMap<String, Option<egui::TextureHandle>>,
+    thumbnail_order: VecDeque<String>,
+    thumbnail_pending: HashSet<String>,
     widget_available: bool,
     output_devices: Vec<String>,
     pending_seek: Option<f64>,
@@ -261,6 +265,9 @@ impl App {
             discord_signal,
             cover: None,
             pending_cover: None,
+            thumbnails: HashMap::new(),
+            thumbnail_order: VecDeque::new(),
+            thumbnail_pending: HashSet::new(),
             widget_available,
             output_devices,
             pending_seek: None,
@@ -544,7 +551,7 @@ impl App {
             Message::VkLogin(r)
         });
     }
-    fn handle_messages(&mut self) {
+    fn handle_messages(&mut self, ctx: &egui::Context) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Message::Search(seq, src, result) if seq == self.search_seq => match result {
@@ -705,6 +712,15 @@ impl App {
                         // Uploaded to the renderer during the next UI frame.
                         self.pending_cover = Some(img);
                     }
+                }
+                Message::TrackThumbnail(url, image) => {
+                    self.thumbnail_pending.remove(&url);
+                    let texture = image.map(|img| ctx.load_texture(&url, img, egui::TextureOptions::LINEAR));
+                    if self.thumbnails.len() >= 256 {
+                        if let Some(old) = self.thumbnail_order.pop_front() { self.thumbnails.remove(&old); }
+                    }
+                    self.thumbnail_order.push_back(url.clone());
+                    self.thumbnails.insert(url, texture);
                 }
                 _ => (),
             }
@@ -963,6 +979,29 @@ impl App {
             self.page = Page::Radio;
         }
     }
+    fn track_thumbnail(&mut self, url: &str) -> Option<egui::TextureHandle> {
+        if !url.starts_with("https://") { return None; }
+        if let Some(texture) = self.thumbnails.get(url) { return texture.clone(); }
+        if self.thumbnail_pending.len() >= 4 || !self.thumbnail_pending.insert(url.to_owned()) {
+            return None;
+        }
+        let url = url.to_owned();
+        self.task(move || {
+            let image = (|| {
+                use std::io::Read;
+                let response = ureq::get(&url).config()
+                    .timeout_global(Some(Duration::from_secs(8))).build().call().ok()?;
+                let mut bytes = Vec::new();
+                response.into_body().into_reader().take(4 * 1024 * 1024).read_to_end(&mut bytes).ok()?;
+                let image = image::load_from_memory(&bytes).ok()?.thumbnail(88, 88).to_rgba8();
+                let (width, height) = image.dimensions();
+                Some(egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], image.as_raw()))
+            })();
+            Message::TrackThumbnail(url, image)
+        });
+        None
+    }
+
     fn track_list(&mut self, ui: &mut egui::Ui, tracks: Vec<Track>) {
         if tracks.is_empty() {
             ui.label(RichText::new("Список пуст").color(Color32::GRAY));
@@ -979,6 +1018,7 @@ impl App {
             }
             let current = self.current.as_ref().is_some_and(|c| c.id == t.id);
             let fav = self.settings.favorites.iter().any(|f| f.id == t.id);
+            let thumbnail = self.track_thumbnail(&t.cover);
             let fill = if current {
                 Color32::from_rgb(39, 59, 61)
             } else if i % 2 == 0 {
@@ -993,6 +1033,14 @@ impl App {
                     .inner_margin(8)
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
+                            if let Some(texture) = thumbnail {
+                                ui.image((texture.id(), egui::vec2(36.0, 36.0)));
+                            } else {
+                                let (rect, _) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                                ui.painter().rect_filled(rect, 6, Color32::from_rgb(44, 58, 68));
+                                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "♪",
+                                    egui::FontId::proportional(17.0), accent);
+                            }
                             if ui
                                 .add_sized(
                                     [32.0, 32.0],
@@ -1021,7 +1069,9 @@ impl App {
                                 if title.double_clicked() {
                                     action = Some(RowAction::Play(i));
                                 }
-                                ui.label(RichText::new(&t.artist).size(12.0).color(Color32::GRAY));
+                                ui.label(RichText::new(format!("{} · {}", t.artist,
+                                    if t.source == "yandex" { "Яндекс" } else if t.source == "vk" { "VK" } else { "Радио" }))
+                                    .size(12.0).color(Color32::GRAY));
                             });
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -1476,7 +1526,7 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        self.handle_messages();
+        self.handle_messages(ctx);
         if self.update_deadline.is_some_and(|at| Instant::now() >= at)
             && matches!(self.playback, Playback::Stopped | Playback::Paused) {
             self.update_deadline = None;

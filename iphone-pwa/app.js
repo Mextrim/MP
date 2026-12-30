@@ -361,7 +361,7 @@ function compactVkTrack(item) {
     id: String(item.id || ''), owner_id: String(item.owner_id || ''),
     artist: String(item.artist || 'Неизвестный исполнитель'), title: String(item.title || 'Без названия'),
     duration: Number(item.duration || 0), src: String(item.url || ''),
-    cover: String(thumb.photo_300 || thumb.photo_270 || thumb.photo_68 || item.cover || ''),
+    cover: String(item.cover || thumb.photo_600 || thumb.photo_300 || thumb.photo_270 || thumb.photo_135 || thumb.photo_68 || ''),
     album: String(album.title || item.album_title || 'VK Музыка')
   };
 }
@@ -377,9 +377,9 @@ function renderVkTracks(tracks, append = false) {
     const isMine = String(track.owner_id) === String(state.vkUserId);
     const cover = track.cover || './icon-180.png';
     return `<article class="vk-track${isPlaying ? ' playing' : ''}" data-vk-index="${index}">
-      <img class="vk-track-cover" src="${safeText(cover)}" alt="" loading="lazy" onerror="this.src='./icon-180.png'">
-      <span class="vk-track-info"><strong>${safeText(track.title)}</strong><small>${safeText(track.artist)}</small></span>
-      <span class="vk-track-duration">${formatDuration(track.duration)}</span>
+      <img class="vk-track-cover" src="${safeText(cover)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='./icon-180.png'">
+      <span class="vk-track-info"><strong>${safeText(track.title)}</strong><small>${safeText(track.artist)} · VK</small></span>
+      <span class="vk-track-duration">${track.duration > 0 ? formatDuration(track.duration) : '—'}</span>
       <button class="vk-track-play" data-action="vk-play" aria-label="Слушать ${safeText(track.title)}"><i class="fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'}" aria-hidden="true"></i></button>
       ${isMine ? '' : `<button class="vk-track-add" data-action="vk-add" aria-label="Добавить в мою музыку" title="Добавить в мою музыку"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>`}
     </article>`;

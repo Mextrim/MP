@@ -531,15 +531,25 @@ fn refresh_vk_data() {
             }
         }
     }
-    if let Some(root) = vk_api_call("audio.get", &[("count", "1000".into())]) {
-        let tracks = audio_items(&root);
-        if !tracks.is_empty() {
+    let mut tracks = Vec::new();
+    let mut complete = false;
+    for offset in (0..100_000).step_by(1000) {
+        let Some(root) = vk_api_call("audio.get", &[("count", "1000".into()), ("offset", offset.to_string())]) else { break };
+        let response = &root["response"];
+        let Some(items) = response.as_array().or_else(|| response["items"].as_array()) else { break };
+        let received = items.len();
+        tracks.extend(audio_items(&root));
+        if received < 1000 || offset + received >= response["count"].as_u64().unwrap_or(u64::MAX) as usize {
+            complete = true;
+            break;
+        }
+    }
+    if complete && !tracks.is_empty() {
             let mut state = session().lock().unwrap();
             if let Some(obj) = state.as_object_mut() {
                 obj.insert("tracks".into(), tracks.into());
             }
             let _ = fs::write(session_path(), state.to_string());
-        }
     }
 }
 

@@ -111,9 +111,12 @@ final class YandexMusic {
         if (!id(albumId)) albumId = "";
         String cover = t.optString("coverUri", "");
         if (cover.isEmpty() && album != null) cover = album.optString("coverUri", "");
-        if (!cover.isEmpty()) cover = "https://" + cover.replaceFirst("^https://", "").replace("%%", "400x400");
+        cover = coverUrl(cover);
+        String title = t.optString("title");
+        String version = t.optString("version", "");
+        if (!version.isEmpty() && !title.contains(version)) title += " (" + version + ")";
         return object("id", "ym-" + trackId, "source", "yandex", "yandexId", trackId,
-            "yandexAlbumId", albumId, "title", t.optString("title"), "artist", names.toString(),
+            "yandexAlbumId", albumId, "title", title, "artist", names.toString(),
             "album", album == null ? "" : album.optString("title"), "cover", cover,
             "duration", t.optLong("durationMs") / 1000.0,
             "src", "/api/yandex/stream?id=" + trackId + "&album=" + albumId);
@@ -133,7 +136,7 @@ final class YandexMusic {
     }
     private static String coverUrl(String raw) {
         if (raw == null || raw.isEmpty() || raw.matches(".*\\s.*")) return "";
-        return "https://" + raw.replaceFirst("^https?://", "").replace("%%", "400x400");
+        return "https://" + raw.replaceFirst("^https?://", "").replaceFirst("^//", "").replace("%%", "400x400");
     }
     private static JSONObject collectionItem(JSONObject v, String type) {
         if (v == null) return null;

@@ -112,7 +112,7 @@ pub fn vk_library(token: &str) -> Result<Vec<Track>, String> {
         )?;
         let page = vk_tracks(&data);
         let count = data["count"].as_u64().unwrap_or(0) as usize;
-        let n = page.len();
+        let n = data.as_array().or_else(|| data["items"].as_array()).map_or(0, Vec::len);
         tracks.extend(page);
         if n < 1000 || offset + 1000 >= count {
             break;

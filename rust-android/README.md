@@ -1,6 +1,6 @@
 # MP (MEX PLAYER) Android — Rust edition
 
-Application identity: `com.mexplayer.android`, version `0.0.5` (build 20). It installs
+Application identity: `com.mexplayer.android`, version `0.0.6` (build 21). It installs
 alongside the previous MP (MEX PLAYER) package and targets Android 17 (API 37), with
 Android 5.0 (API 21) as the current minimum supported version. The universal
 APK includes 64-bit and 32-bit ARM support.
@@ -42,5 +42,5 @@ Windows release tags:
 
 ```text
 Android-Package: com.mexplayer.android
-Android-Version: 0.0.5
+Android-Version: 0.0.6
 ```

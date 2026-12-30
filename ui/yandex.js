@@ -163,8 +163,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function mapYandexTrack(track) {
-  return { ...track, src: `${LOCAL_API_BASE}/api/yandex/stream?id=${encodeURIComponent(track.yandexId)}&album=${encodeURIComponent(track.yandexAlbumId || '')}`,
-    cover: track.cover || getFallbackCover(track.title, track.artist) };
+  const title = track.title || 'Без названия';
+  const artist = track.artist || 'Неизвестный исполнитель';
+  return { ...track, title, artist, source: 'yandex',
+    src: `${LOCAL_API_BASE}/api/yandex/stream?id=${encodeURIComponent(track.yandexId)}&album=${encodeURIComponent(track.yandexAlbumId || '')}`,
+    cover: track.cover || getFallbackCover(title, artist) };
 }
 
 function setYandexAccount(connected, name = '') {

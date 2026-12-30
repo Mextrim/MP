@@ -245,9 +245,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .vk-track-cover { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(140deg, #2c83f5, #7757ef); object-fit: cover; }
 .vk-track-info { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .vk-track-info strong, .vk-track-info small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vk-track-info strong { font-size: 10px; }
-.vk-track-info small { color: var(--muted); font-size: 9px; }
-.vk-track-duration { flex: 0 0 auto; color: #858da2; font-size: 8px; }
+.vk-track-info strong { font-size: 13px; }
+.vk-track-info small { color: var(--muted); font-size: 11px; }
+.vk-track-duration { flex: 0 0 auto; color: #858da2; font-size: 11px; }
 .vk-track-play, .vk-track-add { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border: 1px solid var(--active-line); border-radius: 50%; background: var(--active-bg); color: var(--text); font-size: 12px; }
 .vk-track-play i, .vk-track-add i { font-size: 11px; }
 .vk-track-add { border-radius: 11px; background: transparent; color: #9ca6bc; font-size: 17px; }
