@@ -1,12 +1,92 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const audio = $('#audioPlayer');
-const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, tvoeFmTrack: null, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false };
-const playbackOptions = { shuffle: false, repeat: 'off', history: [], played: [], sleepDeadline: 0, sleepTimer: 0 };
+let audio = $('#audioPlayer');
+let activeHls = null;
+let audioHandoff = null;
+const audioListeners = [];
+function onAudio(event, handler) {
+  const listener = e => { if (e.currentTarget === audio) handler(e); };
+  audioListeners.push([event, listener]);
+  audio.addEventListener(event, listener);
+}
+function finishHandoff() {
+  if (!audioHandoff) return;
+  const handoff = audioHandoff;
+  audioHandoff = null;
+  clearInterval(handoff.timer);
+  clearTimeout(handoff.timeout);
+  handoff.outgoing.pause();
+  handoff.outgoing.removeAttribute('src');
+  handoff.outgoing.load();
+  handoff.outgoing.remove();
+  if (canSetAudioVolume) audio.volume = state.volume;
+}
+function prepareHandoff(src, allow) {
+  finishHandoff();
+  if (!allow || !playbackOptions.fade || !canSetAudioVolume || !state.volume ||
+      audio.paused || audio.ended || activeHls || /\.m3u8(?:[?#]|$)/i.test(src)) return;
+  const outgoing = audio;
+  const incoming = document.createElement('audio');
+  incoming.preload = 'none';
+  incoming.setAttribute('playsinline', '');
+  outgoing.removeAttribute('id');
+  incoming.id = 'audioPlayer';
+  outgoing.after(incoming);
+  audio = incoming;
+  audioListeners.forEach(([event, listener]) => incoming.addEventListener(event, listener));
+  incoming.volume = 0;
+  audioHandoff = { outgoing, initial: outgoing.volume, timer: 0, timeout: setTimeout(finishHandoff, 5000) };
+}
+function startHandoff() {
+  const handoff = audioHandoff;
+  if (!handoff || handoff.timer) return;
+  clearTimeout(handoff.timeout);
+  const start = Date.now();
+  handoff.timer = setInterval(() => {
+    if (audioHandoff !== handoff) return;
+    const t = Math.min(1, (Date.now() - start) / 1200);
+    handoff.outgoing.volume = Math.max(0, Math.min(1, handoff.initial * Math.cos(t * Math.PI / 2)));
+    audio.volume = Math.max(0, Math.min(1, state.volume * Math.sin(t * Math.PI / 2)));
+    if (t >= 1) finishHandoff();
+  }, 30);
+}
+function clearHls() {
+  if (activeHls) { activeHls.destroy(); activeHls = null; }
+}
+function setSource(src, allowFade = false, onReady = () => {}) {
+  prepareHandoff(src, allowFade);
+  clearHls();
+  const element = audio;
+  if (/\.m3u8(?:[?#]|$)/i.test(src) && window.Hls?.isSupported()) {
+    const hls = new Hls({ enableWorker: true });
+    activeHls = hls;
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      if (activeHls !== hls || audio !== element) return;
+      hls.currentLevel = MexPlayback.qualityLevel(hls.levels, state.currentType === 'vk' ? playbackOptions.quality : 'auto');
+      onReady();
+    });
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (data.fatal && activeHls === hls) {
+        clearHls();
+        finishHandoff();
+        toast('Не удалось загрузить HLS-поток.');
+      }
+    });
+    hls.loadSource(src);
+    hls.attachMedia(element);
+  } else {
+    element.src = src;
+    onReady();
+  }
+}
+const state = { stations: [], genre: 'all', query: '', favorites: new Set(), currentId: null, currentType: null, toastTimer: 0, volume: 1, tvoeFmTrack: null, installPrompt: null, vkToken: '', vkUserId: '', vkMode: 'mine', vkTracks: [], vkOffset: 0, vkTotal: 0, vkPlaylists: [], vkSelectedPlaylist: null, vkSearchQuery: '', vkQueue: [], vkQueueIndex: -1, vkJsonpSeq: 0, vkRefreshPending: false, vkInitialized: false, localTracks: [], localIndex: -1 };
+const playbackOptions = { shuffle: false, repeat: 'off', quality: 'auto', fade: true, history: [], played: [], sleepDeadline: 0, sleepTimer: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem('mex-mobile-playback') || '{}');
   playbackOptions.shuffle = saved.shuffle === true;
   if (['off', 'all', 'one'].includes(saved.repeat)) playbackOptions.repeat = saved.repeat;
+  if (['auto', 'high', 'medium', 'low'].includes(saved.quality)) playbackOptions.quality = saved.quality;
+  if (typeof saved.fade === 'boolean') playbackOptions.fade = saved.fade;
 } catch { /* optional */ }
 const themeKeys = ['midnight', 'neon', 'emerald', 'sunset', 'arctic'];
 const themeColors = { midnight: '#0b0c12', neon: '#0d0915', emerald: '#08110f', sunset: '#120d0b', arctic: '#edf2fb' };
@@ -56,13 +136,15 @@ function toast(message) {
 function activeSourceId() { return state.currentId; }
 
 function updateTransportControls() {
-  const canSkip = state.currentType === 'vk' && state.vkQueue.length > 1;
+  const canSkip = (state.currentType === 'vk' && state.vkQueue.length > 1) ||
+    (state.currentType === 'local' && state.localTracks.length > 1);
   $('#previousButton').disabled = !canSkip;
   $('#nextButton').disabled = !canSkip;
   $('#volumeButton').classList.toggle('muted', canSetAudioVolume && state.volume === 0);
 }
 
 function setPlayerVolume(value) {
+  finishHandoff();
   state.volume = Math.max(0, Math.min(1, Number(value)));
   if (!canSetAudioVolume) return;
   audio.volume = state.volume;
@@ -152,7 +234,7 @@ async function playStation(station) {
   if (state.currentId === station.id && !audio.paused) { audio.pause(); return; }
   state.currentId = station.id;
   state.currentType = 'radio';
-  audio.src = station.src;
+  setSource(station.src, false, () => audio.play().catch(() => toast('Нажмите «Воспроизвести», чтобы начать эфир.')));
   $('#playerArt').src = station.cover;
   const liveTrack = station.id === 'tvoefm' ? state.tvoeFmTrack : null;
   $('#playerTitle').textContent = liveTrack?.title || station.title;
@@ -161,8 +243,6 @@ async function playStation(station) {
   $('#playButton').disabled = false;
   setMediaSession(liveTrack?.title || station.title, liveTrack ? `${liveTrack.artist ? `${liveTrack.artist} · ` : ''}${station.title}` : station.subtitle, station.cover);
   renderStations();
-  try { await audio.play(); }
-  catch { toast('Нажмите «Воспроизвести», чтобы начать эфир.'); }
   updatePlayerButtons();
 }
 
@@ -495,12 +575,13 @@ function playVkTrack(track, queue = state.vkTracks) {
   }
   const key = `${track.owner_id}_${track.id}`;
   if (state.currentType === 'vk' && state.currentId === key && !audio.paused) { audio.pause(); return; }
+  const allowFade = ['vk', 'local'].includes(state.currentType);
   state.currentId = key;
   state.currentType = 'vk';
   state.vkQueue = queue;
   state.vkQueueIndex = queue.findIndex(item => `${item.owner_id}_${item.id}` === key);
   state.vkRefreshPending = false;
-  audio.src = track.src;
+  setSource(track.src, allowFade, () => audio.play().catch(() => toast('VK не открыл этот трек. Попробуйте обновить список или выбрать другой.')));
   $('#playerArt').src = track.cover || './icon-180.png';
   $('#playerTitle').textContent = track.title;
   $('#playerSubtitle').textContent = track.artist;
@@ -508,7 +589,6 @@ function playVkTrack(track, queue = state.vkTracks) {
   $('#playButton').disabled = false;
   setMediaSession(track.title, track.artist, track.cover || './icon-512.png');
   renderVkTracks(state.vkTracks);
-  audio.play().catch(() => toast('VK не открыл этот трек. Попробуйте обновить список или выбрать другой.'));
 }
 
 function playNextVkTrack(direction, automatic = false) {
@@ -536,10 +616,70 @@ function playNextVkTrack(direction, automatic = false) {
 
 function playNextTrack() {
   if (state.currentType === 'vk') playNextVkTrack(1);
+  else if (state.currentType === 'local') playLocalNext(1);
 }
 function playPreviousTrack() {
   if (state.currentType === 'vk') playNextVkTrack(-1);
+  else if (state.currentType === 'local') playLocalNext(-1);
 }
+
+function playLocal(index) {
+  const track = state.localTracks[index];
+  if (!track) return;
+  if (state.currentType === 'local' && state.localIndex === index && !audio.paused) { audio.pause(); return; }
+  const allowFade = ['local', 'vk'].includes(state.currentType);
+  state.currentType = 'local';
+  state.currentId = track.url;
+  state.localIndex = index;
+  setSource(track.url, allowFade, () => audio.play().catch(() => toast('Этот формат не поддерживается браузером.')));
+  $('#playerArt').src = './icon-180.png';
+  $('#playerTitle').textContent = track.name;
+  $('#playerSubtitle').textContent = 'Локальный файл';
+  $('#liveLabel').textContent = 'ЛОКАЛЬНЫЙ ТРЕК';
+  $('#playButton').disabled = false;
+  setMediaSession(track.name, 'Локальный файл', './icon-512.png');
+  renderLocalTracks();
+}
+function playLocalNext(direction, automatic = false) {
+  const index = MexPlayback.nextIndex({ length: state.localTracks.length, index: state.localIndex, direction,
+    automatic, repeat: playbackOptions.repeat, shuffle: playbackOptions.shuffle });
+  if (index < 0) return;
+  if (index === state.localIndex) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  } else playLocal(index);
+}
+function renderLocalTracks() {
+  $('#localTrackList').innerHTML = state.localTracks.map((track, index) =>
+    `<button class="local-track" data-local-index="${index}"><i class="fa-solid ${state.currentType === 'local' && state.localIndex === index && !audio.paused ? 'fa-pause' : 'fa-play'}" aria-hidden="true"></i><span>${safeText(track.name)}</span></button>`
+  ).join('');
+}
+$('#localFiles').addEventListener('change', event => {
+  const files = [...event.target.files];
+  if (!files.length) return;
+  if (state.currentType === 'local') {
+    finishHandoff();
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    state.currentType = null;
+    state.currentId = null;
+    state.localIndex = -1;
+    $('#playButton').disabled = true;
+    $('#playerTitle').textContent = 'Выберите трек';
+    $('#playerSubtitle').textContent = 'MP';
+    $('#liveLabel').textContent = 'ГОТОВ К ВОСПРОИЗВЕДЕНИЮ';
+  }
+  state.localTracks.forEach(track => URL.revokeObjectURL(track.url));
+  state.localTracks = files.map(file => ({ name: file.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(file) }));
+  state.localIndex = -1;
+  renderLocalTracks();
+  event.target.value = '';
+});
+$('#localTrackList').addEventListener('click', event => {
+  const button = event.target.closest('[data-local-index]');
+  if (button) playLocal(Number(button.dataset.localIndex));
+});
 
 async function refreshVkStream() {
   if (state.currentType !== 'vk' || state.vkRefreshPending || !state.vkToken) return;
@@ -553,8 +693,7 @@ async function refreshVkStream() {
     const updated = compactVkTrack(item);
     state.vkQueue = state.vkQueue.map(track => `${track.owner_id}_${track.id}` === key ? updated : track);
     if (state.vkQueueIndex >= 0) state.vkQueue[state.vkQueueIndex] = updated;
-    audio.src = updated.src;
-    await audio.play();
+    setSource(updated.src, false, () => audio.play().catch(() => toast('Не удалось воспроизвести трек VK.')));
   } catch { toast('VK не обновил ссылку. Выберите трек ещё раз.'); }
   finally { state.vkRefreshPending = false; }
 }
@@ -623,7 +762,10 @@ $('#filters').addEventListener('click', event => {
 });
 $('#stationSearch').addEventListener('input', event => { state.query = event.target.value; renderStations(); });
 $$('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
-$('#playButton').addEventListener('click', () => audio.paused ? audio.play().catch(() => {}) : audio.pause());
+$('#playButton').addEventListener('click', () => {
+  if (audio.paused) audio.play().catch(() => toast('Не удалось начать воспроизведение.'));
+  else { finishHandoff(); audio.pause(); }
+});
 $('#previousButton').addEventListener('click', playPreviousTrack);
 $('#nextButton').addEventListener('click', playNextTrack);
 $('#volumeButton').addEventListener('click', event => {
@@ -700,26 +842,29 @@ $('#vkMoreButton').addEventListener('click', () => {
   loadVkMore();
 });
 
-audio.addEventListener('play', updatePlayerButtons);
-audio.addEventListener('pause', updatePlayerButtons);
-audio.addEventListener('volumechange', () => {
-  if (!canSetAudioVolume) return;
+onAudio('playing', () => { startHandoff(); updatePlayerButtons(); renderLocalTracks(); });
+onAudio('play', updatePlayerButtons);
+onAudio('pause', () => { finishHandoff(); updatePlayerButtons(); renderLocalTracks(); });
+onAudio('volumechange', () => {
+  if (!canSetAudioVolume || audioHandoff) return;
   state.volume = audio.volume;
   $('#volumeSlider').value = String(Math.round(state.volume * 100));
   updateTransportControls();
 });
-audio.addEventListener('ended', () => {
+onAudio('ended', () => {
   if (state.currentType === 'vk') playNextVkTrack(1, true);
+  else if (state.currentType === 'local') playLocalNext(1, true);
   updatePlayerButtons();
 });
-audio.addEventListener('error', () => {
+onAudio('error', () => {
+  finishHandoff();
   if (!audio.src) return;
   if (state.currentType === 'vk') refreshVkStream();
   else toast('Не удалось подключиться к потоку. Попробуйте ещё раз.');
 });
 
 function savePlaybackOptions() {
-  try { localStorage.setItem('mex-mobile-playback', JSON.stringify({ shuffle: playbackOptions.shuffle, repeat: playbackOptions.repeat })); } catch { /* optional */ }
+  try { localStorage.setItem('mex-mobile-playback', JSON.stringify({ shuffle: playbackOptions.shuffle, repeat: playbackOptions.repeat, quality: playbackOptions.quality, fade: playbackOptions.fade })); } catch { /* optional */ }
   $('#shuffleButton').textContent = 'Перемешивание · ' + (playbackOptions.shuffle ? 'вкл.' : 'выкл.');
   $('#shuffleButton').setAttribute('aria-pressed', String(playbackOptions.shuffle));
   $('#repeatButton').textContent = 'Повтор · ' + ({ off: 'выкл.', all: 'все', one: 'один' })[playbackOptions.repeat];
@@ -730,7 +875,7 @@ function showPlaybackOptions(show) {
   if (show) showVolumePanel(false);
 }
 function updateSeek() {
-  const available = state.currentType === 'vk' && Number.isFinite(audio.duration) && audio.duration > 0;
+  const available = ['vk', 'local'].includes(state.currentType) && Number.isFinite(audio.duration) && audio.duration > 0;
   $('#seekLabel').classList.toggle('hidden', !available);
   if (available) $('#seekSlider').value = String(Math.round(audio.currentTime / audio.duration * 100));
 }
@@ -774,8 +919,20 @@ $('#sleepSelect').addEventListener('change', event => {
   $('#sleepStatus').textContent = '';
   checkSleepTimer();
 });
-audio.addEventListener('timeupdate', updateSeek);
-audio.addEventListener('durationchange', updateSeek);
+onAudio('timeupdate', updateSeek);
+onAudio('durationchange', updateSeek);
+$('#vkQuality').value = playbackOptions.quality;
+$('#vkQuality').addEventListener('change', event => {
+  playbackOptions.quality = event.target.value;
+  if (activeHls && state.currentType === 'vk') activeHls.currentLevel = MexPlayback.qualityLevel(activeHls.levels, playbackOptions.quality);
+  savePlaybackOptions();
+});
+$('#fadeEnabled').checked = playbackOptions.fade;
+$('#fadeEnabled').addEventListener('change', event => {
+  playbackOptions.fade = event.target.checked;
+  if (!playbackOptions.fade) finishHandoff();
+  savePlaybackOptions();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && playbackOptions.sleepDeadline) {
     clearTimeout(playbackOptions.sleepTimer);

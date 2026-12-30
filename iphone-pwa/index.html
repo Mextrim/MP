@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=2.0.0">
+  <link rel="stylesheet" href="./style.css?v=2.1.0">
   <title>MP 2.0 (Mex Player)</title>
 </head>
 <body>
@@ -46,7 +46,7 @@
       </div>
     </header>
 
-    <section class="install-card" id="installCard">
+    <section class="install-card collapsed" id="installCard">
       <button class="dismiss" id="dismissInstall" aria-label="Скрыть">×</button>
       <span class="eyebrow">ВАШ МУЗЫКАЛЬНЫЙ ПЛЕЕР</span>
       <h1>Музыка<br>в твоём ритме</h1>
@@ -59,6 +59,7 @@
       <button class="tab active" data-view="radio"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Радио</button>
       <button class="tab" data-view="favorites"><i class="fa-solid fa-heart" aria-hidden="true"></i> Избранное</button>
       <button class="tab" data-view="vk"><i class="fa-solid fa-music" aria-hidden="true"></i> VK Музыка</button>
+      <button class="tab" data-view="local"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Файлы</button>
     </nav>
 
     <section class="view active" id="radioView">
@@ -109,7 +110,7 @@
       <div class="vk-library hidden" id="vkLibrary">
         <div class="vk-profile-row"><span class="vk-user-mark"><i class="fa-brands fa-vk" aria-hidden="true"></i></span><span class="vk-profile-info"><strong id="vkProfileName">VK подключён</strong><small>Ваш аккаунт</small></span><button class="vk-disconnect" id="vkDisconnectButton">Отключить</button></div>
         <div class="vk-subtabs" id="vkSubtabs">
-          <button class="vk-subtab active" data-vk-mode="mine">Моя музыка</button>
+          <button class="vk-subtab active" data-vk-mode="mine">Коллекция</button>
           <button class="vk-subtab" data-vk-mode="search">Поиск</button>
           <button class="vk-subtab" data-vk-mode="popular">Популярное</button>
         </div>
@@ -122,6 +123,15 @@
         <div class="vk-track-list" id="vkTrackList"></div>
         <button class="vk-more hidden" id="vkMoreButton">Показать ещё</button>
       </div>
+    </section>
+
+    <section class="view" id="localView">
+      <div class="section-heading"><div><span class="eyebrow">НА УСТРОЙСТВЕ</span><h2>Локальные треки</h2></div></div>
+      <label class="install-button file-picker"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Выбрать аудиофайлы
+        <input id="localFiles" type="file" accept="audio/*,.flac,.m4a,.mp3,.ogg,.wav" multiple>
+      </label>
+      <p class="local-note">Файлы остаются на устройстве. После закрытия страницы их нужно выбрать снова.</p>
+      <div class="vk-track-list" id="localTrackList"></div>
     </section>
 
   <footer class="footer-note">Радио и VK требуют интернет. Токен VK хранится только на этом устройстве.</footer>
@@ -164,12 +174,16 @@
       <button id="shuffleButton" aria-pressed="false">Перемешивание · выкл.</button>
       <button id="repeatButton">Повтор · выкл.</button>
       <label>Таймер сна <select id="sleepSelect"><option value="0">Выкл.</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
+      <label>Качество VK <select id="vkQuality"><option value="auto">Авто</option><option value="high">Высокое</option><option value="medium">Среднее</option><option value="low">Низкое</option></select></label>
+      <small>Выбор действует, если VK отдаёт несколько вариантов HLS.</small>
+      <label><input id="fadeEnabled" type="checkbox" checked> Плавные переходы</label>
       <small id="sleepStatus" aria-live="polite"></small>
     </div>
     <audio id="audioPlayer" preload="none" playsinline></audio>
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./playback.js?v=2.0.0" defer></script>
-  <script src="./app.js?v=2.0.0" defer></script>
+  <script src="./hls.min.js" defer></script>
+  <script src="./playback.js?v=2.1.0" defer></script>
+  <script src="./app.js?v=2.1.0" defer></script>
 </body>
 </html>

@@ -25,5 +25,13 @@
     if (automatic && repeat !== 'all') return -1;
     return (candidate + length) % length;
   }
-  return { nextIndex };
+  function qualityLevel(levels, preference) {
+    if (!Array.isArray(levels) || levels.length < 2 || !['low', 'medium', 'high'].includes(preference)) return -1;
+    const ranked = levels.map((level, index) => ({ index, bitrate: Number(level.bitrate || level.averageBitrate) || 0 }))
+      .sort((a, b) => a.bitrate - b.bitrate);
+    if (preference === 'low') return ranked[0].index;
+    if (preference === 'high') return ranked[ranked.length - 1].index;
+    return ranked[Math.floor((ranked.length - 1) / 2)].index;
+  }
+  return { nextIndex, qualityLevel };
 });

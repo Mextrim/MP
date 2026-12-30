@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { nextIndex } = require('./playback.js');
+const { nextIndex, qualityLevel } = require('./playback.js');
 assert.equal(nextIndex({ length: 3, index: 2, automatic: true }), -1);
 assert.equal(nextIndex({ length: 3, index: 2, automatic: true, repeat: 'all' }), 0);
 assert.equal(nextIndex({ length: 3, index: 1, automatic: true, repeat: 'one' }), 1);
@@ -9,3 +9,9 @@ assert.equal(nextIndex({ length: 0, index: -1 }), -1);
 assert.equal(nextIndex({ length: 1, index: 0, automatic: true }), -1);
 assert.equal(nextIndex({ length: 3, index: 1, shuffle: true, automatic: true, played: [0, 1] }, () => 0), 2);
 assert.equal(nextIndex({ length: 3, index: 2, shuffle: true, automatic: true, played: [0, 1, 2] }), -1);
+const levels = [{ bitrate: 192000 }, { bitrate: 64000 }, { bitrate: 128000 }];
+assert.equal(qualityLevel(levels, 'auto'), -1);
+assert.equal(qualityLevel(levels, 'low'), 1);
+assert.equal(qualityLevel(levels, 'medium'), 2);
+assert.equal(qualityLevel(levels, 'high'), 0);
+assert.equal(qualityLevel([{ bitrate: 64000 }], 'high'), -1);
