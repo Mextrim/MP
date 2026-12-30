@@ -1371,7 +1371,8 @@ fn start_obs_server(deps: ObsServerDeps) {
                     } else if clean_path == "/" || clean_path == "/index.html" {
                         let raw_html = get_embedded_asset("/index.html")
                             .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
-                            .unwrap_or_default();
+                            .unwrap_or_default()
+                            .replace("v1.9.17</span>", &format!("v{APP_VERSION}</span>"));
                         let mut session = load_vk_session(&app_dir_clone);
                         session.tracks.clear();
                         let session_json = serde_json::to_string(&session).unwrap_or_else(|_| "{}".to_string());

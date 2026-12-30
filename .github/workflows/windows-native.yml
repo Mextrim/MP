@@ -1,4 +1,4 @@
-name: Windows native Rust
+name: Windows Rust player
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - 'Cargo.lock'
       - 'build.rs'
       - '.cargo/**'
+      - 'ui/**'
       - '.github/workflows/windows-native.yml'
   workflow_dispatch:
 
@@ -21,12 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Test native player
+      - name: Test player
         run: cargo test --locked
-      - name: Build native executable
+      - name: Build executables
         run: cargo build --release --locked
       - uses: actions/upload-artifact@v4
         with:
           name: MexPlayer-Windows-Rust
-          path: target/release/vkplayer.exe
+          path: |
+            target/release/vkplayer.exe
+            target/release/vkplayer-native.exe
           if-no-files-found: error
