@@ -5691,6 +5691,46 @@ let desktopPreparation = null;
 let desktopUpdateReady = false;
 let autoUpdateTimer = null;
 let autoUpdateAttempted = '';
+let androidCheckRequest = null;
+let androidCheckSequence = 0;
+let updateRetryTimer = null;
+
+window.onAndroidGithubCheck = (id, payload) => {
+  if (!androidCheckRequest || androidCheckRequest.id !== id) return;
+  const pending = androidCheckRequest;
+  androidCheckRequest = null;
+  clearTimeout(pending.timer);
+  try { pending.resolve(JSON.parse(payload)); } catch (_) { pending.reject(new Error('bad_response')); }
+};
+
+function requestUpdateCheck() {
+  if (window.MexAndroid && window.MexAndroid.checkGithubUpdates) {
+    return new Promise((resolve, reject) => {
+      const id = String(++androidCheckSequence);
+      const timer = setTimeout(() => {
+        if (androidCheckRequest && androidCheckRequest.id === id) androidCheckRequest = null;
+        reject(new Error('timeout'));
+      }, 55000);
+      androidCheckRequest = { id, timer, resolve, reject };
+      try { window.MexAndroid.checkGithubUpdates(id); } catch (error) {
+        clearTimeout(timer);
+        androidCheckRequest = null;
+        reject(error);
+      }
+    });
+  }
+  return fetch(`${LOCAL_API_BASE}/api/check_update`, { cache: 'no-store' }).then(response => {
+    if (!response.ok) throw new Error('http');
+    return response.json();
+  });
+}
+
+function retryUpdateCheck() {
+  clearTimeout(updateRetryTimer);
+  updateRetryTimer = setTimeout(() => {
+    if (!document.hidden) checkForAppUpdates(false);
+  }, 5 * 60 * 1000);
+}
 
 function stopAutoUpdate() {
   clearInterval(autoUpdateTimer);
@@ -5772,8 +5812,7 @@ async function checkForAppUpdates(manual = false) {
   }
 
   try {
-    const res = await fetch(`${LOCAL_API_BASE}/api/check_update`, { cache: 'no-store' });
-    const data = await res.json();
+    const data = await requestUpdateCheck();
     if (data && data.current_version) {
       const vTxt = `v${data.current_version}`;
       if (verBadge) verBadge.textContent = vTxt;
@@ -5781,13 +5820,17 @@ async function checkForAppUpdates(manual = false) {
       if (tbVer) tbVer.textContent = vTxt;
     }
     if (!data || !data.ok) {
+      retryUpdateCheck();
       if (manual) {
-        if (statusEl) statusEl.textContent = 'Не удалось проверить обновления (проверьте интернет).';
+        if (statusEl) statusEl.textContent = data && data.error === 'rate_limit'
+          ? 'GitHub временно ограничил число запросов. Проверим позже.'
+          : 'Не удалось проверить обновления. Проверьте интернет и повторите позже.';
         showToast('Не удалось проверить обновления на GitHub', 'fa-solid fa-triangle-exclamation');
       }
       return;
     }
 
+    clearTimeout(updateRetryTimer);
     latestUpdateInfo = data;
     if (data.has_update && data.download_url) {
       const needsLegacyReinstall = window.MexAndroid && isVersionOlderThan(data.current_version, '1.9.6');
@@ -5836,6 +5879,7 @@ async function checkForAppUpdates(manual = false) {
       }
     }
   } catch (_) {
+    retryUpdateCheck();
     if (manual) {
       if (statusEl) statusEl.textContent = 'Ошибка соединения при проверке обновлений.';
       showToast('Ошибка проверки обновлений', 'fa-solid fa-triangle-exclamation');

@@ -27,11 +27,13 @@ import java.util.concurrent.Executors;
 
 /** Downloads only this repository's APKs and checks the installed app's signature. */
 final class GithubUpdater {
-    private static final String RELEASES = "https://api.github.com/repos/Mextrim/MP/releases?per_page=100";
-    private static final String DOWNLOAD = "https://github.com/Mextrim/MP/releases/download/";
+    private static final String RELEASES = "https://api.github.com/repos/mextrim/MP/releases?per_page=30";
+    private static final String DOWNLOAD_PATH = "/mextrim/MP/releases/download/";
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static final long MAX_APK = 300L * 1024 * 1024;
     private static volatile boolean awaitingPermission;
+    private static String cachedCheck = "";
+    private static long checkedAt;
 
     private static long versionCode(PackageInfo p) {
         return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
@@ -79,11 +81,19 @@ final class GithubUpdater {
     private static boolean allowedDownload(String s) {
         try {
             URL u = new URL(s);
+            String path = u.getPath();
             return "https".equals(u.getProtocol()) && "github.com".equalsIgnoreCase(u.getHost())
-                && u.getPort() == -1 && u.getUserInfo() == null && s.startsWith(DOWNLOAD);
+                && u.getPort() == -1 && u.getUserInfo() == null
+                && u.getQuery() == null && u.getRef() == null
+                && path.length() > DOWNLOAD_PATH.length()
+                && path.regionMatches(true, 0, DOWNLOAD_PATH, 0, DOWNLOAD_PATH.length());
         } catch (Exception e) { return false; }
     }
-    static JSONObject check(Context context) {
+    static synchronized JSONObject check(Context context) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!cachedCheck.isEmpty() && now - checkedAt < 120000) {
+            try { return new JSONObject(cachedCheck); } catch (Exception ignored) {}
+        }
         JSONObject out = new JSONObject();
         HttpURLConnection c = null;
         try {
@@ -94,7 +104,13 @@ final class GithubUpdater {
             boolean preview = context.getPackageName().endsWith(".preview");
             c = connect(new URL(RELEASES));
             c.setRequestProperty("Accept", "application/vnd.github+json");
-            if (c.getResponseCode() != 200) throw new Exception("GitHub unavailable");
+            int status = c.getResponseCode();
+            if (status != 200) {
+                out.put("ok", false).put("error",
+                    status == 429 || (status == 403 && "0".equals(c.getHeaderField("X-RateLimit-Remaining")))
+                        ? "rate_limit" : "github_http").put("http_status", status);
+                return out;
+            }
             JSONArray releases = new JSONArray(read(c.getInputStream(), 8 * 1024 * 1024));
             String best = current;
             for (int i = 0; i < releases.length(); i++) {
@@ -135,10 +151,19 @@ final class GithubUpdater {
                         .put("release_url", r.optString("html_url", ""));
                 }
             }
+            cachedCheck = out.toString();
+            checkedAt = android.os.SystemClock.elapsedRealtime();
         } catch (Exception e) {
             try { out = new JSONObject().put("ok", false).put("error", "network"); } catch (Exception ignored) {}
         } finally { if (c != null) c.disconnect(); }
         return out;
+    }
+
+    static void checkAsync(MainActivity activity, String requestId) {
+        WORK.execute(() -> {
+            JSONObject result = check(activity.getApplicationContext());
+            activity.runOnUiThread(() -> activity.deliverGithubUpdateCheck(requestId, result.toString()));
+        });
     }
     private static void verify(Context context, File apk, String digest) throws Exception {
         if (digest == null || !digest.matches("sha256:[0-9a-fA-F]{64}"))

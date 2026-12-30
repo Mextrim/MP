@@ -508,6 +508,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    void deliverGithubUpdateCheck(String requestId, String result) {
+        if (isFinishing() || isDestroyed() || webView == null) return;
+        webView.evaluateJavascript("if (window.onAndroidGithubCheck) window.onAndroidGithubCheck(" +
+            org.json.JSONObject.quote(requestId) + "," + org.json.JSONObject.quote(result) + ");", null);
+    }
+
     void updateStatus(String message) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
@@ -521,6 +527,9 @@ public class MainActivity extends Activity {
     private static class AndroidBridge {
         private final MainActivity activity;
         AndroidBridge(MainActivity act) { this.activity = act; }
+
+        @JavascriptInterface
+        public void checkGithubUpdates(String requestId) { GithubUpdater.checkAsync(activity, requestId); }
 
         @JavascriptInterface
         public void prepareGithubUpdate() { GithubUpdater.update(activity, false, null); }

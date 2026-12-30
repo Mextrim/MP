@@ -17,7 +17,7 @@ test('MP (MEX PLAYER) branding assets are wired into the shared interface', () =
 test('update endpoints use the MP (MEX PLAYER) repository', () => {
   for (const path of ['src/updater.rs', 'android/src/com/mexplayer/app/GithubUpdater.java', 'ui/app.js', 'ui/index.html']) {
     const source = fs.readFileSync(path, 'utf8');
-    assert.ok(source.includes('Mextrim/MP'), path);
+    assert.ok(source.toLowerCase().includes('mextrim/mp'), path);
     assert.ok(!source.includes('Mextrim/Mex-Player-VK'), path);
   }
 });

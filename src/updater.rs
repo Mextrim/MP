@@ -2,12 +2,12 @@
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, process::Command,
-    sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
+    sync::{Mutex, OnceLock}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
-const RELEASES: &str = "https://api.github.com/repos/Mextrim/MP/releases?per_page=100";
-const DOWNLOAD: &str = "https://github.com/Mextrim/MP/releases/download/";
+const RELEASES: &str = "https://api.github.com/repos/mextrim/MP/releases?per_page=30";
 const MAX_BYTES: u64 = 300 * 1024 * 1024;
 static PREPARED: Mutex<Option<Prepared>> = Mutex::new(None);
+static CHECKS: OnceLock<Mutex<std::collections::HashMap<String, (Instant, Value)>>> = OnceLock::new();
 
 struct Prepared {
     path: PathBuf,
@@ -26,18 +26,21 @@ fn version(tag: &str) -> Option<(u32, u32, u32)> {
 fn valid_url(s: &str) -> bool {
     let Ok(u) = url::Url::parse(s) else { return false; };
     u.scheme() == "https" && u.host_str() == Some("github.com") && u.port().is_none()
-        && u.username().is_empty() && u.password().is_none() && s.starts_with(DOWNLOAD)
+        && u.username().is_empty() && u.password().is_none()
+        && u.path().get(.."/mextrim/MP/releases/download/".len())
+            .map(|p| p.eq_ignore_ascii_case("/mextrim/MP/releases/download/")) == Some(true)
+        && u.path().len() > "/mextrim/MP/releases/download/".len()
         && u.query().is_none() && u.fragment().is_none()
 }
 
-fn select_release(releases: &Value, current: &str) -> Option<Value> {
+fn select_release(releases: &Value, current: &str, asset_name: &str) -> Option<Value> {
     let current = version(current)?;
     releases.as_array()?.iter().filter(|r| r["draft"] != true && r["prerelease"] != true)
         .filter_map(|r| {
             let tag = r["tag_name"].as_str()?;
             let v = version(tag)?;
             if v <= current { return None; }
-            let asset = r["assets"].as_array()?.iter().find(|a| a["name"] == "VKPlayer.exe")?;
+            let asset = r["assets"].as_array()?.iter().find(|a| a["name"] == asset_name)?;
             let url = asset["browser_download_url"].as_str()?;
             let digest = asset["digest"].as_str()?.strip_prefix("sha256:")?;
             if !valid_url(url) || digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
@@ -51,16 +54,31 @@ fn select_release(releases: &Value, current: &str) -> Option<Value> {
 fn current_string(v: (u32, u32, u32)) -> String { format!("{}.{}.{}", v.0, v.1, v.2) }
 
 pub fn check(current: &str) -> Value {
+    check_for(current, "VKPlayer.exe")
+}
+
+pub fn check_for(current: &str, asset_name: &str) -> Value {
+    let cache = CHECKS.get_or_init(Default::default);
+    let key = format!("{current}:{asset_name}");
+    if let Ok(entries) = cache.lock() {
+        if let Some((at, value)) = entries.get(&key) {
+            if at.elapsed() < Duration::from_secs(120) { return value.clone(); }
+        }
+    }
     let result = (|| {
         let response = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20)))
             .build().new_agent().get(RELEASES).header("User-Agent", "MexPlayer-Windows")
             .header("Accept", "application/vnd.github+json").call().ok()?;
         let body = response.into_body().read_to_string().ok()?;
         let releases: Value = serde_json::from_str(&body).ok()?;
-        Some(select_release(&releases, current).unwrap_or_else(||
+        Some(select_release(&releases, current, asset_name).unwrap_or_else(||
             json!({"ok":true,"platform":"windows","current_version":current,"latest_version":current,"has_update":false})))
     })();
-    result.unwrap_or_else(|| json!({"ok":false,"current_version":current,"error":"network"}))
+    let result = result.unwrap_or_else(|| json!({"ok":false,"current_version":current,"error":"network"}));
+    if result["ok"] == true {
+        if let Ok(mut entries) = cache.lock() { entries.insert(key, (Instant::now(), result.clone())); }
+    }
+    result
 }
 
 fn unique() -> String {
@@ -99,10 +117,14 @@ fn hash_file(path: &Path) -> Result<String, &'static str> {
 }
 
 pub fn prepare(current: &str) -> Value {
+    prepare_for(current, "VKPlayer.exe")
+}
+
+pub fn prepare_for(current: &str, asset_name: &str) -> Value {
     let mut state = match PREPARED.try_lock() {
         Ok(s) => s, Err(_) => return json!({"ok":false,"error":"busy"}),
     };
-    let info = check(current);
+    let info = check_for(current, asset_name);
     if info["has_update"] != true { return json!({"ok":false,"error":"no_update"}); }
     let url = info["download_url"].as_str().unwrap_or("");
     let digest = info["digest"].as_str().unwrap_or("");
@@ -248,6 +270,8 @@ mod tests {
         assert!(version("v3.0.10-preview").is_none());
         assert!(!valid_url("https://github.com.evil.test/Mextrim/MP/releases/download/x"));
         assert!(valid_url("https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"));
+        assert!(valid_url("https://github.com/mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"));
+        assert!(!valid_url("https://github.com/mextrim/MP-other/releases/download/v2.0.3/VKPlayer.exe"));
     }
     #[test] fn origin_required() {
         assert!(allowed_post("POST / HTTP/1.1\r\nHost: 127.0.0.1:37456\r\nOrigin: http://127.0.0.1:37456\r\n\r\n", 37456));
@@ -259,6 +283,6 @@ mod tests {
             {"tag_name":"v2.0.3","assets":[{"name":"VKPlayer.exe","digest":format!("sha256:{}", "a".repeat(64)),
              "browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3/VKPlayer.exe"}]}
         ]);
-        assert_eq!(select_release(&releases, "2.0.2").unwrap()["latest_version"], "2.0.3");
+        assert_eq!(select_release(&releases, "2.0.2", "VKPlayer.exe").unwrap()["latest_version"], "2.0.3");
     }
 }

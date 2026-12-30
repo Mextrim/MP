@@ -974,9 +974,6 @@ async function boot() {
   } catch {
     toast('Не удалось загрузить список радио. Проверьте интернет.');
   }
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-  }
 }
 
 boot();

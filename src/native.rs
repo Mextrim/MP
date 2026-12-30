@@ -4,6 +4,7 @@ mod discord;
 mod native_api;
 mod native_audio;
 mod native_widget;
+mod updater;
 mod yandex;
 
 use eframe::egui::{self, Color32, RichText};
@@ -54,6 +55,7 @@ struct Settings {
     equalizer: [f32; 10],
     widget_style: usize,
     output_device: String,
+    auto_updates: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -69,6 +71,7 @@ impl Default for Settings {
             equalizer: [0.0; 10],
             widget_style: 0,
             output_device: String::new(),
+            auto_updates: true,
         }
     }
 }
@@ -84,6 +87,8 @@ enum Message {
     VkAdd(Result<(), String>),
     Playlists(Result<Vec<native_api::Playlist>, String>),
     Update(Result<String, String>),
+    UpdateCheck(Value),
+    UpdatePrepared(Value),
     Cover(u64, Option<egui::ColorImage>),
     RadioMetadata(String, Option<(String, String)>),
 }
@@ -157,6 +162,10 @@ struct App {
     pending_seek: Option<f64>,
     radio_now: Option<(String, String)>,
     radio_metadata_due: Option<Instant>,
+    update_available: bool,
+    update_ready: bool,
+    update_busy: bool,
+    update_deadline: Option<Instant>,
 }
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -256,7 +265,12 @@ impl App {
             pending_seek: None,
             radio_now: None,
             radio_metadata_due: None,
+            update_available: false,
+            update_ready: false,
+            update_busy: true,
+            update_deadline: None,
         };
+        app.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
         if !app.vk_token.is_empty() {
             app.load_library("vk");
         }
@@ -290,6 +304,18 @@ impl App {
         thread::spawn(move || {
             let _ = tx.send(job());
         });
+    }
+    fn check_updates(&mut self) {
+        if self.update_busy { return; }
+        self.update_busy = true;
+        self.notice = "Проверяем обновления…".into();
+        self.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
+    }
+    fn prepare_update(&mut self) {
+        if self.update_busy { return; }
+        self.update_busy = true;
+        self.notice = "Загружаем обновление…".into();
+        self.task(|| Message::UpdatePrepared(updater::prepare_for(env!("CARGO_PKG_VERSION"), "vkplayer-native.exe")));
     }
     fn load_library(&self, source: &str) {
         let source = source.to_owned();
@@ -631,6 +657,25 @@ impl App {
                 Message::Playlists(Ok(p)) => self.vk_playlists = p,
                 Message::Playlists(Err(e)) => self.notice = e,
                 Message::Update(r) => self.notice = r.unwrap_or_else(|e| e),
+                Message::UpdateCheck(info) => {
+                    self.update_busy = false;
+                    self.update_available = info["has_update"] == true;
+                    self.notice = if info["ok"] != true {
+                        "Не удалось связаться с GitHub. Повторите проверку позже.".into()
+                    } else if self.update_available {
+                        format!("Доступна версия {}", info["latest_version"].as_str().unwrap_or(""))
+                    } else { "Установлена последняя версия".into() };
+                    if self.update_available && self.settings.auto_updates { self.prepare_update(); }
+                }
+                Message::UpdatePrepared(info) => {
+                    self.update_busy = false;
+                    self.update_ready = info["ok"] == true;
+                    self.notice = if self.update_ready { "Обновление готово к установке".into() }
+                        else { "Не удалось загрузить обновление".into() };
+                    if self.update_ready && self.settings.auto_updates {
+                        self.update_deadline = Some(Instant::now() + Duration::from_secs(30));
+                    }
+                }
                 Message::Cover(seq, image) if seq == self.play_seq => {
                     if let Some(img) = image {
                         // Uploaded to the renderer during the next UI frame.
@@ -1308,23 +1353,26 @@ impl App {
             discord::notify_signal(&self.discord_signal);
             self.save();
         }
-        if ui.button("Проверить обновления").clicked() {
-            self.task(|| {
-                let r =
-                    ureq::get("https://api.github.com/repos/Mextrim/MP/releases/latest")
-                        .header("User-Agent", "MexPlayer")
-                        .call()
-                        .map_err(|e| e.to_string())
-                        .and_then(|r| r.into_body().read_to_string().map_err(|e| e.to_string()))
-                        .and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string()))
-                        .map(|v| {
-                            format!(
-                                "Последний релиз: {}",
-                                v["tag_name"].as_str().unwrap_or("неизвестно")
-                            )
-                        });
-                Message::Update(r)
-            });
+        ui.separator();
+        ui.heading("Обновления MP (MEX PLAYER)");
+        if ui.checkbox(&mut self.settings.auto_updates, "Загружать и устанавливать автоматически").changed() {
+            if !self.settings.auto_updates { self.update_deadline = None; }
+            else if self.update_ready { self.update_deadline = Some(Instant::now() + Duration::from_secs(30)); }
+            self.save();
+        }
+        ui.label("Автоустановка начнётся после остановки воспроизведения.");
+        if ui.add_enabled(!self.update_busy, egui::Button::new("Проверить обновления")).clicked() {
+            self.check_updates();
+        }
+        if self.update_available && !self.update_ready &&
+            ui.add_enabled(!self.update_busy, egui::Button::new("Загрузить обновление")).clicked() {
+            self.prepare_update();
+        }
+        if self.update_ready && ui.button("Установить и перезапустить").clicked() {
+            self.update_deadline = Some(Instant::now());
+        }
+        if self.update_deadline.is_some() && ui.button("Отложить установку").clicked() {
+            self.update_deadline = None;
         }
         if ui.button("Открыть релизы на GitHub").clicked() {
             open_url("https://github.com/Mextrim/MP/releases");
@@ -1473,6 +1521,13 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.handle_messages();
+        if self.update_deadline.is_some_and(|at| Instant::now() >= at)
+            && matches!(self.playback, Playback::Stopped | Playback::Paused) {
+            self.update_deadline = None;
+            if let Err(error) = updater::install() {
+                self.notice = format!("Не удалось установить обновление: {error}");
+            }
+        }
         if let Some(img) = self.pending_cover.take() {
             self.cover = Some(ctx.load_texture("current-cover", img, egui::TextureOptions::LINEAR));
         }
@@ -1649,6 +1704,8 @@ impl eframe::App for App {
 }
 
 fn main() -> eframe::Result<()> {
+    if updater::handle_helper() { return Ok(()); }
+    updater::clean_old_updates();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1100.0, 740.0])
