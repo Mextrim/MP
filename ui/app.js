@@ -960,6 +960,13 @@ const safeStorage = {
   remove(key) { return this.removeItem(key); }
 };
 
+function readStoredArray(key) {
+  try {
+    const value = JSON.parse(safeStorage.get(key) || '[]');
+    return Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
+  } catch (_) { return []; }
+}
+
 let hlsLoaderPromise = null;
 function ensureHlsJs() {
   if (window.Hls) return Promise.resolve(window.Hls);
@@ -1207,8 +1214,8 @@ function updateRadioQualityButton() {
   }
 }
 
-let myMusicTracks = JSON.parse(safeStorage.getItem('vk_my_music') || '[]');
-let favoriteTracks = JSON.parse(safeStorage.getItem('vk_favorites') || '[]');
+let myMusicTracks = readStoredArray('vk_my_music');
+let favoriteTracks = readStoredArray('vk_favorites');
 let localTracks = [];
 
 // Purge any legacy dummy SoundHelix tracks and heal blocked covers
@@ -2207,15 +2214,22 @@ function toggleVisualizer() {
 }
 
 let visPhase = 0;
+let lastVisualFrame = 0;
 function drawVisualizer() {
   if (!isVisualizerActive) return;
   requestAnimationFrame(drawVisualizer);
+  const now = performance.now();
+  if (document.hidden || now - lastVisualFrame < 33) return;
+  lastVisualFrame = now;
 
   const canvas = visCanvas;
   if (!canvas || !canvas.parentElement) return;
   const ctx = canvas.getContext('2d');
-  canvas.width = canvas.parentElement.clientWidth;
-  canvas.height = canvas.parentElement.clientHeight;
+  const width = canvas.parentElement.clientWidth;
+  const height = canvas.parentElement.clientHeight;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  if (!width || !height) return;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -2225,6 +2239,11 @@ function drawVisualizer() {
 
   visPhase += isPlaying ? 0.08 : 0.01;
 
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, '#2787f5');
+  gradient.addColorStop(0.5, '#6851ff');
+  gradient.addColorStop(1, '#ff3366');
+  ctx.fillStyle = gradient;
   for (let i = 0; i < numBars; i++) {
     let barHeight = 4;
     if (isPlaying) {
@@ -2238,12 +2257,6 @@ function drawVisualizer() {
     const x = gap + i * (barWidth + gap);
     const y = canvas.height - barHeight;
 
-    const gradient = ctx.createLinearGradient(0, y, 0, canvas.height);
-    gradient.addColorStop(0, '#2787f5');
-    gradient.addColorStop(0.5, '#6851ff');
-    gradient.addColorStop(1, '#ff3366');
-
-    ctx.fillStyle = gradient;
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(x, y, barWidth, barHeight, [4, 4, 0, 0]);
@@ -2255,7 +2268,7 @@ function drawVisualizer() {
 }
 
 // --- 10-Band Real-Time Web Audio Equalizer (PC & Android via same-origin proxy) ---
-let eqGains = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let eqGains = Array(10).fill(0);
 let eqCompressor = null;
 try {
   const savedEq = JSON.parse(safeStorage.get('vkplayer_eq_gains') || 'null');
@@ -5010,6 +5023,7 @@ const DEFAULT_APP_SETTINGS = {
   autoplayOnStart: false,
   compactMode: false,
   animations: true,
+  autoUpdates: true,
   toasts: true
 };
 const APP_THEME_IDS = new Set(['midnight', 'cyberpunk', 'emerald', 'amethyst', 'sunset', 'light', 'material', 'flat']);
@@ -5072,6 +5086,8 @@ function applyAppSettings() {
   if (elAnim) elAnim.checked = appSettings.animations !== false;
   const elToasts = document.getElementById('settingToasts');
   if (elToasts) elToasts.checked = appSettings.toasts !== false;
+  const elUpdates = document.getElementById('settingAutoUpdates');
+  if (elUpdates) elUpdates.checked = appSettings.autoUpdates !== false;
   const elAudioOut = document.getElementById('settingAudioOutput');
   if (elAudioOut && elAudioOut.value !== (appSettings.audioOutputDevice || 'default')) {
     elAudioOut.value = appSettings.audioOutputDevice || 'default';
@@ -5664,20 +5680,72 @@ function initApp() {
 // ==========================================
 let latestUpdateInfo = null;
 let isInstallingUpdate = false;
-let lastAndroidUpdateCheck = 0;
+let lastUpdateCheck = 0;
 let updateCheckRunning = false;
+let desktopPreparation = null;
+let desktopUpdateReady = false;
+let autoUpdateTimer = null;
+let autoUpdateAttempted = '';
+
+function stopAutoUpdate() {
+  clearInterval(autoUpdateTimer);
+  autoUpdateTimer = null;
+}
+
+function scheduleAutoUpdate() {
+  const version = latestUpdateInfo && latestUpdateInfo.latest_version;
+  if (!version || appSettings.autoUpdates === false || autoUpdateAttempted === version ||
+      safeStorage.get('mex_skipped_update') === version || autoUpdateTimer) return;
+  let seconds = 30;
+  autoUpdateTimer = setInterval(() => {
+    if (appSettings.autoUpdates === false) { stopAutoUpdate(); return; }
+    if (document.hidden || isPlaying || (audio && !audio.paused)) {
+      seconds = 30;
+      return;
+    }
+    const sub = document.getElementById('updateBannerSub');
+    if (sub) sub.textContent = `Автоустановка через ${seconds} с. Можно отложить.`;
+    if (--seconds <= 0) {
+      stopAutoUpdate();
+      autoUpdateAttempted = version;
+      installAppUpdate();
+    }
+  }, 1000);
+}
+
+async function prepareDesktopUpdate() {
+  if (desktopUpdateReady) return true;
+  if (!desktopPreparation) {
+    desktopPreparation = (async () => {
+      const response = await fetch(`${LOCAL_API_BASE}/api/prepare_update`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      });
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error || 'update_failed');
+      desktopUpdateReady = true;
+      return true;
+    })().finally(() => { desktopPreparation = null; });
+  }
+  return desktopPreparation;
+}
 
 window.onAndroidUpdateStatus = message => {
   const status = document.getElementById('updateStatusText');
   if (status) status.textContent = message;
+  if (message === 'Обновление готово к установке.' && appSettings.autoUpdates !== false) scheduleAutoUpdate();
 };
 
 document.addEventListener('visibilitychange', () => {
-  if (window.MexAndroid && !document.hidden && Date.now() - lastAndroidUpdateCheck > 6 * 60 * 60 * 1000)
+  if (!document.hidden && Date.now() - lastUpdateCheck > 6 * 60 * 60 * 1000)
     checkForAppUpdates(false);
 });
+setInterval(() => {
+  if (!document.hidden && Date.now() - lastUpdateCheck >= 6 * 60 * 60 * 1000) checkForAppUpdates(false);
+}, 60 * 60 * 1000);
 
 function dismissUpdateBanner() {
+  stopAutoUpdate();
+  if (latestUpdateInfo) safeStorage.set('mex_skipped_update', latestUpdateInfo.latest_version);
   const b = document.getElementById('updateBanner');
   if (b) b.style.display = 'none';
 }
@@ -5685,7 +5753,7 @@ function dismissUpdateBanner() {
 async function checkForAppUpdates(manual = false) {
   if (updateCheckRunning) return;
   updateCheckRunning = true;
-  if (window.MexAndroid) lastAndroidUpdateCheck = Date.now();
+  lastUpdateCheck = Date.now();
   const statusEl = document.getElementById('updateStatusText');
   const btnCheck = document.getElementById('btnCheckUpdates');
   const btnInstall = document.getElementById('btnInstallUpdate');
@@ -5744,9 +5812,16 @@ async function checkForAppUpdates(manual = false) {
       if (manual) {
         showToast(`Найдено обновление v${data.latest_version}!`, 'fa-solid fa-cloud-arrow-down');
       }
-      if (!manual && window.MexAndroid && window.MexAndroid.prepareGithubUpdate)
-        window.MexAndroid.prepareGithubUpdate();
+      if (!manual && appSettings.autoUpdates !== false &&
+          safeStorage.get('mex_skipped_update') !== data.latest_version) {
+        if (window.MexAndroid && window.MexAndroid.prepareGithubUpdate) window.MexAndroid.prepareGithubUpdate();
+        else if (!window.MexAndroid) prepareDesktopUpdate().then(scheduleAutoUpdate).catch(() => {
+          if (statusEl) statusEl.textContent = 'Не удалось подготовить обновление. Повторите проверку позже.';
+        });
+      }
     } else {
+      stopAutoUpdate();
+      desktopUpdateReady = false;
       if (btnInstall) btnInstall.style.display = 'none';
       if (statusEl) {
         statusEl.textContent = `Установлена последняя версия (v${data.current_version}).`;
@@ -5793,6 +5868,7 @@ async function installAppUpdate() {
   }
 
   isInstallingUpdate = true;
+  stopAutoUpdate();
   const btnInstall = document.getElementById('btnInstallUpdate');
   const btnBanner = document.getElementById('btnBannerInstall');
   if (btnInstall) { btnInstall.disabled = true; btnInstall.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Загрузка...'; }
@@ -5800,10 +5876,11 @@ async function installAppUpdate() {
   showToast(`Скачиваем Mex Player v${ver} с GitHub...`, 'fa-solid fa-cloud-arrow-down');
 
   try {
+    await prepareDesktopUpdate();
     const res = await fetch(`${LOCAL_API_BASE}/api/install_update`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ download_url: dlUrl })
+      body: '{}'
     });
     const data = await res.json();
     if (data && data.ok) {
