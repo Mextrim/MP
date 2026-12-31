@@ -5,7 +5,6 @@
   const key = t => {
     if (!t) return '';
     const source = t.source;
-    if (source === 'yandex') return (t.yandexId || t.id) ? 'ym:' + String(t.yandexId || t.id) : '';
     if (source === 'vk' && (t.owner_id || t.owner)) return 'vk:' + (t.owner_id || t.owner) + ':' + String(t.id || t.remote_id || '');
     return '';
   };
@@ -38,7 +37,6 @@
     if (typeof currentTrack !== 'undefined' && currentTrack) return currentTrack;
     if (typeof state !== 'undefined') {
       if (state.currentType === 'vk') return { ...state.vkQueue[state.vkQueueIndex], source: 'vk' };
-      if (state.currentType === 'yandex') return { ...state.ymQueue[state.ymQueueIndex], source: 'yandex' };
     }
     return null;
   }
@@ -73,7 +71,7 @@
   overlay.className = 'mp-offline-overlay'; overlay.hidden = true;
   overlay.innerHTML = '<section class="mp-offline-panel" role="dialog" aria-modal="true" aria-label="Музыка на устройстве">' +
     '<header><strong>Музыка на устройстве</strong><button type="button" class="mp-offline-close" aria-label="Закрыть">×</button></header>' +
-    '<p>Добавьте свой MP3 или привяжите его к текущему треку VK или Яндекса.</p>' +
+    '<p>Добавьте свой MP3 или привяжите его к текущему треку VK.</p>' +
     '<div class="mp-offline-actions"><button type="button" class="mp-offline-import">Добавить MP3</button>' +
     '<button type="button" class="mp-offline-link">Привязать к треку</button></div>' +
     '<p class="mp-offline-status" role="status"></p><audio controls hidden></audio><div class="mp-offline-list"></div></section>';
@@ -133,7 +131,7 @@
   overlay.querySelector('.mp-offline-import').onclick = () => choose();
   overlay.querySelector('.mp-offline-link').onclick = () => {
     const track = current();
-    if (!key(track)) { message('Сначала включите трек VK или Яндекс Музыки.'); return; }
+    if (!key(track)) { message('Сначала включите трек VK.'); return; }
     choose(track);
   };
   const launcher = document.createElement('button');

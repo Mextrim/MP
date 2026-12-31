@@ -4,9 +4,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('ui/offline-library.js', 'utf8');
-test('all web clients use the same local library', () => {
-  for (const path of ['iphone-pwa/offline-library.js', 'rust-android/assets/www/offline-library.js'])
-    assert.equal(fs.readFileSync(path, 'utf8'), source);
+test('Android shares the local library and PWA supports VK links only', () => {
+  assert.equal(fs.readFileSync('rust-android/assets/www/offline-library.js', 'utf8'), source);
+  const web = fs.readFileSync('iphone-pwa/offline-library.js', 'utf8');
+  assert.doesNotMatch(web, /yandex|яндекс/i);
+  assert.match(web, /source === 'vk'/);
 });
 test('linked tracks are scoped to their provider and VK owner', () => {
   const code = source.slice(source.indexOf('const key ='), source.indexOf('const db ='));

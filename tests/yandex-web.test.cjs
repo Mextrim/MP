@@ -3,18 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-test('Yandex embed accepts only supported Yandex URLs', () => {
-  const source = fs.readFileSync('iphone-pwa/yandex.js', 'utf8');
-  const start = source.indexOf('function ymEmbedUrl(');
-  const end = source.indexOf('function ymOpenEmbed(', start);
-  const parse = vm.runInNewContext('(' + source.slice(start, end).trim() + ')', { URL });
-  assert.equal(parse('https://music.yandex.ru/album/123/track/456'), 'https://music.yandex.ru/iframe/#track/456/123');
-  assert.equal(parse('<iframe src="https://music.yandex.ru/iframe/#track/456/123"></iframe>'), 'https://music.yandex.ru/iframe/#track/456/123');
-  assert.equal(parse('https://music.yandex.ru.evil.example/iframe/#track/456/123'), '');
-  assert.equal(parse('<iframe src="javascript:alert(1)"></iframe>'), '');
-  assert.equal(parse('https://music.yandex.ru/other'), '');
-});
-
 test('bridge rejects foreign origins and resolves a library page without fetching audio', async () => {
   const { default: worker } = await import('../yandex-worker/worker.js');
   const env = { ALLOWED_ORIGIN: 'https://mextrim.github.io' };

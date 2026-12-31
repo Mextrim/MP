@@ -9,11 +9,15 @@ test('release notes retain sections and omit Android updater metadata', () => {
   assert.deepEqual(sections, [{ title: 'Исправления', items: ['Ошибка'] }]);
 });
 
-test('bundled web and Android logs match the shared source', () => {
+test('bundled logs match their platform source', () => {
   for (const file of ['changelog.json', 'update-log.js']) {
     const source = fs.readFileSync('ui/' + file, 'utf8');
-    for (const dir of ['iphone-pwa', 'rust-android/assets/www'])
-      assert.equal(fs.readFileSync(dir + '/' + file, 'utf8'), source);
+    assert.equal(fs.readFileSync('rust-android/assets/www/' + file, 'utf8'), source);
+    const web = fs.readFileSync('iphone-pwa/' + file, 'utf8');
+    if (file === 'changelog.json') {
+      const { webChangelog } = require('../scripts/web-changelog.cjs');
+      assert.deepEqual(JSON.parse(web), webChangelog(JSON.parse(source)));
+    } else assert.equal(web, source);
   }
 });
 

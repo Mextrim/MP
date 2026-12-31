@@ -11,6 +11,9 @@ on:
       - "ui/theme-picker.js"
       - "scripts/build-themes.cjs"
       - "tests/themes.test.cjs"
+      - "tests/web-no-yandex.test.cjs"
+      - "scripts/sync-update-log.cjs"
+      - "scripts/web-changelog.cjs"
       - ".github/workflows/iphone-pwa.yml"
   workflow_dispatch:
 
@@ -32,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Include shared update log
-        run: cp ui/changelog.json ui/update-log.js iphone-pwa/
+        run: node scripts/sync-update-log.cjs
       - name: Test mobile playback
         run: |
           node --check iphone-pwa/app.js
@@ -41,31 +44,20 @@ jobs:
           node --test tests/offline-library.test.cjs
           node --test tests/update-log.test.cjs
           node --test tests/themes.test.cjs
+          node --test tests/web-no-yandex.test.cjs
       - name: Stamp the web update cache
-        env:
-          MP_YANDEX_WORKER_URL: ${{ vars.MP_YANDEX_WORKER_URL }}
         run: |
-          node - <<'JS'
-          const fs = require('node:fs');
-          const value = process.env.MP_YANDEX_WORKER_URL || '';
-          if (value) {
-            const url = new URL(value);
-            if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
-              throw Error('MP_YANDEX_WORKER_URL must be an HTTPS origin');
-            fs.writeFileSync('iphone-pwa/yandex-config.js', 'window.MP_YANDEX_WORKER_URL = ' + JSON.stringify(url.origin) + ';\n');
-          }
-          JS
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
           import subprocess
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()
-          tree = hashlib.sha256(tree.encode() + Path('iphone-pwa/yandex-config.js').read_bytes()
+          tree = hashlib.sha256(tree.encode() + Path('scripts/web-changelog.cjs').read_bytes()
                                 + Path('ui/changelog.json').read_bytes()
                                 + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v28';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v29';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

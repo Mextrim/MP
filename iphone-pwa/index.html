@@ -9,13 +9,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MP (MEX PLAYER)">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="VK Музыка, Яндекс Музыка, радио и избранное — MP (MEX PLAYER).">
+  <meta name="description" content="VK Музыка, радио и избранное — MP (MEX PLAYER).">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=2.4.5">
+  <link rel="stylesheet" href="./style.css?v=2.4.6">
   <link rel="stylesheet" href="./themes.css">
   <title>MP (MEX PLAYER)</title>
 </head>
@@ -61,7 +61,6 @@
       <button class="tab active" data-view="radio"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Радио</button>
       <button class="tab" data-view="favorites"><i class="fa-solid fa-heart" aria-hidden="true"></i> Избранное</button>
       <button class="tab" data-view="vk"><i class="fa-solid fa-music" aria-hidden="true"></i> VK Музыка</button>
-      <button class="tab" data-view="yandex"><i class="fa-solid fa-compact-disc" aria-hidden="true"></i> Яндекс Музыка</button>
     </nav>
 
     <section class="view active" id="radioView">
@@ -126,48 +125,6 @@
       </div>
     </section>
 
-    <section class="view" id="yandexView">
-      <div class="section-heading"><div><span class="eyebrow">МУЗЫКАЛЬНЫЙ СЕРВИС</span><h2>Яндекс Музыка</h2></div></div>
-      <div class="vk-auth-card">
-        <h3>Встроенный плеер</h3>
-        <p>Вставьте ссылку на трек, альбом или HTML-код из меню «Поделиться» в Яндекс Музыке.</p>
-        <label class="vk-token-label" for="ymEmbedInput">Код или ссылка iframe</label>
-        <input class="vk-token-input" id="ymEmbedInput" placeholder="https://music.yandex.ru/iframe/#track/…" autocomplete="off">
-        <button class="install-button" id="ymEmbedButton">Открыть плеер</button>
-        <p id="ymEmbedStatus" role="status"></p>
-        <div id="ymEmbedFrame"></div>
-      </div>
-      <div class="vk-auth-card ym-account">
-        <h3>Вход в Яндекс ID</h3>
-        <p>Подключите аккаунт, чтобы слушать свою коллекцию и плейлисты в MP.</p>
-        <button class="install-button" id="ymOAuthButton">Войти через Яндекс</button>
-        <details id="ymAdvanced">
-        <summary>Дополнительные настройки подключения</summary>
-        <p>Для личного сервера используйте доверенный HTTPS-адрес. <a href="https://github.com/mextrim/MP/tree/master/yandex-worker#readme" target="_blank" rel="noopener noreferrer">Инструкция</a></p>
-        <label class="vk-token-label" for="ymServerInput">HTTPS-адрес вашего сервера</label>
-        <input class="vk-token-input" id="ymServerInput" type="url" placeholder="https://mp-yandex.…workers.dev" autocomplete="off">
-        <p class="vk-privacy">При подключении токен передаётся указанному серверу и Яндексу. Используйте только доверенный сервер.</p>
-        <button class="btn-ghost" id="ymConfigureButton">Сохранить сервер</button>
-        <div id="ymLoginArea" class="hidden">
-          <label class="vk-token-label" for="ymTokenInput">OAuth-токен Яндекса</label>
-          <input class="vk-token-input" id="ymTokenInput" type="password" autocomplete="off" spellcheck="false">
-          <button class="install-button" id="ymConnectButton">Подключить аккаунт</button>
-          <button class="btn-ghost hidden" id="ymDeviceButton">Войти по коду устройства</button>
-          <p id="ymDeviceStatus" role="status"></p>
-        </div>
-        </details>
-        <p id="ymStatus" role="status"></p>
-      </div>
-      <div id="ymLibrary" class="vk-library hidden">
-        <div class="vk-profile-row"><strong id="ymName">Яндекс Музыка</strong><button class="btn-ghost" id="ymDisconnectButton">Отключить</button></div>
-        <div class="filters"><button class="filter active" data-ym-mode="tracks">Мне нравится</button><button class="filter" data-ym-mode="collections">Альбомы и плейлисты</button></div>
-        <form class="vk-search" id="ymSearchForm"><input id="ymSearchInput" type="search" placeholder="Поиск в Яндекс Музыке" required><button aria-label="Искать">⌕</button></form>
-        <div id="ymCollections" class="ym-collections"></div>
-        <div id="ymTracks" class="vk-track-list"></div>
-        <button class="vk-more hidden" id="ymMore">Показать ещё</button>
-      </div>
-    </section>
-
   <footer class="footer-note">Для онлайн-музыки и радио нужен интернет.</footer>
   </main>
 
@@ -218,10 +175,8 @@
   <script src="./playback.js?v=2.4.0" defer></script>
   <script src="./theme-palettes.js" defer></script>
   <script src="./theme-picker.js" defer></script>
-  <script src="./app.js?v=2.5.2" defer></script>
-  <script src="./yandex-config.js" defer></script>
-  <script src="./yandex.js?v=3" defer></script>
-  <script src="./offline-library.js" defer></script>
+  <script src="./app.js?v=2.5.3" defer></script>
+  <script src="./offline-library.js?v=2" defer></script>
   <script src="./update-log.js" defer></script>
   <script src="./update.js?v=2.4.0" defer></script>
 </body>
