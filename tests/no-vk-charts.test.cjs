@@ -7,7 +7,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 test('VK charts are absent from shipped interfaces and routes', () => {
   for (const path of [
     'ui/index.html', 'ui/app.js', 'ui/mobile-nav.js',
-    'src/main.rs', 'src/native.rs', 'src/native_api.rs',
+    'src/main.rs',
     'android/src/com/mexplayer/app/LocalServer.java',
     'iphone-pwa/index.html', 'iphone-pwa/app.js',
     'rust-android/assets/www/index.html', 'rust-android/assets/www/app.js',

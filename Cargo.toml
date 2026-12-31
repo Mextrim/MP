@@ -10,10 +10,6 @@ name = "mp"
 path = "src/main.rs"
 required-features = ["web-ui"]
 
-[[bin]]
-name = "mp-native"
-path = "src/native.rs"
-
 [features]
 default = ["web-ui"]
 web-ui = ["dep:tao", "dep:wry"]
@@ -21,13 +17,6 @@ web-ui = ["dep:tao", "dep:wry"]
 [dependencies]
 tao = { version = "0.30.8", optional = true }
 wry = { version = "0.47.2", optional = true }
-eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow"] }
-rodio = { version = "0.20.1", features = ["symphonia-all"] }
-symphonia = { version = "0.5.5", features = ["all"] }
-aes = "0.8"
-cbc = { version = "0.1", features = ["alloc", "block-padding"] }
-rfd = "0.15.4"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 ureq = "3.6"
