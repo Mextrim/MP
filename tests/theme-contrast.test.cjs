@@ -27,11 +27,14 @@ test('Material You adapts to light and dark themes and restores palette values',
     const end = source.indexOf('function hapticTick()',start);
     const values = {};
     const root = { dataset:{ theme:'light' }, style:{ setProperty:(k,v) => { values[k]=v; }, removeProperty:k => { delete values[k]; } } };
-    const context = { document:{ documentElement:root }, window:{ MexAndroid:{ getDynamicAccentColor:() => '#ffffff' } } };
+    const context = { document:{ documentElement:root }, window:{ MPThemePalettes:palettes, MexAndroid:{ getDynamicAccentColor:() => '#ffffff' } } };
     vm.runInNewContext(source.slice(start,end),context);
     context.applyMaterialYouAccent(true);
     assert.ok(whiteContrast(values['--accent']) >= 4.5);
     assert.match(values['--accent-gradient'], /42%, #000/);
+    root.dataset.theme = 'minimal';
+    context.applyMaterialYouAccent(true);
+    assert.ok(whiteContrast(values['--accent']) >= 4.5);
     root.dataset.theme = 'midnight';
     context.applyMaterialYouAccent(true);
     assert.equal(values['--accent'],'#ffffff');

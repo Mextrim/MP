@@ -22,3 +22,16 @@
 :root[data-theme] :is(button,input,select,a):focus-visible {
   outline:2px solid var(--blue); outline-offset:3px;
 }
+:root[data-theme="vice"] .app-shell {
+  background:radial-gradient(ellipse at 95% 0,#ff985d19,transparent 35%),radial-gradient(ellipse at 45% 0,#ff8ac51c,transparent 45%);
+}
+:root[data-theme="voxel"] .app-shell {
+  background:linear-gradient(90deg,#9be06a0b 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(#9be06a0b 1px,transparent 1px) 0 0/24px 24px;
+}
+:root[data-theme="neon-city"] .app-shell {
+  background:radial-gradient(ellipse at 95% 0,#54e6ef16,transparent 40%),linear-gradient(90deg,#54e6ef0b 1px,transparent 1px) 0 0/32px 32px;
+}
+:root[data-theme="minimal"] :is(.settings-panel,.radio-card,.track-section,.theme-option) {
+  border-radius:12px; box-shadow:none;
+}

@@ -11,7 +11,11 @@
     light: ['M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7', 'm9 4 3 3 3-3m-6 16 3-3 3 3M4 10l4-1-1-4m13 9-4 1 1 4M4 14l4 1-1 4m13-9-4-1 1-4'],
     material: ['m3 8 9-5 9 5-9 5-9-5Z', 'm3 12 9 5 9-5m-18 4 9 5 9-5'],
     flat: ['M4 4h7v7H4z', 'M15 4h5v5h-5zM4 15h5v5H4z', 'M16 13a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
-    ocean: ['M2 8c3-4 5 4 8 0s5 4 8 0 4 0 4 0', 'M2 13c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 18c3-4 5 4 8 0s5 4 8 0 4 0 4 0']
+    ocean: ['M2 8c3-4 5 4 8 0s5 4 8 0 4 0 4 0', 'M2 13c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 18c3-4 5 4 8 0s5 4 8 0 4 0 4 0'],
+    vice: ['M9 21c3-5 4-9 4-13M13 8c-3-4-7-4-10-2 4 0 6 1 8 3m2-1c3-4 7-4 10-1-4-1-7 0-9 2m-1-1c0-3 2-5 5-6-2 2-3 4-3 6', 'M3 19h4m10-3h5m-4 3h4'],
+    voxel: ['M12 2 3 7v10l9 5 9-5V7l-9-5Z', 'm3 7 9 5 9-5m-9 5v10M7 5l9 5m-9 5 3 2'],
+    'neon-city': ['M2 21h20M4 21V9h5v12m0 0V4h6v17m0 0V8h5v13', 'M11 7h2m-2 3h2m-2 3h2m4-2h1m-13 1h2'],
+    minimal: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M8 12h8']
   };
   function icon(paths) {
     const svg = document.createElementNS(ns, 'svg');
@@ -35,7 +39,7 @@
   }
   function span(cls) { const el = document.createElement('span'); el.className = cls; return el; }
   function preview(p) {
-    const box = span('theme-art'); box.setAttribute('aria-hidden','true');
+    const box = span('theme-art'); box.setAttribute('aria-hidden','true'); box.dataset.palette = p.id;
     for (const key of ['bg','surface','raised','accent','accent2']) box.style.setProperty('--preview-' + key, p[key]);
     box.style.setProperty('--preview-ink', ink(p.accent, p.accent2));
     const emblem = span('theme-emblem'); emblem.append(icon(symbols[p.id] || symbols.midnight));

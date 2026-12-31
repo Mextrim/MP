@@ -1,6 +1,6 @@
-const CACHE = 'mex-player-pwa-v33';
+const CACHE = 'mex-player-pwa-v34';
 const FONT_AWESOME_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/';
-const SHELL = ['./', './index.html', './style.css?v=2.4.6', './hls.min.js', './playback.js?v=2.4.0', './app.js?v=2.5.4', './themes.css', './winter.css', './winter.js', './winter-stage.svg', './theme-palettes.js', './theme-picker.js', './update-log.js', './changelog.json', './update.js?v=2.4.1', './manifest.webmanifest', './radio-stations.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './index.html', './style.css?v=2.4.6', './hls.min.js', './playback.js?v=2.4.0', './app.js?v=2.5.4', './themes.css?v=2.0.27', './winter.css', './winter.js', './winter-stage.svg', './theme-palettes.js?v=2.0.27', './theme-picker.js?v=2.0.27', './update-log.js', './changelog.json', './update.js?v=2.4.1', './manifest.webmanifest', './radio-stations.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {

@@ -57,3 +57,20 @@ html[data-theme] .nav-item.active i { color:var(--accent)!important; }
 @media (prefers-reduced-motion:reduce) {
   html[data-theme] .theme-card,html[data-theme] .btn-primary,html[data-theme] .btn-ghost { transition:none; }
 }
+/* The new palettes also have distinct, low-cost backgrounds. */
+html[data-theme="vice"] .main-content {
+  background:radial-gradient(ellipse at 95% 0,color-mix(in srgb,#ff985d 13%,transparent),transparent 38%),
+    radial-gradient(ellipse at 55% 0,color-mix(in srgb,#ff8ac5 12%,transparent),transparent 48%),var(--bg-main)!important;
+}
+html[data-theme="voxel"] .main-content {
+  background:linear-gradient(90deg,#9be06a0b 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(#9be06a0b 1px,transparent 1px) 0 0/24px 24px,var(--bg-main)!important;
+}
+html[data-theme="neon-city"] .main-content {
+  background:radial-gradient(ellipse at 95% 0,#54e6ef16,transparent 42%),
+    linear-gradient(90deg,#54e6ef0b 1px,transparent 1px) 0 0/32px 32px,var(--bg-main)!important;
+}
+html[data-theme="minimal"] .main-content { background:var(--bg-main)!important; }
+html[data-theme="minimal"] :is(.settings-card,.discord-settings-card,.card-item,.theme-card,.modal-dialog) {
+  border-radius:12px; box-shadow:none!important;
+}

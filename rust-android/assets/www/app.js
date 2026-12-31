@@ -4186,27 +4186,15 @@ function saveAppSettings() {
 
 function applyAppSettings() {
   // Apply Theme
-  const theme = appSettings.theme || 'midnight';
-  if (theme === 'midnight') {
-    document.documentElement.removeAttribute('data-theme');
-  } else {
-    document.documentElement.setAttribute('data-theme', theme);
-  }
+  const theme = (window.MPThemePalettes || []).some(p => p.id === appSettings.theme) ? appSettings.theme : 'midnight';
+  document.documentElement.setAttribute('data-theme', theme);
   document.querySelectorAll('.theme-card').forEach(card => {
     card.classList.toggle('active', card.dataset.theme === theme);
+    card.setAttribute('aria-pressed', String(card.dataset.theme === theme));
   });
   if (window.MexAndroid && window.MexAndroid.setSystemBarColor) {
-    const barColors = {
-      midnight: ['#0c0d14', false],
-      cyberpunk: ['#090714', false],
-      emerald: ['#0b110e', false],
-      amethyst: ['#0f0b1a', false],
-      sunset: ['#140e0b', false],
-      light: ['#f3f5f9', true],
-      material: ['#121212', false],
-      flat: ['#1a202c', false]
-    };
-    const cfg = barColors[theme] || barColors.midnight;
+    const palette = (window.MPThemePalettes || []).find(p => p.id === theme);
+    const cfg = palette ? [palette.bg, palette.light] : ['#10111b', false];
     try { window.MexAndroid.setSystemBarColor(cfg[0], cfg[1]); } catch (_) {}
   }
 
@@ -4230,21 +4218,13 @@ function applyAppSettings() {
 }
 
 function setAppTheme(themeName) {
+  if (!(window.MPThemePalettes || []).some(p => p.id === themeName)) return;
   appSettings.theme = themeName;
   saveAppSettings();
   applyAppSettings();
   if (window.MexAndroid && androidPerks.materialYou) applyMaterialYouAccent(true);
-  const names = {
-    midnight: 'Mex Midnight',
-    cyberpunk: 'Cyberpunk Neon',
-    emerald: 'Emerald Studio',
-    amethyst: 'Amethyst Velvet',
-    sunset: 'Sunset Amber',
-    light: 'Arctic Light',
-    material: 'Material Design',
-    flat: 'Flat Design'
-  };
-  showToast(`Тема «${names[themeName] || themeName}» применена!`, 'fa-solid fa-palette', true);
+  const name = (window.MPThemePalettes || []).find(p => p.id === themeName)?.name || themeName;
+  showToast(`Тема «${name}» применена!`, 'fa-solid fa-palette', true);
 }
 
 function updateAppSetting(key, value) {
@@ -4684,7 +4664,7 @@ function applyMaterialYouAccent(enabled) {
     try {
       const raw = String(window.MexAndroid.getDynamicAccentColor() || '').trim();
       if (!/^#[0-9a-f]{6}$/i.test(raw)) return;
-      const light = root.dataset.theme === 'light';
+      const light = !!(window.MPThemePalettes || []).find(p => p.id === root.dataset.theme)?.light;
       const rgb = raw.slice(1).match(/../g).map(v => parseInt(v, 16));
       const hex = '#' + rgb.map(v => Math.round(light ? v * .44 : v * .8 + 255 * .2).toString(16).padStart(2, '0')).join('');
       root.style.setProperty('--accent', hex);

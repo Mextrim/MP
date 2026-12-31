@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.0.27",
+    "sections": [
+      {
+        "title": "Новые темы",
+        "items": [
+          "GTA 6 · Vice Coast — розовый и оранжевый неон.",
+          "Minecraft · Voxel — зелёная палитра и пиксельная сетка.",
+          "Cyberpunk · Neon City — циан и жёлтый неон.",
+          "Minimal · Mono — светлые нейтральные поверхности."
+        ]
+      }
+    ]
+  },
+  {
     "version": "2.0.26",
     "sections": [
       {

@@ -4948,7 +4948,7 @@ const DEFAULT_APP_SETTINGS = {
   autoUpdates: true,
   toasts: true
 };
-const APP_THEME_IDS = new Set(['midnight', 'cyberpunk', 'emerald', 'amethyst', 'sunset', 'light', 'material', 'flat', 'ocean']);
+const APP_THEME_IDS = new Set(['midnight', ...(window.MPThemePalettes || []).map(p => p.id)]);
 
 let appSettings = { ...DEFAULT_APP_SETTINGS };
 
@@ -4978,13 +4978,8 @@ function applyAppSettings() {
     card.setAttribute('aria-pressed', String(card.dataset.theme === theme));
   });
   if (window.MexAndroid && window.MexAndroid.setSystemBarColor) {
-    const barColors = {
-      midnight: ['#10111b', false], cyberpunk: ['#160e20', false],
-      emerald: ['#0d1918', false], amethyst: ['#171123', false],
-      sunset: ['#1d1512', false], light: ['#edf2fa', true],
-      material: ['#151a22', false], flat: ['#152022', false], ocean: ['#0c1828', false]
-    };
-    const cfg = barColors[theme] || barColors.midnight;
+    const palette = (window.MPThemePalettes || []).find(p => p.id === theme);
+    const cfg = palette ? [palette.bg, palette.light] : ['#10111b', false];
     try { window.MexAndroid.setSystemBarColor(cfg[0], cfg[1]); } catch (_) {}
   }
 
@@ -5156,17 +5151,8 @@ function setAppTheme(themeName) {
   saveAppSettings();
   applyAppSettings();
   if (window.MexAndroid && androidPerks.materialYou) applyMaterialYouAccent(true);
-  const names = {
-    midnight: 'MP (MEX PLAYER) Studio',
-    cyberpunk: 'Cyberpunk Neon',
-    emerald: 'Emerald Studio',
-    amethyst: 'Amethyst Velvet',
-    sunset: 'Sunset Amber',
-    light: 'Arctic Light',
-    material: 'Material Design',
-    flat: 'Flat Design', ocean: 'Ocean Blue'
-  };
-  showToast(`Тема «${names[themeName] || themeName}» применена!`, 'fa-solid fa-palette', true);
+  const name = (window.MPThemePalettes || []).find(p => p.id === themeName)?.name || themeName;
+  showToast(`Тема «${name}» применена!`, 'fa-solid fa-palette', true);
 }
 
 function updateAppSetting(key, value) {
@@ -5776,7 +5762,7 @@ function applyMaterialYouAccent(enabled) {
     try {
       const raw = String(window.MexAndroid.getDynamicAccentColor() || '').trim();
       if (!/^#[0-9a-f]{6}$/i.test(raw)) return;
-      const light = root.dataset.theme === 'light';
+      const light = !!(window.MPThemePalettes || []).find(p => p.id === root.dataset.theme)?.light;
       const rgb = raw.slice(1).match(/../g).map(v => parseInt(v, 16));
       const hex = '#' + rgb.map(v => Math.round(light ? v * .44 : v * .8 + 255 * .2).toString(16).padStart(2, '0')).join('');
       root.style.setProperty('--accent', hex);
