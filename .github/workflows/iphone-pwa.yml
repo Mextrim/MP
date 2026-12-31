@@ -50,6 +50,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
+          import re
           import subprocess
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()
           tree = hashlib.sha256(tree.encode() + Path('scripts/web-changelog.cjs').read_bytes()
@@ -57,7 +58,10 @@ jobs:
                                 + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v29';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source, count = re.subn(r"const CACHE = 'mex-player-pwa-[^']+';",
+                                  f"const CACHE = 'mex-player-pwa-{tree}';", source, count=1)
+          if count != 1:
+              raise RuntimeError('Web cache version not found')
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5
