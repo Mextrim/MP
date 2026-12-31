@@ -10,6 +10,11 @@
   border-radius:50%; border:1px solid color-mix(in srgb,var(--preview-accent) 22%,transparent);
   box-shadow:0 0 0 10px color-mix(in srgb,var(--preview-accent) 5%,transparent),0 0 0 21px color-mix(in srgb,var(--preview-accent) 4%,transparent);
 }
+.theme-art::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.4;
+  background:repeating-linear-gradient(120deg,transparent 0 11px,color-mix(in srgb,var(--preview-accent) 13%,transparent) 12px,transparent 13px 22px);
+  mask-image:linear-gradient(to left,#000,transparent 72%);
+}
 .theme-emblem {
   display:grid; place-items:center; flex-shrink:0; width:38px; height:38px; border-radius:12px;
   color:var(--preview-ink); background:linear-gradient(145deg,var(--preview-accent),color-mix(in srgb,var(--preview-accent) 78%,var(--preview-accent2)));
@@ -32,6 +37,7 @@
 .theme-card .theme-card-sub { font-size:12px; line-height:1.35; }
 .theme-card { min-width:0; }
 .theme-card[aria-pressed="true"] { border-color:var(--accent); }
+.theme-card[aria-pressed="true"] .theme-art { border-color:var(--preview-accent); }
 .theme-option { grid-template-columns:46px minmax(0,1fr); gap:10px; }
 .theme-option .theme-art { width:46px; height:46px; justify-content:center; }
 .theme-option .theme-emblem { width:30px; height:30px; border-radius:9px; }

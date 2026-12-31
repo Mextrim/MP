@@ -1,0 +1,24 @@
+/* Keep web controls legible across the same palettes. */
+:root[data-theme] {
+  --theme-tint:color-mix(in srgb,var(--blue) 12%,var(--surface));
+  --theme-line:color-mix(in srgb,var(--blue) 34%,var(--surface));
+}
+:root[data-theme] .station-card.playing .station-play,
+:root[data-theme] .install-button,
+:root[data-theme] .play-button,
+:root[data-theme] .station-play {
+  background:var(--button-gradient)!important; color:#fff!important;
+}
+:root[data-theme] .theme-option[aria-pressed="true"] {
+  background:var(--theme-tint); border-color:var(--theme-line);
+}
+:root[data-theme] .theme-menu,
+:root[data-theme] .vk-auth-card,
+:root[data-theme] .settings-panel {
+  color:var(--text); border-color:var(--line);
+}
+:root[data-theme] input[type="range"],
+:root[data-theme] input[type="checkbox"] { accent-color:var(--blue); }
+:root[data-theme] :is(button,input,select,a):focus-visible {
+  outline:2px solid var(--blue); outline-offset:3px;
+}

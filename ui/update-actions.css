@@ -23,7 +23,7 @@
 }
 #updateSettingsCard .update-actions #btnCheckUpdates i,
 #updateSettingsCard .update-actions #btnInstallUpdate i {
-  color:var(--bg-main); background:var(--accent);
+  color:#fff; background:var(--accent-gradient);
 }
 #updateSettingsCard .update-actions > button:focus-visible {
   outline:2px solid var(--accent); outline-offset:3px;

@@ -1,0 +1,59 @@
+/* Shared contrast and surface styles for the player and Android WebView. */
+html[data-theme] {
+  --theme-tint:color-mix(in srgb,var(--accent) 12%,var(--bg-card));
+  --theme-line:color-mix(in srgb,var(--accent) 32%,var(--bg-card));
+}
+/* Material You supplies its own accent. Darken its fill for white labels. */
+.btn-primary,.ctrl-btn-play,.update-banner-btn {
+  background:var(--accent-gradient)!important;
+  color:#fff!important;
+}
+.btn-primary i,.btn-primary svg,.ctrl-btn-play i,.ctrl-btn-play svg {
+  color:inherit!important;
+}
+html[data-theme] .settings-icon-badge,
+html[data-theme] .update-banner-icon {
+  background:var(--theme-tint)!important; color:var(--text-primary)!important;
+  border:1px solid var(--theme-line); box-shadow:none;
+}
+html[data-theme] .settings-card,
+html[data-theme] .discord-settings-card {
+  background:var(--bg-card)!important; border-color:var(--border-color)!important;
+  color:var(--text-primary)!important;
+}
+html[data-theme] .settings-card-title { color:var(--text-primary); }
+html[data-theme] .settings-card-desc { color:var(--text-secondary); }
+html[data-theme] .btn-ghost {
+  color:var(--text-primary); background:var(--bg-card);
+  border-color:var(--border-color);
+}
+html[data-theme] .btn-ghost:hover {
+  background:var(--theme-tint); border-color:var(--theme-line);
+}
+html[data-theme] .btn-ghost.active-mode,
+html[data-theme] .btn-ghost[aria-pressed="true"] {
+  color:var(--text-primary); background:var(--theme-tint); border-color:var(--accent);
+}
+html[data-theme] .toggle-switch input:checked + .slider {
+  background:var(--accent); box-shadow:none;
+}
+html[data-theme] .toggle-switch input:checked + .slider:before {
+  background:var(--bg-main);
+}
+html[data-theme] .seekbar-fill { background:var(--accent)!important; }
+html[data-theme] .seekbar-thumb {
+  background:var(--accent)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 23%,transparent);
+}
+html[data-theme] .theme-card[aria-pressed="true"] {
+  background:var(--theme-tint); border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--theme-line);
+}
+html[data-theme] .nav-item.active {
+  color:var(--text-primary)!important;
+  border-color:var(--theme-line)!important;
+}
+html[data-theme] .nav-item.active i { color:var(--accent)!important; }
+@media (prefers-reduced-motion:reduce) {
+  html[data-theme] .theme-card,html[data-theme] .btn-primary,html[data-theme] .btn-ghost { transition:none; }
+}

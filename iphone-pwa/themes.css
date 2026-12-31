@@ -4,7 +4,7 @@
   --text:#f5f3ff; --muted:#a8adc5; --blue:#b3a2ff; --violet:#6755e8; --cyan:#b3a2ff;
   --line:color-mix(in srgb,#a8adc5 20%,transparent); --body-glow:color-mix(in srgb,#b3a2ff 18%,transparent);
   --card-bg:linear-gradient(145deg,#1c1e30,#151624); --hero-bg:linear-gradient(120deg,#1c1e30,#272b42);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #6755e8 74%, #181729), color-mix(in srgb, #b3a2ff 65%, #24213b)); --active-bg:color-mix(in srgb,#b3a2ff 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#6755e8,#6f64a1); --active-bg:color-mix(in srgb,#b3a2ff 16%,transparent);
   --active-line:color-mix(in srgb,#b3a2ff 48%,transparent); --control-bg:#171a2a; --player-bg:#151725;
   --soft-bg:color-mix(in srgb,#a8adc5 7%,transparent);
 }
@@ -13,7 +13,7 @@
   --text:#fff2fb; --muted:#c4a8c8; --blue:#ff80bf; --violet:#a64ff1; --cyan:#ff80bf;
   --line:color-mix(in srgb,#c4a8c8 20%,transparent); --body-glow:color-mix(in srgb,#ff80bf 18%,transparent);
   --card-bg:linear-gradient(145deg,#291c39,#1e142c); --hero-bg:linear-gradient(120deg,#291c39,#38264b);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #a64ff1 74%, #181729), color-mix(in srgb, #ff80bf 65%, #24213b)); --active-bg:color-mix(in srgb,#ff80bf 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#9243d4,#a6527b); --active-bg:color-mix(in srgb,#ff80bf 16%,transparent);
   --active-line:color-mix(in srgb,#ff80bf 48%,transparent); --control-bg:#21152f; --player-bg:#1b1128;
   --soft-bg:color-mix(in srgb,#c4a8c8 7%,transparent);
 }
@@ -22,7 +22,7 @@
   --text:#effff6; --muted:#9dbeb0; --blue:#67dca7; --violet:#169b87; --cyan:#67dca7;
   --line:color-mix(in srgb,#9dbeb0 20%,transparent); --body-glow:color-mix(in srgb,#67dca7 18%,transparent);
   --card-bg:linear-gradient(145deg,#192d28,#122320); --hero-bg:linear-gradient(120deg,#192d28,#233c35);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #169b87 74%, #181729), color-mix(in srgb, #67dca7 65%, #24213b)); --active-bg:color-mix(in srgb,#67dca7 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#0f7a6a,#36795a); --active-bg:color-mix(in srgb,#67dca7 16%,transparent);
   --active-line:color-mix(in srgb,#67dca7 48%,transparent); --control-bg:#132621; --player-bg:#10201c;
   --soft-bg:color-mix(in srgb,#9dbeb0 7%,transparent);
 }
@@ -31,7 +31,7 @@
   --text:#faf1ff; --muted:#bfaed1; --blue:#c494ff; --violet:#a447bd; --cyan:#c494ff;
   --line:color-mix(in srgb,#bfaed1 20%,transparent); --body-glow:color-mix(in srgb,#c494ff 18%,transparent);
   --card-bg:linear-gradient(145deg,#2a2040,#20172f); --hero-bg:linear-gradient(120deg,#2a2040,#382b52);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #a447bd 74%, #181729), color-mix(in srgb, #c494ff 65%, #24213b)); --active-bg:color-mix(in srgb,#c494ff 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#9f44b7,#7f5ea6); --active-bg:color-mix(in srgb,#c494ff 16%,transparent);
   --active-line:color-mix(in srgb,#c494ff 48%,transparent); --control-bg:#241a35; --player-bg:#1b142b;
   --soft-bg:color-mix(in srgb,#bfaed1 7%,transparent);
 }
@@ -40,7 +40,7 @@
   --text:#fff6ec; --muted:#c6ad9e; --blue:#ffbc69; --violet:#df6546; --cyan:#ffbc69;
   --line:color-mix(in srgb,#c6ad9e 20%,transparent); --body-glow:color-mix(in srgb,#ffbc69 18%,transparent);
   --card-bg:linear-gradient(145deg,#35251e,#291c17); --hero-bg:linear-gradient(120deg,#35251e,#493127);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #df6546 74%, #181729), color-mix(in srgb, #ffbc69 65%, #24213b)); --active-bg:color-mix(in srgb,#ffbc69 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#b14f36,#8d6536); --active-bg:color-mix(in srgb,#ffbc69 16%,transparent);
   --active-line:color-mix(in srgb,#ffbc69 48%,transparent); --control-bg:#2c1e18; --player-bg:#241913;
   --soft-bg:color-mix(in srgb,#c6ad9e 7%,transparent);
 }
@@ -49,7 +49,7 @@
   --text:#19243a; --muted:#53647d; --blue:#5540bd; --violet:#315ec6; --cyan:#5540bd;
   --line:color-mix(in srgb,#53647d 20%,transparent); --body-glow:color-mix(in srgb,#5540bd 18%,transparent);
   --card-bg:linear-gradient(145deg,#ffffff,#f9fbff); --hero-bg:linear-gradient(120deg,#ffffff,#e0e8f5);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #315ec6 74%, #181729), color-mix(in srgb, #5540bd 65%, #24213b)); --active-bg:color-mix(in srgb,#5540bd 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#315ec6,#5540bd); --active-bg:color-mix(in srgb,#5540bd 16%,transparent);
   --active-line:color-mix(in srgb,#5540bd 48%,transparent); --control-bg:#e7edf7; --player-bg:#f9fbff;
   --soft-bg:color-mix(in srgb,#53647d 7%,transparent);
 }
@@ -58,7 +58,7 @@
   --text:#f1f5ff; --muted:#a8b7cb; --blue:#9abfff; --violet:#526fc7; --cyan:#9abfff;
   --line:color-mix(in srgb,#a8b7cb 20%,transparent); --body-glow:color-mix(in srgb,#9abfff 18%,transparent);
   --card-bg:linear-gradient(145deg,#232c39,#1b222d); --hero-bg:linear-gradient(120deg,#232c39,#303c4d);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #526fc7 74%, #181729), color-mix(in srgb, #9abfff 65%, #24213b)); --active-bg:color-mix(in srgb,#9abfff 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#4c67bb,#586f97); --active-bg:color-mix(in srgb,#9abfff 16%,transparent);
   --active-line:color-mix(in srgb,#9abfff 48%,transparent); --control-bg:#1b2430; --player-bg:#18202b;
   --soft-bg:color-mix(in srgb,#a8b7cb 7%,transparent);
 }
@@ -67,7 +67,7 @@
   --text:#effcf8; --muted:#a1bbb8; --blue:#55d8c0; --violet:#168b82; --cyan:#55d8c0;
   --line:color-mix(in srgb,#a1bbb8 20%,transparent); --body-glow:color-mix(in srgb,#55d8c0 18%,transparent);
   --card-bg:linear-gradient(145deg,#223336,#1a292b); --hero-bg:linear-gradient(120deg,#223336,#2c4346);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #168b82 74%, #181729), color-mix(in srgb, #55d8c0 65%, #24213b)); --active-bg:color-mix(in srgb,#55d8c0 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#127972,#2c7a6c); --active-bg:color-mix(in srgb,#55d8c0 16%,transparent);
   --active-line:color-mix(in srgb,#55d8c0 48%,transparent); --control-bg:#1b2b2e; --player-bg:#192628;
   --soft-bg:color-mix(in srgb,#a1bbb8 7%,transparent);
 }
@@ -76,7 +76,7 @@
   --text:#f0f7ff; --muted:#9db5d1; --blue:#71c6ff; --violet:#257cdd; --cyan:#71c6ff;
   --line:color-mix(in srgb,#9db5d1 20%,transparent); --body-glow:color-mix(in srgb,#71c6ff 18%,transparent);
   --card-bg:linear-gradient(145deg,#182f49,#102339); --hero-bg:linear-gradient(120deg,#182f49,#223f5d);
-  --button-gradient:linear-gradient(125deg, color-mix(in srgb, #257cdd 74%, #181729), color-mix(in srgb, #71c6ff 65%, #24213b)); --active-bg:color-mix(in srgb,#71c6ff 16%,transparent);
+  --button-gradient:linear-gradient(125deg,#1f6cc2,#3e7497); --active-bg:color-mix(in srgb,#71c6ff 16%,transparent);
   --active-line:color-mix(in srgb,#71c6ff 48%,transparent); --control-bg:#12263c; --player-bg:#102034;
   --soft-bg:color-mix(in srgb,#9db5d1 7%,transparent);
 }
@@ -115,6 +115,11 @@ body { color:var(--text); }
   border-radius:50%; border:1px solid color-mix(in srgb,var(--preview-accent) 22%,transparent);
   box-shadow:0 0 0 10px color-mix(in srgb,var(--preview-accent) 5%,transparent),0 0 0 21px color-mix(in srgb,var(--preview-accent) 4%,transparent);
 }
+.theme-art::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.4;
+  background:repeating-linear-gradient(120deg,transparent 0 11px,color-mix(in srgb,var(--preview-accent) 13%,transparent) 12px,transparent 13px 22px);
+  mask-image:linear-gradient(to left,#000,transparent 72%);
+}
 .theme-emblem {
   display:grid; place-items:center; flex-shrink:0; width:38px; height:38px; border-radius:12px;
   color:var(--preview-ink); background:linear-gradient(145deg,var(--preview-accent),color-mix(in srgb,var(--preview-accent) 78%,var(--preview-accent2)));
@@ -137,6 +142,7 @@ body { color:var(--text); }
 .theme-card .theme-card-sub { font-size:12px; line-height:1.35; }
 .theme-card { min-width:0; }
 .theme-card[aria-pressed="true"] { border-color:var(--accent); }
+.theme-card[aria-pressed="true"] .theme-art { border-color:var(--preview-accent); }
 .theme-option { grid-template-columns:46px minmax(0,1fr); gap:10px; }
 .theme-option .theme-art { width:46px; height:46px; justify-content:center; }
 .theme-option .theme-emblem { width:30px; height:30px; border-radius:9px; }
@@ -158,3 +164,27 @@ body { color:var(--text); }
 }
 @media (max-width:340px) { .theme-card .theme-palette { display:none; } }
 @media (prefers-reduced-motion:reduce) { .theme-card,.theme-option { transition:none; } }
+/* Keep web controls legible across the same palettes. */
+:root[data-theme] {
+  --theme-tint:color-mix(in srgb,var(--blue) 12%,var(--surface));
+  --theme-line:color-mix(in srgb,var(--blue) 34%,var(--surface));
+}
+:root[data-theme] .station-card.playing .station-play,
+:root[data-theme] .install-button,
+:root[data-theme] .play-button,
+:root[data-theme] .station-play {
+  background:var(--button-gradient)!important; color:#fff!important;
+}
+:root[data-theme] .theme-option[aria-pressed="true"] {
+  background:var(--theme-tint); border-color:var(--theme-line);
+}
+:root[data-theme] .theme-menu,
+:root[data-theme] .vk-auth-card,
+:root[data-theme] .settings-panel {
+  color:var(--text); border-color:var(--line);
+}
+:root[data-theme] input[type="range"],
+:root[data-theme] input[type="checkbox"] { accent-color:var(--blue); }
+:root[data-theme] :is(button,input,select,a):focus-visible {
+  outline:2px solid var(--blue); outline-offset:3px;
+}

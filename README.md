@@ -8,12 +8,12 @@
 
 Windows · Android · iPhone Web
 
-[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.25-windows)
-[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.25-android)
+[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.26-windows)
+[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.26-android)
 [![iPhone](https://img.shields.io/badge/iPhone-Web_App-29243f?style=for-the-badge&logo=apple&logoColor=white)](https://mextrim.github.io/MP/)
 
-[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.25-windows/MP.exe) ·
-[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.25-android/MexPlayer-Android.apk) ·
+[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.26-windows/MP.exe) ·
+[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.26-android/MexPlayer-Android.apk) ·
 [Все релизы](https://github.com/Mextrim/MP/releases)
 
 </div>
@@ -50,13 +50,13 @@ Windows · Android · iPhone Web
 
 ### Windows
 
-1. Скачайте [MP.exe](https://github.com/Mextrim/MP/releases/download/v2.0.25-windows/MP.exe).
+1. Скачайте [MP.exe](https://github.com/Mextrim/MP/releases/download/v2.0.26-windows/MP.exe).
 2. Запустите файл. Для интерфейса нужен **Microsoft Edge WebView2 Runtime**.
 3. Подключите VK или Яндекс в соответствующем разделе.
 
 ### Android
 
-1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.25-android/MexPlayer-Android.apk).
+1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.26-android/MexPlayer-Android.apk).
 2. Откройте APK и при необходимости разрешите установку из выбранного приложения.
 3. Подтвердите установку. Для фонового прослушивания разрешите уведомления.
 

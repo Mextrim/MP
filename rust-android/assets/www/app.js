@@ -4233,6 +4233,7 @@ function setAppTheme(themeName) {
   appSettings.theme = themeName;
   saveAppSettings();
   applyAppSettings();
+  if (window.MexAndroid && androidPerks.materialYou) applyMaterialYouAccent(true);
   const names = {
     midnight: 'Mex Midnight',
     cyberpunk: 'Cyberpunk Neon',
@@ -4676,21 +4677,21 @@ let androidPerks = { shakeToSkip: false, keepScreenOn: false, haptic: true, mate
 function applyMaterialYouAccent(enabled) {
   const root = document.documentElement;
   if (!enabled) {
-    root.style.removeProperty('--accent');
-    root.style.removeProperty('--accent-gradient');
-    root.style.removeProperty('--accent-glow');
-    root.style.removeProperty('--border-active');
+    for (const key of ['--accent', '--accent-hover', '--accent-gradient', '--accent-glow', '--border-active']) root.style.removeProperty(key);
     return;
   }
   if (window.MexAndroid && window.MexAndroid.getDynamicAccentColor) {
     try {
-      const hex = String(window.MexAndroid.getDynamicAccentColor() || '').trim();
-      if (hex && hex.startsWith('#') && hex.length === 7) {
-        root.style.setProperty('--accent', hex);
-        root.style.setProperty('--accent-gradient', `linear-gradient(135deg, ${hex} 0%, color-mix(in srgb, ${hex} 72%, #7c3aed) 100%)`);
-        root.style.setProperty('--accent-glow', `color-mix(in srgb, ${hex} 42%, transparent)`);
-        root.style.setProperty('--border-active', `color-mix(in srgb, ${hex} 50%, transparent)`);
-      }
+      const raw = String(window.MexAndroid.getDynamicAccentColor() || '').trim();
+      if (!/^#[0-9a-f]{6}$/i.test(raw)) return;
+      const light = root.dataset.theme === 'light';
+      const rgb = raw.slice(1).match(/../g).map(v => parseInt(v, 16));
+      const hex = '#' + rgb.map(v => Math.round(light ? v * .44 : v * .8 + 255 * .2).toString(16).padStart(2, '0')).join('');
+      root.style.setProperty('--accent', hex);
+      root.style.setProperty('--accent-hover', `color-mix(in srgb, ${hex} 82%, ${light ? '#000000' : '#ffffff'})`);
+      root.style.setProperty('--accent-gradient', `linear-gradient(125deg, color-mix(in srgb, ${hex} 42%, #000), color-mix(in srgb, ${hex} 32%, #171126))`);
+      root.style.setProperty('--accent-glow', `color-mix(in srgb, ${hex} 30%, transparent)`);
+      root.style.setProperty('--border-active', `color-mix(in srgb, ${hex} 50%, transparent)`);
     } catch (_) {}
   }
 }

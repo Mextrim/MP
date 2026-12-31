@@ -21,15 +21,23 @@
     }
     return svg;
   }
-  function ink(hex) {
-    const rgb = hex.slice(1).match(/../g).map(x => parseInt(x,16)/255).map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
-    return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > .179 ? '#10121b' : '#ffffff';
+  function ink(hex, companion) {
+    const rgb = color => color.slice(1).match(/../g).map(x => parseInt(x,16));
+    const luminance = values => {
+      const c = values.map(x => x/255).map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+      return .2126*c[0]+.7152*c[1]+.0722*c[2];
+    };
+    const a = rgb(hex), b = rgb(companion);
+    const low = Math.min(luminance(a), luminance(a.map((v,i) => v*.78+b[i]*.22)));
+    const high = Math.max(luminance(a), luminance(a.map((v,i) => v*.78+b[i]*.22)));
+    const dark = luminance([16,18,27]);
+    return (low+.05)/(dark+.05) >= 1.05/(high+.05) ? '#10121b' : '#ffffff';
   }
   function span(cls) { const el = document.createElement('span'); el.className = cls; return el; }
   function preview(p) {
     const box = span('theme-art'); box.setAttribute('aria-hidden','true');
     for (const key of ['bg','surface','raised','accent','accent2']) box.style.setProperty('--preview-' + key, p[key]);
-    box.style.setProperty('--preview-ink', ink(p.accent));
+    box.style.setProperty('--preview-ink', ink(p.accent, p.accent2));
     const emblem = span('theme-emblem'); emblem.append(icon(symbols[p.id] || symbols.midnight));
     const swatches = span('theme-palette');
     for (let i=0;i<3;i++) swatches.append(document.createElement('i'));

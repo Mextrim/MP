@@ -10,7 +10,7 @@ test('desktop and Android group update controls and retain their actions', () =>
     assert.match(card, /id="btnCheckUpdates"[^>]*checkForAppUpdates\(true\)/);
     assert.match(card, /id="btnInstallUpdate"[^>]*installAppUpdate\(\)/);
     assert.match(card, /open_url[^\n]*github\.com\/Mextrim\/MP\/releases/);
-    assert.match(html, /href="update-actions\.css"/);
+    assert.match(html, /href="update-actions\.css(?:\?[^"]*)?"/);
     assert.equal(fs.readFileSync(folder + '/update-actions.css', 'utf8'), fs.readFileSync('ui/update-actions.css', 'utf8'));
   }
   const log = fs.readFileSync('ui/update-log.js', 'utf8');
