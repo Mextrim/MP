@@ -326,8 +326,8 @@ public class LocalServer {
                 return;
             }
             if (path.startsWith("/api/track_cache/hls/") && method.equals("GET")) {
-                String[] parts = path.substring("/api/track_cache/hls/".length()).split("/", -1);
-                trackCache.streamHls(out, parts.length == 2 ? parts[0] : "", parts.length == 2 ? parts[1] : "", rangeHeader, WEB_ORIGIN);
+                String[] cacheParts = path.substring("/api/track_cache/hls/".length()).split("/", -1);
+                trackCache.streamHls(out, cacheParts.length == 2 ? cacheParts[0] : "", cacheParts.length == 2 ? cacheParts[1] : "", rangeHeader, WEB_ORIGIN);
                 return;
             }
             if (path.equals("/api/track_cache/stream") && method.equals("GET")) {
