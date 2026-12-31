@@ -4,6 +4,7 @@ mod discord;
 mod native_api;
 mod native_audio;
 mod native_widget;
+mod offline;
 mod updater;
 mod yandex;
 
@@ -101,6 +102,7 @@ enum Page {
     Radio,
     Favorites,
     Queue,
+    Offline,
     Widget,
     Settings,
 }
@@ -116,6 +118,8 @@ struct App {
     dir: PathBuf,
     settings: Settings,
     page: Page,
+    offline_items: Vec<offline::Entry>,
+    offline_delete: Option<String>,
     query: String,
     search_source: String,
     search_seq: u64,
@@ -221,6 +225,8 @@ impl App {
             dir,
             settings,
             page: Page::Home,
+            offline_items: offline::entries(),
+            offline_delete: None,
             query: String::new(),
             search_source: "Все".into(),
             search_seq: 0,
@@ -451,14 +457,16 @@ impl App {
         let dir = self.dir.clone();
         let token = self.vk_token.clone();
         self.task(move || {
-            let uri = match track.source.as_str() {
+            let uri = if let Some(path) = offline::lookup(&track) {
+                Ok(path.to_string_lossy().into_owned())
+            } else { match track.source.as_str() {
                 "yandex" => yandex::playback_url(&dir, &track.remote_id, &track.album_id)
                     .map_err(str::to_owned),
                 "vk" if !token.is_empty() => {
                     native_api::vk_refresh(&token, &track).or_else(|_| Ok(track.uri.clone()))
                 }
                 _ => Ok(track.uri.clone()),
-            };
+            } };
             Message::Resolved(seq, track, uri)
         });
     }
@@ -898,6 +906,7 @@ impl App {
             (Page::Radio, "Радио"),
             (Page::Favorites, "Избранное"),
             (Page::Queue, "Очередь"),
+            (Page::Offline, "Музыка на устройстве"),
         ] {
             self.nav(ui, page, label);
         }
@@ -1197,6 +1206,51 @@ impl App {
             None => (),
         }
     }
+    fn offline_page(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Музыка на устройстве");
+        ui.label("Добавьте свой MP3 или привяжите его к текущему треку VK или Яндекса.");
+        let current = self.current.clone().filter(|t| matches!(t.source.as_str(), "vk" | "yandex"));
+        ui.horizontal(|ui| {
+            let import = ui.button("Добавить MP3").clicked();
+            let link = ui.add_enabled(current.is_some(), egui::Button::new("Привязать к треку")).clicked();
+            if import || link {
+                if let Some(path) = rfd::FileDialog::new().add_filter("MP3", &["mp3"]).pick_file() {
+                    let result = offline::import(&path, if link { current.as_ref() } else { None });
+                    self.notice = result.err().unwrap_or_else(|| "MP3 сохранён на устройстве".into());
+                    self.offline_items = offline::entries();
+                }
+            }
+        });
+        ui.separator();
+        let items = self.offline_items.clone();
+        let tracks: Vec<_> = items.iter().filter_map(offline::as_track).collect();
+        for item in &items {
+            ui.horizontal(|ui| {
+                ui.label(format!("{}{}", item.artist, if item.artist.is_empty() { item.title.clone() } else { format!(" — {}", item.title) }));
+                if ui.button("Слушать").clicked() {
+                    if let Some(t) = offline::as_track(item) { self.play(t, tracks.clone()); }
+                }
+                if ui.button("Экспорт MP3").clicked() {
+                    let name: String = format!("{} - {}.mp3", item.artist, item.title).chars()
+                        .map(|c| if "<>:\"/\\|?*".contains(c) { '_' } else { c }).collect();
+                    if let Some(dest) = rfd::FileDialog::new().set_file_name(name).save_file() {
+                        self.notice = match offline::file(item).and_then(|src| fs::copy(src, dest).map_err(|e| e.to_string())) {
+                            Ok(_) => "MP3 экспортирован".into(), Err(e) => format!("Ошибка экспорта: {e}"),
+                        };
+                    }
+                }
+                let confirming = self.offline_delete.as_deref() == Some(&item.key);
+                if ui.button(if confirming { "Подтвердить удаление" } else { "Удалить" }).clicked() {
+                    if confirming {
+                        self.notice = offline::remove(item).err().unwrap_or_else(|| "Файл удалён".into());
+                        self.offline_items = offline::entries();
+                        self.offline_delete = None;
+                    } else { self.offline_delete = Some(item.key.clone()); }
+                }
+            });
+        }
+    }
+
     fn settings_page(&mut self, ui: &mut egui::Ui) {
         ui.heading("Настройки");
         ui.add_space(12.0);
@@ -1741,6 +1795,7 @@ impl eframe::App for App {
                         }
                         self.track_list(ui, self.queue.clone());
                     }
+                    Page::Offline => self.offline_page(ui),
                     Page::Widget => self.widget_page(ui),
                     Page::Settings => self.settings_page(ui),
                 });

@@ -52,6 +52,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER = 4081;
+    private ValueCallback<Uri[]> fileChooser;
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER && fileChooser != null) {
+            ValueCallback<Uri[]> callback = fileChooser;
+            fileChooser = null;
+            callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+        }
+    }
     private static final String VK_AUTH_URL = "https://oauth.vk.com/authorize?client_id=6463690&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=mobile&response_type=token&revoke=1";
 
     FrameLayout rootContainer;
@@ -90,7 +101,15 @@ public class MainActivity extends Activity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setUserAgentString(ws.getUserAgentString() + " MexPlayerAndroid/1.1");
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                                        FileChooserParams params) {
+                if (fileChooser != null) fileChooser.onReceiveValue(null);
+                fileChooser = callback;
+                try { startActivityForResult(params.createIntent(), FILE_CHOOSER); return true; }
+                catch (Exception e) { fileChooser = null; callback.onReceiveValue(null); return true; }
+            }
+        });
         webView.setWebViewClient(new MexWebViewClient(this));
 
         webView.addJavascriptInterface(new AndroidBridge(this), "MexAndroid");
@@ -142,6 +161,10 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 perms.add(Manifest.permission.POST_NOTIFICATIONS);
             }
+        }
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28 &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         }
         if (!perms.isEmpty()) {
             requestPermissions(perms.toArray(new String[0]), 101);
@@ -383,6 +406,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (fileChooser != null) { fileChooser.onReceiveValue(null); fileChooser = null; }
         if (mediaReceiver != null) {
             try { unregisterReceiver(mediaReceiver); } catch (Exception ignored) {}
             mediaReceiver = null;
@@ -520,6 +544,9 @@ public class MainActivity extends Activity {
     private static class AndroidBridge {
         private final MainActivity activity;
         AndroidBridge(MainActivity act) { this.activity = act; }
+
+        @JavascriptInterface
+        public void saveOfflineMp3(String name, String data) { OfflineExport.save(activity, name, data); }
 
         @JavascriptInterface
         public void checkGithubUpdates(String requestId) { GithubUpdater.checkAsync(activity, requestId); }

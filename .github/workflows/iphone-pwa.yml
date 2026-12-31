@@ -30,6 +30,7 @@ jobs:
           node --check iphone-pwa/app.js
           node iphone-pwa/playback.test.cjs
           node --test tests/web-updates.test.cjs
+          node --test tests/offline-library.test.cjs
       - name: Stamp the web update cache
         env:
           MP_YANDEX_WORKER_URL: ${{ vars.MP_YANDEX_WORKER_URL }}
@@ -52,7 +53,7 @@ jobs:
           tree = hashlib.sha256(tree.encode() + Path('iphone-pwa/yandex-config.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v23';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v24';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

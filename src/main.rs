@@ -1855,14 +1855,28 @@ fn main() {
     let discord_state_ipc = discord_state.clone();
     let discord_sig_ipc = discord_signal.clone();
 
-    let webview_data_dir = std::env::temp_dir().join("MexPlayerWebView2");
+    let old_webview_data = std::env::temp_dir().join("MexPlayerWebView2");
+    let webview_data_dir = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+        .and_then(|base| {
+            let dir = base.join("MP").join("WebView2");
+            std::fs::create_dir_all(dir.parent()?).ok()?;
+            if !dir.exists() && old_webview_data.exists() {
+                if std::fs::rename(&old_webview_data, &dir).is_err() { return None; }
+            }
+            Some(dir)
+        }).unwrap_or(old_webview_data);
     let mut web_context = WebContext::new(Some(webview_data_dir));
 
     log_msg("Creating WebView2 instance...");
     let builder = WebViewBuilder::with_web_context(&mut web_context)
         .with_devtools(cfg!(debug_assertions))
         .with_autoplay(true)
-        .with_download_started_handler(|_, _| false)
+        .with_download_started_handler(|url, path| {
+            if url.starts_with("blob:http://127.0.0.1:") || url.starts_with("blob:http://localhost:") {
+                return path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mp3"));
+            }
+            false
+        })
         .with_user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 MexPlayer/1.0")
         .with_ipc_handler(move |req| {
             let body = req.body();

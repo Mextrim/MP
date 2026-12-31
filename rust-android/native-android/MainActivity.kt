@@ -43,6 +43,16 @@ import java.net.HttpURLConnection
 import java.util.concurrent.Executors
 
 class MainActivity : WryActivity() {
+    private var offlineChooser: android.webkit.ValueCallback<Array<Uri>>? = null
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4081) {
+            offlineChooser?.onReceiveValue(android.webkit.WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            offlineChooser = null
+        }
+    }
     override val handleBackNavigation = false
     private var mediaReceiver: BroadcastReceiver? = null
     private var updateReceiver: BroadcastReceiver? = null
@@ -92,6 +102,22 @@ class MainActivity : WryActivity() {
             userAgentString = "$userAgentString MexPlayerAndroid/0.0.2"
         }
         webView.addJavascriptInterface(AndroidBridge(this, webView), "MexAndroid")
+        webView.webChromeClient = object : android.webkit.WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>,
+                params: android.webkit.WebChromeClient.FileChooserParams): Boolean {
+                offlineChooser?.onReceiveValue(null)
+                offlineChooser = callback
+                return try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(params.createIntent(), 4081)
+                    true
+                } catch (_: Exception) {
+                    offlineChooser = null
+                    callback.onReceiveValue(null)
+                    true
+                }
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -348,6 +374,7 @@ class MainActivity : WryActivity() {
             } catch (_: Exception) { false } finally { connection?.disconnect() }
         }
         @JavascriptInterface fun getAndroidApiLevel() = Build.VERSION.SDK_INT
+        @JavascriptInterface fun saveOfflineMp3(name: String, data: String) { OfflineExport.save(activity, name, data) }
         @JavascriptInterface fun openExternalUrl(url: String) { activity.runOnUiThread { activity.openExternalUrl(url) } }
         @JavascriptInterface fun openVkLogin() { activity.runOnUiThread { activity.openVkLogin() } }
         @JavascriptInterface fun downloadTrack(url: String, filename: String) { activity.runOnUiThread { activity.download(url, filename) } }

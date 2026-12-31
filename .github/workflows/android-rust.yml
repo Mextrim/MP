@@ -8,6 +8,7 @@ on:
       - "rust-android/**"
       - "android/src/com/mexplayer/app/GithubUpdater.java"
       - "android/src/com/mexplayer/app/UpdateProvider.java"
+      - "android/src/com/mexplayer/app/OfflineExport.java"
       - ".github/workflows/android-rust.yml"
       - "android/signing/**"
   workflow_dispatch:

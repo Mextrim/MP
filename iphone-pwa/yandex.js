@@ -296,9 +296,10 @@ async function ymLoad(mode, append = false, extra = {}) {
 async function playYandexTrack(track, queue, index) {
   const seq = ++ym.playSeq;
   try {
-    const data = await ymRequest('playback', { id: track.id, albumId: track.albumId });
-    if (seq !== ym.playSeq || !ym.token) return;
-    if (!/^https:\/\//i.test(data.url)) throw new Error('network');
+    const cached = window.MPOffline?.urlFor({ ...track, source: 'yandex' });
+    const data = cached ? { url: cached } : await ymRequest('playback', { id: track.id, albumId: track.albumId });
+    if (seq !== ym.playSeq || (!cached && !ym.token)) return;
+    if (!cached && !/^https:\/\//i.test(data.url)) throw new Error('network');
     if (queue !== state.ymQueue) {
       playbackOptions.history = [];
       playbackOptions.played = [index];

@@ -56,7 +56,7 @@ cp native-android/MainActivity.kt "$kotlin_dir/MainActivity.kt"
 cp native-android/AudioService.java "$java_dir/AudioService.java"
 cp native-android/MexMediaBrowserService.java "$java_dir/MexMediaBrowserService.java"
 # Use the same verified APK updater as the primary Android build.
-for source in GithubUpdater UpdateProvider; do
+for source in GithubUpdater UpdateProvider OfflineExport; do
     sed 's/^package com\.mexplayer\.app;/package com.mexplayer.android;/' \
       "../android/src/com/mexplayer/app/${source}.java" > "$java_dir/${source}.java"
 done
