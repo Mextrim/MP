@@ -22,7 +22,7 @@ use tao::{
 };
 use wry::{WebContext, WebViewBuilder};
 #[cfg(target_os = "windows")]
-use wry::WebViewBuilderExtWindows;
+use wry::{WebViewBuilderExtWindows, WebViewExtWindows};
 
 include!(concat!(env!("OUT_DIR"), "/embedded_assets.rs"));
 
@@ -1005,6 +1005,7 @@ fn start_obs_server(deps: ObsServerDeps) {
                         let raw_html = get_embedded_asset("/index.html")
                             .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
                             .unwrap_or_default()
+                            .replace("v2.0.13</span>", &format!("v{APP_VERSION}</span>"))
                             .replace("v1.9.17</span>", &format!("v{APP_VERSION}</span>"));
                         let mut session = load_vk_session(&app_dir_clone);
                         session.tracks.clear();
@@ -1975,9 +1976,13 @@ fn main() {
         .with_url("http://127.0.0.1:37456/");
 
     #[cfg(target_os = "windows")]
-    let builder = builder.with_additional_browser_args(
-        "--autoplay-policy=no-user-gesture-required --disable-features=AudioServiceOutOfProcess,AudioServiceSandbox",
-    );
+    let builder = builder
+        .with_additional_browser_args(
+            "--autoplay-policy=no-user-gesture-required --disable-features=AudioServiceOutOfProcess,AudioServiceSandbox",
+        )
+        .with_initialization_script(
+            "window.addEventListener('contextmenu', event => { event.preventDefault(); event.stopImmediatePropagation(); }, true);",
+        );
 
     let webview = builder.build(&window);
 
@@ -1991,6 +1996,16 @@ fn main() {
             return;
         }
     };
+
+    #[cfg(target_os = "windows")]
+    unsafe {
+        let result = webview.controller().CoreWebView2()
+            .and_then(|core| core.Settings())
+            .and_then(|settings| settings.SetAreDefaultContextMenusEnabled(false));
+        if let Err(error) = result {
+            log_msg(&format!("Could not disable native context menus: {error}"));
+        }
+    }
 
     // Proactively check session on startup
     let initial_session = load_vk_session(&app_dir);
