@@ -49,7 +49,6 @@ public class LocalServer {
     public static final String APP_VERSION = "1.9.17";
     private static final String[] VK_UAS = new String[] {
         "Marusia/1.76.1 (Android 14; ru)",
-        "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)"
     };
 
     private final YandexMusic yandex;

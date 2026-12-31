@@ -244,7 +244,6 @@ fn vk_api_call(method: &str, params: &[(&str, String)]) -> Option<serde_json::Va
     let query = serializer.finish();
     let user_agents = [
         "Marusia/1.76.1 (Android 14; ru)",
-        "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)",
     ];
     let mut fallback = None;
     for host in ["https://api.vk.com/method/", "https://api.vk.ru/method/"] {

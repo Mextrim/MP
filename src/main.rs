@@ -871,7 +871,6 @@ fn vk_api_call_with_uas(
 fn vk_api_call(method: &str, params: &[(&str, &str)], token: &str) -> Option<serde_json::Value> {
     let uas = [
         "Marusia/1.76.1 (Android 14; ru)",
-        "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)",
     ];
     vk_api_call_with_uas(method, params, token, &uas)
 }
@@ -1645,7 +1644,6 @@ fn fetch_vk_full_data(app_dir: PathBuf, mut session: VkSession, proxy: tao::even
         let uas = [
             "Marusia/1.76.1 (Android 14; ru)",
             "VKAndroidApp/8.62-17852 (Android 14; SDK 34; arm64-v8a; Xiaomi 2201116SG; ru; 2400x1080)",
-            "KateMobileAndroid/108-542 (Android 13; SDK 33; arm64-v8a; ru)",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
         ];
 
