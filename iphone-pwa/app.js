@@ -551,7 +551,7 @@ function playVkTrack(track, queue = state.vkTracks) {
   state.vkQueue = queue;
   state.vkQueueIndex = queue.findIndex(item => `${item.owner_id}_${item.id}` === key);
   state.vkRefreshPending = false;
-  setSource(window.MPOffline?.urlFor({ ...track, source: 'vk' }) || track.src, allowFade, () => audio.play().catch(() => toast('VK не открыл этот трек. Попробуйте обновить список или выбрать другой.')));
+  setSource(track.src, allowFade, () => audio.play().catch(() => toast('VK не открыл этот трек. Попробуйте обновить список или выбрать другой.')));
   $('#playerArt').src = track.cover || './icon-180.png';
   $('#playerTitle').textContent = track.title;
   $('#playerSubtitle').textContent = track.artist;

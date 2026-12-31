@@ -1,13 +1,7 @@
 package com.mexplayer.app;
 
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.res.AssetManager;
-import android.media.MediaScannerConnection;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -52,6 +46,7 @@ public class LocalServer {
     };
 
     private final YandexMusic yandex;
+    private final TrackCache trackCache;
     private final Context context;
     private final AssetManager assets;
     private final File sessionFile;
@@ -66,6 +61,7 @@ public class LocalServer {
         this.context = ctx.getApplicationContext();
         this.assets = this.context.getAssets();
         this.yandex = new YandexMusic(this.context);
+        this.trackCache = new TrackCache(this.context);
         File appDataDir = new File(this.context.getFilesDir(), "mplayer");
         if (!appDataDir.exists()) appDataDir.mkdirs();
         this.sessionFile = new File(appDataDir, "vk_session.json");
@@ -262,7 +258,7 @@ public class LocalServer {
                 return;
             }
             if (path.equals("/api/health")) {
-                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_add\",\"audio_proxy\",\"mp3_download\"]}");
+                sendJson(out, "{\"ok\":true,\"version\":3,\"features\":[\"vk_search\",\"vk_add\",\"audio_proxy\",\"track_cache\"]}");
                 return;
             }
             if (path.equals("/api/current")) {
@@ -329,8 +325,26 @@ public class LocalServer {
                 proxyAudioStream(out, targetUrl, rangeHeader);
                 return;
             }
-            if (path.equals("/api/download_mp3")) {
-                sendJson(out, handleDownloadMp3(body));
+            if (path.startsWith("/api/track_cache/hls/") && method.equals("GET")) {
+                String[] parts = path.substring("/api/track_cache/hls/".length()).split("/", -1);
+                trackCache.streamHls(out, parts.length == 2 ? parts[0] : "", parts.length == 2 ? parts[1] : "", rangeHeader, WEB_ORIGIN);
+                return;
+            }
+            if (path.equals("/api/track_cache/stream") && method.equals("GET")) {
+                trackCache.stream(out, parseQuery(query).get("key"), rangeHeader, WEB_ORIGIN);
+                return;
+            }
+            if (path.equals("/api/track_cache") && method.equals("GET")) {
+                sendJson(out, trackCache.list().toString());
+                return;
+            }
+            if (path.equals("/api/track_cache") && method.equals("POST")) {
+                sendJson(out, handleTrackCache(body).toString());
+                return;
+            }
+            if (path.equals("/api/track_cache/remove") && method.equals("POST")) {
+                try { sendJson(out, trackCache.remove(new JSONObject(body).optString("key")).toString()); }
+                catch (Exception e) { sendJson(out, YandexMusic.object("ok", false, "error", "Некорректный запрос").toString()); }
                 return;
             }
             if (path.startsWith("/api/")) {
@@ -367,48 +381,42 @@ public class LocalServer {
         }
     }
 
-    private String sanitizeMp3Name(String artist, String title) {
-        String a = artist != null ? artist.trim() : "";
-        String t = title != null ? title.trim() : "";
-        String base;
-        if (!a.isEmpty() && !t.isEmpty()) base = a + " - " + t;
-        else if (!t.isEmpty()) base = t;
-        else if (!a.isEmpty()) base = a;
-        else base = "MexPlayer_track";
-        base = base.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_").trim();
-        while (base.startsWith(".")) base = base.substring(1).trim();
-        if (base.length() > 120) base = base.substring(0, 120).trim();
-        if (base.isEmpty()) base = "MexPlayer_track";
-        if (!base.toLowerCase().endsWith(".mp3")) base = base + ".mp3";
-        return base;
+    private JSONObject handleTrackCache(String body) {
+        try {
+            JSONObject request = new JSONObject(body);
+            String key = request.optString("key");
+            if (!TrackCache.validKey(key)) return YandexMusic.object("ok", false, "error", "Некорректный трек");
+            if (trackCache.file(key) != null) return YandexMusic.object("ok", true, "existing", true);
+            String url;
+            if (key.startsWith("ym_")) {
+                url = yandex.playbackUrl(key.substring(3), request.optString("albumId"), request.optString("quality"));
+            } else {
+                String[] ids = key.split("_");
+                url = refreshAudioUrl(ids[1], ids[2]);
+                if (url.isEmpty() && !loadSession().optString("token", "").isEmpty())
+                    url = request.optString("sourceUrl", "");
+            }
+            if (url == null || url.isEmpty())
+                return YandexMusic.object("ok", false, "error", "Источник не предоставил доступный аудиофайл");
+            return trackCache.save(request, url, (source, file, limit) -> downloadUrlToFile(source, file, limit));
+        } catch (Exception e) {
+            return YandexMusic.object("ok", false, "error", "Не удалось сохранить трек");
+        }
     }
 
-    private String sanitizeMp3FolderName(String raw) {
-        if (raw == null) return "";
-        String folder = raw.trim().replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_");
-        StringBuilder safe = new StringBuilder();
-        for (int i = 0; i < folder.length();) {
-            int cp = folder.codePointAt(i);
-            safe.appendCodePoint(Character.isISOControl(cp) ? '_' : cp);
-            i += Character.charCount(cp);
-        }
-        folder = safe.toString().trim();
-        while (folder.endsWith(".") || folder.endsWith(" ")) folder = folder.substring(0, folder.length() - 1).trim();
-        int count = folder.codePointCount(0, folder.length());
-        if (count > 80) folder = folder.substring(0, folder.offsetByCodePoints(0, 80)).trim();
-        if (folder.isEmpty()) return "";
-        String deviceName = folder.split("\\.", 2)[0].toUpperCase(java.util.Locale.ROOT);
-        if (deviceName.equals("CON") || deviceName.equals("PRN") || deviceName.equals("AUX") || deviceName.equals("NUL")
-                || deviceName.matches("(?:COM|LPT)[1-9]")) {
-            folder = "_" + folder;
-        }
-        return folder;
-    }
-
-    private long downloadUrlToFile(String urlStr, File destFile) throws IOException {
+    private String downloadUrlToFile(String urlStr, File destFile, long maxBytes) throws IOException {
         String current = urlStr;
         for (int hops = 0; hops < 6; hops++) {
             URL u = new URL(current);
+            if (!("https".equals(u.getProtocol()) || "http".equals(u.getProtocol())) || u.getUserInfo() != null)
+                throw new IOException("Некорректный адрес источника");
+            for (InetAddress address : InetAddress.getAllByName(u.getHost())) {
+                byte[] raw = address.getAddress();
+                if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress() ||
+                    address.isSiteLocalAddress() || address.isMulticastAddress() ||
+                    (raw.length == 16 && (raw[0] & 0xfe) == 0xfc))
+                    throw new IOException("Локальные адреса источника не поддерживаются");
+            }
             HttpURLConnection conn = (HttpURLConnection) u.openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15000);
@@ -431,13 +439,14 @@ public class LocalServer {
                 byte[] buf = new byte[16384];
                 int n;
                 while ((n = is.read(buf)) > 0) {
-                    fos.write(buf, 0, n);
                     total += n;
+                    if (total > maxBytes) throw new IOException("Трек превышает допустимый размер");
+                    fos.write(buf, 0, n);
                 }
             } finally {
                 conn.disconnect();
             }
-            return total;
+            return current;
         }
         throw new IOException("Too many redirects");
     }
@@ -528,158 +537,6 @@ public class LocalServer {
             }
         } catch (Exception ignored) {}
         return "";
-    }
-
-    private synchronized String handleDownloadMp3(String body) {
-        JSONObject res = new JSONObject();
-        File tmp = null;
-        try {
-            JSONObject req = new JSONObject(body);
-            String url = req.optString("url", "").trim();
-            String artist = req.optString("artist", "");
-            String title = req.optString("title", "");
-            String filename = sanitizeMp3Name(artist, title);
-            String collectionFolder = sanitizeMp3FolderName(req.optString("collection_folder", ""));
-            String ownerId = req.optString("owner_id", "").trim();
-            String audioId = req.optString("id", "").trim();
-            if (audioId.isEmpty()) audioId = req.optString("audio_id", "").trim();
-
-            File sourceFile;
-            if (!url.startsWith("https://") && !url.startsWith("http://") && !ownerId.isEmpty() && !audioId.isEmpty()) {
-                url = refreshAudioUrl(ownerId, audioId);
-            }
-            if (!url.startsWith("https://") && !url.startsWith("http://")) {
-                res.put("ok", false);
-                res.put("error", (!ownerId.isEmpty() && !audioId.isEmpty())
-                    ? "Трек недоступен в VK. Возможно, он удалён или ограничен правообладателем."
-                    : "Нет прямой ссылки для скачивания MP3");
-                return res.toString();
-            }
-            if (url.toLowerCase().contains(".m3u8")) {
-                res.put("ok", false);
-                res.put("error", "Трек доступен только в HLS-потоке (.m3u8)");
-                return res.toString();
-            }
-
-            tmp = new File(context.getCacheDir(), "dl_" + System.currentTimeMillis() + "_" + System.nanoTime() + ".mp3");
-            long sz = 0;
-            IOException lastError = null;
-            for (int attempt = 0; attempt < 2; attempt++) {
-                try {
-                    sz = downloadUrlToFile(url, tmp);
-                    lastError = null;
-                } catch (IOException e) {
-                    sz = 0;
-                    lastError = e;
-                }
-
-                boolean looksEmpty = sz < 4096;
-                boolean looksNotMp3 = false;
-                if (!looksEmpty) {
-                    byte[] head = new byte[64];
-                    int hLen = 0;
-                    try (FileInputStream hfis = new FileInputStream(tmp)) {
-                        hLen = hfis.read(head);
-                    }
-                    if (hLen > 0) {
-                        String headStr = new String(head, 0, hLen, StandardCharsets.ISO_8859_1).toLowerCase();
-                        looksNotMp3 = headStr.contains("#extm3u") || headStr.contains("<html") || headStr.contains("<!doctype");
-                    }
-                }
-
-                if (!looksEmpty && !looksNotMp3) break;
-                if (tmp.exists()) tmp.delete();
-
-                if (attempt == 0) {
-                    String fresh = refreshAudioUrl(ownerId, audioId);
-                    if (!fresh.isEmpty() && !fresh.equals(url)) {
-                        url = fresh;
-                        continue;
-                    }
-                }
-                if (lastError != null) throw lastError;
-                res.put("ok", false);
-                res.put("error", looksNotMp3
-                    ? "Сервер вернул не MP3 (обновите аудиозаписи VK)"
-                    : "Не удалось скачать MP3 (файл пуст)");
-                return res.toString();
-            }
-            if (sz < 4096) {
-                res.put("ok", false);
-                res.put("error", "Не удалось скачать MP3 (файл пуст)");
-                return res.toString();
-            }
-            sourceFile = tmp;
-
-            long savedBytes = sourceFile.length();
-            String savedPath;
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues cv = new ContentValues();
-                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
-                cv.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg");
-                String relativePath = Environment.DIRECTORY_DOWNLOADS + "/Mex Player";
-                if (!collectionFolder.isEmpty()) relativePath += "/" + collectionFolder;
-                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
-                Uri uri = null;
-                try {
-                    uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-                } catch (Exception ignored) {}
-                if (uri == null) {
-                    ContentValues cvRoot = new ContentValues();
-                    cvRoot.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
-                    cvRoot.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg");
-                    String rootRelativePath = Environment.DIRECTORY_DOWNLOADS;
-                    if (!collectionFolder.isEmpty()) rootRelativePath += "/" + collectionFolder;
-                    cvRoot.put(MediaStore.MediaColumns.RELATIVE_PATH, rootRelativePath);
-                    uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cvRoot);
-                    savedPath = rootRelativePath + "/" + filename;
-                } else {
-                    savedPath = relativePath + "/" + filename;
-                }
-                if (uri == null) throw new IOException("MediaStore insert failed");
-                try (InputStream is = new FileInputStream(sourceFile);
-                     OutputStream os = context.getContentResolver().openOutputStream(uri)) {
-                    if (os == null) throw new IOException("Cannot open output stream");
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
-                }
-            } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Mex Player");
-                if (!collectionFolder.isEmpty()) dir = new File(dir, collectionFolder);
-                if (!dir.exists() && !dir.mkdirs()) {
-                    dir = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC);
-                    if (dir != null && !collectionFolder.isEmpty()) dir = new File(dir, collectionFolder);
-                    if (dir != null && !dir.exists()) dir.mkdirs();
-                }
-                if (dir == null) throw new IOException("No writable storage directory");
-                File outFile = new File(dir, filename);
-                try (InputStream is = new FileInputStream(sourceFile);
-                     FileOutputStream fos = new FileOutputStream(outFile)) {
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
-                }
-                try {
-                    MediaScannerConnection.scanFile(context, new String[]{ outFile.getAbsolutePath() }, new String[]{ "audio/mpeg" }, null);
-                } catch (Exception ignored) {}
-                savedPath = outFile.getAbsolutePath();
-            }
-
-            res.put("ok", true);
-            res.put("filename", filename);
-            res.put("path", savedPath);
-            res.put("dir", new File(savedPath).getParent());
-            res.put("size", savedBytes);
-        } catch (Exception e) {
-            try {
-                res.put("ok", false);
-                res.put("error", e.getMessage() != null ? e.getMessage() : "Ошибка сохранения MP3");
-            } catch (Exception ignored) {}
-        } finally {
-            if (tmp != null && tmp.exists()) tmp.delete();
-        }
-        return res.toString();
     }
 
     private String readHttpRequest(InputStream in) throws IOException {

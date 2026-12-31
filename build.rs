@@ -73,6 +73,9 @@ fn generate_embedded_assets(manifest_dir: &Path, out_dir: &Path) {
     );
 
     for (web_path, abs_path) in &files {
+        if matches!(web_path.as_str(), "/android-track-cache.js" | "/offline-library.js") {
+            continue;
+        }
         println!("cargo:rerun-if-changed={}", abs_path.display());
         let ext = abs_path
             .extension()

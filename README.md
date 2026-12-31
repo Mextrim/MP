@@ -8,12 +8,12 @@
 
 Windows · Android · iPhone Web
 
-[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.20-windows)
-[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.20-android)
+[![Windows](https://img.shields.io/badge/Windows-EXE-7858d7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.21-windows)
+[![Android](https://img.shields.io/badge/Android-APK-7858d7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Mextrim/MP/releases/tag/v2.0.21-android)
 [![iPhone](https://img.shields.io/badge/iPhone-Web_App-29243f?style=for-the-badge&logo=apple&logoColor=white)](https://mextrim.github.io/MP/)
 
-[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.20-windows/MP.exe) ·
-[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.20-android/MexPlayer-Android.apk) ·
+[Скачать для Windows](https://github.com/Mextrim/MP/releases/download/v2.0.21-windows/MP.exe) ·
+[Скачать для Android](https://github.com/Mextrim/MP/releases/download/v2.0.21-android/MexPlayer-Android.apk) ·
 [Все релизы](https://github.com/Mextrim/MP/releases)
 
 </div>
@@ -35,25 +35,28 @@ Windows · Android · iPhone Web
 | **Радио** | Онлайн-станции, избранное и выбор качества доступных потоков |
 | **Плеер** | Очередь, перемотка, повтор, плавные переходы и эквалайзер |
 | **Качество** | Для Яндекса — уровни MP3; для VK — выбор варианта, если поток содержит несколько уровней HLS |
-| **Офлайн** | Импорт своих MP3, привязка к трекам VK и Яндекса, прослушивание без сети и экспорт |
+| **Скачивание на ПК** | Отдельные треки, альбомы и плейлисты VK и Яндекса в MP3 |
+| **Кэш Android** | Сохранение треков и коллекций в приватное хранилище для прослушивания без сети |
 | **Windows** | Виджеты OBS и Discord Rich Presence |
 | **Android** | Фоновое воспроизведение и Android Auto |
 
 Доступность треков и вариантов качества зависит от сервиса и аккаунта. Для онлайн-музыки может потребоваться подписка.
 
-Для офлайн-прослушивания откройте «Офлайн» или «Музыка на устройстве» и добавьте свой MP3 до 50 МБ. Чтобы связать файл с треком, сначала выберите трек и нажмите «Привязать к треку». Приложение не извлекает MP3 из потоков сервисов.
+На Android используйте «В кэш» в разделе музыки или открытой коллекции. Кнопка «Кэш» открывает сохранённые треки. Файлы занимают место в хранилище приложения и удаляются при его удалении.
+
+На ПК откройте альбом или плейлист и нажмите «Скачать». MP3 сохраняются в выбранную папку, в отдельную подпапку коллекции. Для потоков HLS и других форматов нужен FFmpeg с libmp3lame в PATH или файл ffmpeg.exe рядом с MP.exe. Доступность скачивания зависит от сервиса и прав аккаунта.
 
 ## Установка
 
 ### Windows
 
-1. Скачайте [MP.exe](https://github.com/Mextrim/MP/releases/download/v2.0.20-windows/MP.exe).
+1. Скачайте [MP.exe](https://github.com/Mextrim/MP/releases/download/v2.0.21-windows/MP.exe).
 2. Запустите файл. Для интерфейса нужен **Microsoft Edge WebView2 Runtime**.
 3. Подключите VK или Яндекс в соответствующем разделе.
 
 ### Android
 
-1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.20-android/MexPlayer-Android.apk).
+1. Скачайте [MexPlayer-Android.apk](https://github.com/Mextrim/MP/releases/download/v2.0.21-android/MexPlayer-Android.apk).
 2. Откройте APK и при необходимости разрешите установку из выбранного приложения.
 3. Подтвердите установку. Для фонового прослушивания разрешите уведомления.
 

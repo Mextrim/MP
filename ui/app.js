@@ -2739,8 +2739,8 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
         <button class="track-act-btn btn-fav ${isFavNow ? 'liked' : ''}" title="${favBtnTitle}" aria-label="${favBtnTitle}" aria-pressed="${isFavNow}">
           <i class="${isFavNow ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
         </button>
-        ${(track.source !== 'yandex' && !track.isRadio && !isLocalTrack(track) && (track.src || (track.owner_id && track.id))) ? `
-          <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackMediaKey(track))}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
+        ${(!track.isRadio && !isLocalTrack(track) && (track.src || (track.owner_id && track.id))) ? `
+          <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackMediaKey(track))}" title="${window.MPTrackCache ? 'Сохранить в кэш' : 'Скачать MP3'}" aria-label="${window.MPTrackCache ? 'Сохранить в кэш' : 'Скачать MP3'}: ${escapeHtml(track.artist)} — ${escapeHtml(track.title)}">
             <i class="fa-solid fa-download"></i>
           </button>` : ''}
         <button type="button" class="track-act-btn btn-more" aria-label="Другие действия с треком" aria-expanded="false" title="Другие действия">
@@ -2776,7 +2776,10 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     if (favBtn) favBtn.addEventListener('click', (e) => toggleFavorite(e, track, favBtn));
 
     const dlBtn = row.querySelector('.btn-dl');
-    if (dlBtn) dlBtn.addEventListener('click', (e) => downloadTrack(e, track, dlBtn));
+    if (dlBtn) dlBtn.addEventListener('click', (e) => {
+      if (window.MPTrackCache) { e.stopPropagation(); MPTrackCache.save(track); }
+      else downloadTrack(e, track, dlBtn);
+    });
 
     row.addEventListener('click', (e) => {
       if (!e.target.closest('.track-act-btn')) {
@@ -3746,6 +3749,7 @@ function playAll(tracks) {
 
 function getTrackMediaKey(track) {
   if (!track) return '';
+  if (track.source === 'yandex' && track.yandexId) return 'ym_' + track.yandexId;
   if (track.owner_id && track.id) return `vk_${track.owner_id}_${track.id}`;
   const raw = `${track.artist || ''}_${track.title || ''}`.toLowerCase();
   let hash = 0;
@@ -3757,6 +3761,8 @@ function getTrackMediaKey(track) {
 
 function getEffectiveTrackSrc(track) {
   if (!track || isLocalTrack(track)) return '';
+  const cached = window.MPTrackCache?.urlFor(track);
+  if (cached) return cached;
   if (track.source === 'yandex' && track.src) {
     const url = new URL(track.src, LOCAL_API_BASE);
     url.searchParams.set('quality', musicQualityPreference('yandex'));
@@ -3955,6 +3961,7 @@ function setDownloadButtonState(btn, state, job) {
   downloadButtonTimers.delete(btn);
 
   const icon = btn.querySelector('i');
+  const cache = !!window.MPTrackCache;
   btn.dataset.downloadJobId = String(job.id);
   btn.classList.toggle('is-downloading', state === 'loading' || state === 'queued');
   btn.classList.toggle('downloaded', state === 'done');
@@ -3971,8 +3978,8 @@ function setDownloadButtonState(btn, state, job) {
     if (icon) icon.className = 'fa-solid fa-check';
     btn.title = 'MP3 скачан';
   } else {
-    if (icon) icon.className = state === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-download';
-    btn.title = state === 'error' ? 'Ошибка скачивания. Попробовать снова' : 'Скачать MP3';
+    if (icon) icon.className = state === 'error' ? 'fa-solid fa-triangle-exclamation' : (cache ? 'fa-solid fa-cloud-arrow-down' : 'fa-solid fa-download');
+    btn.title = state === 'error' ? 'Ошибка скачивания. Попробовать снова' : (cache ? 'Сохранить в кэш' : 'Скачать MP3');
   }
 
   if (state === 'done' || state === 'error') {
@@ -3982,8 +3989,8 @@ function setDownloadButtonState(btn, state, job) {
       btn.classList.remove('is-downloading', 'downloaded');
       btn.setAttribute('aria-busy', 'false');
       const currentIcon = btn.querySelector('i');
-      if (currentIcon) currentIcon.className = 'fa-solid fa-download';
-      btn.title = 'Скачать MP3';
+      if (currentIcon) currentIcon.className = window.MPTrackCache ? 'fa-solid fa-cloud-arrow-down' : 'fa-solid fa-download';
+      btn.title = window.MPTrackCache ? 'Сохранить в кэш' : 'Скачать MP3';
       downloadButtonTimers.delete(btn);
     }, state === 'done' ? 2600 : 3400);
     downloadButtonTimers.set(btn, timer);
@@ -3997,6 +4004,12 @@ function syncCurrentDownloadButtons() {
   const job = currentTrack ? downloadJobs.get(getTrackMediaKey(currentTrack)) : null;
   buttons.forEach(btn => {
     if (!btn) return;
+    if (window.MPTrackCache) {
+      btn.title = 'Сохранить в кэш';
+      btn.setAttribute('aria-label', btn.title);
+      const label = btn.querySelector('span');
+      if (label) label.textContent = 'В кэш';
+    }
     if (job) {
       job.buttons.add(btn);
       setDownloadButtonState(btn, job === activeDownloadJob ? 'loading' : 'queued', job);
@@ -4067,6 +4080,10 @@ async function processDownloadQueue() {
         artist: job.track.artist || '',
         owner_id: job.track.owner_id || '',
         id: job.track.id || '',
+        source: job.track.source || '',
+        yandexId: job.track.yandexId || '',
+        yandexAlbumId: job.track.yandexAlbumId || '',
+        quality: musicQualityPreference('yandex'),
         key: job.key,
         collection_folder: job.collectionFolder || ''
       })
@@ -4149,6 +4166,7 @@ function downloadTrack(e, track, btnEl, options = {}) {
 }
 
 function downloadCurrentTrack() {
+  if (window.MPTrackCache && currentTrack) return MPTrackCache.save(currentTrack);
   if (!currentTrack) return Promise.resolve({ ok: false, error: 'no_track' });
   return downloadTrack(null, currentTrack, document.getElementById('btnDownloadCurrent'));
 }
@@ -4244,11 +4262,17 @@ async function downloadTrackCollection(tracks, label, button, collectionFolder =
   showToast(escapeHtml(summary), batch.failed ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check');
 }
 
+function downloadYandexCollection(button) {
+  const name = yandexActiveCollection?.title || 'Яндекс Музыка';
+  return downloadTrackCollection(yandexCollectionTracks, '«' + name + '»', button, name);
+}
+
 function downloadAllVkMusic(button) {
   return downloadTrackCollection(myMusicTracks, 'всей музыки', button);
 }
 
 function downloadActiveVkPlaylist(button) {
+  if (window.MPTrackCache) return MPTrackCache.batch(activeVkPlaylistTracks);
   if (!activeVkPlaylist) {
     showToast('Сначала откройте плейлист или альбом VK', 'fa-solid fa-compact-disc');
     return Promise.resolve();
@@ -4561,8 +4585,8 @@ function syncVkAlbumDownloadButton(loading = false) {
   }
   btn.style.display = 'inline-flex';
   btn.disabled = loading || activeVkPlaylistTracks.length === 0;
-  const label = activeVkPlaylist.is_album ? 'Скачать альбом' : 'Скачать плейлист';
-  btn.title = `Скачать все доступные треки ${activeVkPlaylist.is_album ? 'альбома' : 'плейлиста'}`;
+  const label = window.MPTrackCache ? 'В кэш' : (activeVkPlaylist.is_album ? 'Скачать альбом' : 'Скачать плейлист');
+  btn.title = window.MPTrackCache ? 'Сохранить треки на устройстве' : `Скачать все доступные треки ${activeVkPlaylist.is_album ? 'альбома' : 'плейлиста'}`;
   btn.innerHTML = loading
     ? '<i class="fa-solid fa-spinner fa-spin"></i> Загружаем…'
     : `<i class="fa-solid fa-download"></i> ${label}`;

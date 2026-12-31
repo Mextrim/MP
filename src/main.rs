@@ -473,6 +473,23 @@ fn vk_refresh_audio_url(owner_id: &str, audio_id: &str, app_dir: &Path) -> Optio
     None
 }
 
+fn convert_stream_to_mp3(url: &str, part: &Path) -> std::io::Result<std::process::ExitStatus> {
+    let local = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("ffmpeg.exe")));
+    let program = local.filter(|p| p.is_file()).unwrap_or_else(|| PathBuf::from("ffmpeg.exe"));
+    hidden_command(program).args(["-nostdin", "-v", "error", "-y",
+        "-rw_timeout", "15000000", "-protocol_whitelist", "https,http,tcp,tls,crypto",
+        "-i", url, "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "-f", "mp3"])
+        .arg(part).status()
+}
+
+fn is_mp3_file(path: &Path) -> bool {
+    let Ok(mut file) = fs::File::open(path) else { return false; };
+    let mut head = [0u8; 3];
+    if file.read_exact(&mut head).is_err() { return false; }
+    &head == b"ID3" || (head[0] == 0xff && head[1] & 0xe0 == 0xe0
+        && head[1] & 0x18 != 0x08 && head[1] & 0x06 != 0)
+}
+
 fn download_mp3_track(
     url: &str,
     artist: &str,
@@ -493,7 +510,13 @@ fn download_mp3_track(
     if let Err(error) = fs::create_dir_all(&dir) {
         return serde_json::json!({ "ok": false, "error": format!("Не удалось создать папку загрузки: {}", error) });
     }
-    let filename = sanitize_mp3_filename(artist, title);
+    let original_name = sanitize_mp3_filename(artist, title);
+    let mut filename = original_name.clone();
+    let mut suffix = 2;
+    while dir.join(&filename).exists() {
+        filename = format!("{} ({}).mp3", original_name.trim_end_matches(".mp3"), suffix);
+        suffix += 1;
+    }
     let target = dir.join(&filename);
     let request_id = MP3_DOWNLOAD_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let part = dir.join(format!("{}.{}.{}.part", filename, std::process::id(), request_id));
@@ -515,47 +538,36 @@ fn download_mp3_track(
             };
             return serde_json::json!({ "ok": false, "error": error });
         }
-        if u.to_lowercase().contains(".m3u8") {
-            return serde_json::json!({ "ok": false, "error": "Этот трек доступен только в HLS-потоке (.m3u8)" });
+        // HLS needs decoding and MP3 encoding. Use an installed FFmpeg when required.
+        let hls = u.to_ascii_lowercase().contains(".m3u8");
+        let status = if hls {
+            convert_stream_to_mp3(&u, &part)
+        } else {
+            hidden_command("curl.exe").args(["-sS", "-L", "-f", "--connect-timeout", "12",
+                "--max-time", "180", "--retry", "1", "--retry-delay", "1",
+                "-A", "Marusia/1.76.1 (Android 14; ru)", "-o", &part.to_string_lossy(), &u]).status()
+        };
+        if hls && status.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            return serde_json::json!({"ok":false,"error":"Для HLS установите FFmpeg с libmp3lame или поместите ffmpeg.exe рядом с MP.exe."});
         }
-
-        let status = hidden_command("curl.exe")
-            .args([
-                "-sS",
-                "-L",
-                "-f",
-                "--connect-timeout",
-                "12",
-                "--max-time",
-                "180",
-                "--retry",
-                "1",
-                "--retry-delay",
-                "1",
-                "-A",
-                "Marusia/1.76.1 (Android 14; ru)",
-                "-o",
-                &part.to_string_lossy(),
-                &u,
-            ])
-            .status();
 
         match status {
             Ok(st) if st.success() => {
-                let size = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-                let mut invalid_file: Option<&str> = None;
-                if size < 4096 {
-                    invalid_file = Some("Скачанный файл пуст или повреждён");
-                } else if let Ok(mut f) = fs::File::open(&part) {
-                    let mut head = [0u8; 64];
-                    if let Ok(n) = f.read(&mut head) {
-                        let s = String::from_utf8_lossy(&head[..n]).to_lowercase();
-                        if s.contains("#extm3u") || s.contains("<html") || s.contains("<!doctype") {
-                            invalid_file = Some("Сервер вернул не MP3-файл (обновите аудиозаписи VK)");
+                let mut size = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+                let mut invalid_file = None;
+                if size >= 4096 && !is_mp3_file(&part) && !hls {
+                    match convert_stream_to_mp3(&u, &part) {
+                        Ok(status) if status.success() => { size = fs::metadata(&part).map(|m| m.len()).unwrap_or(0); }
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                            let _ = fs::remove_file(&part);
+                            return serde_json::json!({"ok":false,"error":"Для преобразования аудио установите FFmpeg с libmp3lame."});
                         }
+                        _ => {}
                     }
                 }
-
+                if size < 4096 || !is_mp3_file(&part) {
+                    invalid_file = Some("Источник не предоставил корректный MP3-файл");
+                }
                 if let Some(error) = invalid_file {
                     let _ = fs::remove_file(&part);
                     if attempt == 0 && can_refresh {
@@ -567,9 +579,6 @@ fn download_mp3_track(
                     return serde_json::json!({ "ok": false, "error": error });
                 }
 
-                if target.exists() {
-                    let _ = fs::remove_file(&target);
-                }
                 if let Err(e) = fs::rename(&part, &target) {
                     let _ = fs::copy(&part, &target);
                     let _ = fs::remove_file(&part);
@@ -598,6 +607,7 @@ fn download_mp3_track(
                     22 => "Ссылка VK устарела или недоступна. Обновите список треков.".to_string(),
                     28 => "Истекло время ожидания. Проверьте сеть и повторите.".to_string(),
                     6 | 7 | 35 => "Не удалось подключиться к серверу VK. Проверьте сеть.".to_string(),
+                    _ if hls => "FFmpeg не смог преобразовать поток в MP3. Проверьте доступ к треку и поддержку libmp3lame.".to_string(),
                     _ => format!("Ошибка загрузки (код {})", code),
                 };
                 return serde_json::json!({ "ok": false, "error": error });
@@ -918,7 +928,7 @@ fn fetch_vk_playlist_track_pages(
     max_tracks: usize,
 ) -> Result<Vec<serde_json::Value>, String> {
     const PAGE_SIZE: usize = 100;
-    let max_tracks = max_tracks.clamp(1, 5000);
+    let max_tracks = max_tracks.clamp(1, 100000);
     let mut tracks = Vec::new();
     let mut offset = 0usize;
     let mut total_count = None;
@@ -942,14 +952,14 @@ fn fetch_vk_playlist_track_pages(
         }
 
         let Some(value) = vk_api_call("audio.get", &params, token) else {
-            return if tracks.is_empty() { Err("network".to_string()) } else { Ok(tracks) };
+            return Err("network".to_string());
         };
         if let Some(error) = value.get("error") {
             let code = error.get("error_code").and_then(|c| c.as_i64()).unwrap_or(0);
             if code == 5 || code == 15 {
                 return Err("auth_required".to_string());
             }
-            return if tracks.is_empty() { Err("vk_error".to_string()) } else { Ok(tracks) };
+            return Err("vk_error".to_string());
         }
 
         let response = value.get("response").unwrap_or(&value);
@@ -1189,7 +1199,15 @@ fn start_obs_server(deps: ObsServerDeps) {
                             if audio_id.is_empty() {
                                 audio_id = json_id_string(&val, "audio_id");
                             }
-                            download_mp3_track(url, artist, title, &owner_id, &audio_id, collection_folder, &app_dir_clone)
+                            if val.get("source").and_then(|v| v.as_str()) == Some("yandex") {
+                                let id = val.get("yandexId").and_then(|v| v.as_str()).unwrap_or("");
+                                let album = val.get("yandexAlbumId").and_then(|v| v.as_str()).unwrap_or("");
+                                let quality = val.get("quality").and_then(|v| v.as_str()).unwrap_or("hq");
+                                match yandex::download_url(&app_dir_clone, id, album, quality) {
+                                    Ok(direct) => download_mp3_track(&direct, artist, title, "", "", collection_folder, &app_dir_clone),
+                                    Err(_) => serde_json::json!({"ok":false,"error":"Яндекс не предоставил файл. Проверьте вход и доступ к треку."}),
+                                }
+                            } else { download_mp3_track(url, artist, title, &owner_id, &audio_id, collection_folder, &app_dir_clone) }
                         } else {
                             serde_json::json!({ "ok": false, "error": "Некорректный запрос" })
                         };
@@ -1376,12 +1394,12 @@ fn start_obs_server(deps: ObsServerDeps) {
                                 &oid,
                                 &aid,
                                 &akey,
-                                5000,
-                            ).unwrap_or_default();
-                            let payload = serde_json::json!({
-                                "ok": true,
-                                "tracks": tracks
-                            });
+                                100000,
+                            );
+                            let payload = match tracks {
+                                Ok(items) => serde_json::json!({"ok":true,"tracks":items}),
+                                Err(error) => serde_json::json!({"ok":false,"error":error,"tracks":[]}),
+                            };
                             let body = serde_json::to_string(&payload).unwrap_or_default();
                             send_http_response(&mut stream, "application/json; charset=utf-8", body.as_bytes());
                         }

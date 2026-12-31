@@ -499,8 +499,8 @@ fn audio_url(dir: &Path, id: &str, album: &str, quality: &str) -> Result<String,
     Ok(url.to_owned())
 }
 
-pub fn playback_url(dir: &Path, id: &str, album: &str) -> Result<String, &'static str> {
-    audio_url(dir, id, album, "hq")
+pub fn download_url(dir: &Path, id: &str, album: &str, quality: &str) -> Result<String, &'static str> {
+    audio_url(dir, id, album, quality)
 }
 
 /// Streams only a URL obtained from the authenticated API. OAuth is never sent to the CDN.

@@ -183,6 +183,12 @@
           <img id="yandexDetailCover" class="vk-album-bar-cover" alt="">
           <div class="vk-album-bar-meta"><div class="vk-album-bar-title" id="yandexDetailTitle"></div><div class="vk-album-bar-sub" id="yandexDetailSub"></div></div>
           <div class="vk-album-bar-actions">
+            <!-- platform:android -->
+            <button type="button" class="btn-ghost" onclick="MPTrackCache.cacheYandexCollection()"><i class="fa-solid fa-cloud-arrow-down"></i> В кэш</button>
+            <!-- /platform:android -->
+            <!-- platform:windows -->
+            <button type="button" class="btn-ghost" onclick="downloadYandexCollection(this)"><i class="fa-solid fa-download"></i> Скачать MP3</button>
+            <!-- /platform:windows -->
             <button type="button" class="btn-primary" onclick="playYandexCollection(false)"><i class="fa-solid fa-play"></i> Слушать</button>
             <button type="button" class="btn-ghost" onclick="playYandexCollection(true)" aria-label="Перемешать"><i class="fa-solid fa-shuffle"></i></button>
           </div>
@@ -191,6 +197,10 @@
         <div id="yandexLibraryArea">
         <div class="yandex-library-heading" id="yandexLibraryHeading" hidden>
           <h3>Мне нравится</h3><span id="yandexLibraryCount" class="vk-pl-count-pill"></span>
+          <!-- platform:android -->
+          <button type="button" class="btn-ghost" onclick="MPTrackCache.cacheYandex()"><i class="fa-solid fa-cloud-arrow-down"></i> В кэш</button>
+          <button type="button" class="btn-ghost" onclick="MPTrackCache.open()" aria-label="Открыть кэш"><i class="fa-solid fa-database"></i></button>
+          <!-- /platform:android -->
         </div>
         <p id="yandexMessage" class="yandex-status" role="status" aria-live="polite"></p>
         <div class="track-table" id="yandexLibraryList"></div>
@@ -288,12 +298,10 @@
               <i class="fa-solid fa-repeat"></i>
               Повтор 1 трека
             </button>
-            <!-- platform:windows -->
-            <button class="btn-ghost pc-only" id="btnDownloadAllVkMusic" onclick="downloadAllVkMusic(this)" title="Скачать все доступные треки из Моей музыки VK">
-              <i class="fa-solid fa-download"></i>
-              Скачать всю музыку
-            </button>
-            <!-- /platform:windows -->
+            <!-- platform:android -->
+            <button class="btn-ghost" onclick="MPTrackCache.cacheVk()"><i class="fa-solid fa-cloud-arrow-down"></i> В кэш</button>
+            <button class="btn-ghost" onclick="MPTrackCache.open()"><i class="fa-solid fa-database"></i> Кэш</button>
+            <!-- /platform:android -->
             <button class="btn-ghost" onclick="syncVkMusic()" title="Запросить аудиозаписи и альбомы из VK заново">
               <i class="fa-solid fa-arrows-rotate"></i>
               Обновить
@@ -1449,10 +1457,12 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=2.0.20"></script>
+  <script src="app.js?v=2.0.21"></script>
   <script src="mobile-nav.js?v=3.0.9"></script>
-  <script src="yandex.js?v=2.0.20"></script>
-  <script src="offline-library.js"></script>
+  <script src="yandex.js?v=2.0.21"></script>
+  <!-- platform:android -->
+  <script src="android-track-cache.js"></script>
+  <!-- /platform:android -->
   <script src="theme-palettes.js"></script>
   <script src="theme-picker.js"></script>
   <script src="update-log.js"></script>
