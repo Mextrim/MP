@@ -18,7 +18,8 @@
   const check = section.querySelector('#webCheckUpdate');
   const apply = section.querySelector('#webApplyUpdate');
   const audio = document.getElementById('audioPlayer');
-  let enabled = true, ready = false, timer = null, hadController = !!navigator.serviceWorker.controller;
+  let enabled = true, ready = false, timer = null, registration, applying = false;
+  let hadController = !!navigator.serviceWorker.controller, activatedElsewhere = false;
   try { enabled = localStorage.getItem('mp_web_auto_update') !== 'false'; } catch (_) {}
   auto.checked = enabled;
   function schedule() {
@@ -26,7 +27,7 @@
     if (!ready || !enabled) return;
     timer = setTimeout(() => {
       if (document.hidden || (audio && !audio.paused)) { schedule(); return; }
-      location.reload();
+      applyUpdate();
     }, 30000);
   }
   function onReady() {
@@ -35,6 +36,14 @@
     apply.classList.remove('hidden');
     schedule();
   }
+  function applyUpdate() {
+    if (applying) return;
+    if (audio && !audio.paused) { schedule(); return; }
+    if (activatedElsewhere) { location.reload(); return; }
+    if (!registration || !registration.waiting) return;
+    applying = true;
+    registration.waiting.postMessage({ type: 'APPLY_UPDATE' });
+  }
   auto.addEventListener('change', () => {
     enabled = auto.checked;
     try { localStorage.setItem('mp_web_auto_update', String(enabled)); } catch (_) {}
@@ -42,20 +51,33 @@
   });
   apply.addEventListener('click', () => {
     if (audio && !audio.paused) { status.textContent = 'Остановите музыку перед перезапуском.'; return; }
-    location.reload();
+    applyUpdate();
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) onReady();
+    if (applying) location.reload();
+    else if (hadController) {
+      activatedElsewhere = true;
+      onReady();
+    }
     hadController = true;
   });
-  let registration;
+  function observe(reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) onReady();
+    if (reg.installing) {
+      const worker = reg.installing;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) onReady();
+      });
+    }
+  }
   async function checkUpdates(manual) {
     if (!registration || check.disabled) return;
     check.disabled = true;
     if (manual) status.textContent = 'Проверяем обновления…';
     try {
       await registration.update();
-      if (!ready) status.textContent = 'Установлена актуальная версия.';
+      observe(registration);
+      if (!ready && !registration.installing) status.textContent = 'Установлена актуальная версия.';
     } catch (_) {
       if (!ready) status.textContent = 'Не удалось проверить обновления. Проверьте интернет.';
     } finally { check.disabled = false; }
@@ -63,6 +85,8 @@
   check.addEventListener('click', () => checkUpdates(true));
   navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(reg => {
     registration = reg;
+    reg.addEventListener('updatefound', () => observe(reg));
+    observe(reg);
     return checkUpdates(false);
   }).catch(() => { status.textContent = 'Обновления временно недоступны.'; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdates(false); });

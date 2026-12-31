@@ -171,6 +171,7 @@ struct App {
     update_ready: bool,
     update_busy: bool,
     update_deadline: Option<Instant>,
+    last_update_check: Instant,
 }
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -275,6 +276,7 @@ impl App {
             update_ready: false,
             update_busy: true,
             update_deadline: None,
+            last_update_check: Instant::now(),
         };
         app.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
         if !app.vk_token.is_empty() {
@@ -313,6 +315,7 @@ impl App {
     }
     fn check_updates(&mut self) {
         if self.update_busy { return; }
+        self.last_update_check = Instant::now();
         self.update_busy = true;
         self.notice = "Проверяем обновления…".into();
         self.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
@@ -1369,6 +1372,7 @@ impl App {
         if ui.checkbox(&mut self.settings.auto_updates, "Загружать и устанавливать автоматически").changed() {
             if !self.settings.auto_updates { self.update_deadline = None; }
             else if self.update_ready { self.update_deadline = Some(Instant::now() + Duration::from_secs(30)); }
+            else if self.update_available && !self.update_busy { self.prepare_update(); }
             self.save();
         }
         ui.label("Автоустановка начнётся после остановки воспроизведения.");
@@ -1527,6 +1531,9 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.handle_messages(ctx);
+        if self.settings.auto_updates && self.last_update_check.elapsed() >= Duration::from_secs(6 * 60 * 60) {
+            self.check_updates();
+        }
         if self.update_deadline.is_some_and(|at| Instant::now() >= at)
             && matches!(self.playback, Playback::Stopped | Playback::Paused) {
             self.update_deadline = None;

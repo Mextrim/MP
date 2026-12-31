@@ -12,8 +12,11 @@ manifest_file="${app_dir}/src/main/AndroidManifest.xml"
 test -f "$gradle_file"
 test -f "$manifest_file"
 
-sed -i 's/versionName = "1\.0"/versionName = "0.0.8"/' "$gradle_file"
-sed -i 's/versionCode = 1/versionCode = 23/' "$gradle_file"
+version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
+version_code=$(cat android-version-code.txt)
+test -n "$version"
+sed -i "s/versionName = \"1\.0\"/versionName = \"${version}\"/" "$gradle_file"
+sed -i "s/versionCode = 1/versionCode = ${version_code}/" "$gradle_file"
 sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest_file"
 
 # Lifecycle 2.10 raises its minSdk to 23. Keep all Lifecycle modules on 2.9.4
@@ -52,6 +55,11 @@ mkdir -p "$xml_dir"
 cp native-android/MainActivity.kt "$kotlin_dir/MainActivity.kt"
 cp native-android/AudioService.java "$java_dir/AudioService.java"
 cp native-android/MexMediaBrowserService.java "$java_dir/MexMediaBrowserService.java"
+# Use the same verified APK updater as the primary Android build.
+for source in GithubUpdater UpdateProvider; do
+    sed 's/^package com\.mexplayer\.app;/package com.mexplayer.android;/' \
+      "../android/src/com/mexplayer/app/${source}.java" > "$java_dir/${source}.java"
+done
 cp native-android/automotive_app_desc.xml "$xml_dir/automotive_app_desc.xml"
 
 python3 - "$manifest_file" <<'PY'
@@ -93,6 +101,11 @@ service = '''
             android:name=".AudioService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <provider
+            android:name=".UpdateProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 '''
 closing = "    </application>"
 if closing not in s:

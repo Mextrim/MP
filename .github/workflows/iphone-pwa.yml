@@ -29,6 +29,18 @@ jobs:
         run: |
           node --check iphone-pwa/app.js
           node iphone-pwa/playback.test.cjs
+          node --test tests/web-updates.test.cjs
+      - name: Stamp the web update cache
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()[:16]
+          path = Path('iphone-pwa/sw.js')
+          source = path.read_text()
+          source = source.replace("const CACHE = 'mex-player-pwa-v22';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          path.write_text(source)
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -3,20 +3,41 @@ name: Android Rust APK
 on:
   push:
     branches: [master]
+    tags: ['v*-rust-android']
     paths:
       - "rust-android/**"
+      - "android/src/com/mexplayer/app/GithubUpdater.java"
+      - "android/src/com/mexplayer/app/UpdateProvider.java"
       - ".github/workflows/android-rust.yml"
       - "android/signing/**"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check release signing configuration
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.MPLAYER_RUST_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.MPLAYER_RUST_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.MPLAYER_RUST_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] && [ -n "$ALIAS" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "Rust Android release signing secrets are required." >&2
+              exit 1
+            fi
+            echo "::notice::Signed Rust Android artifacts require release signing secrets."
+          fi
 
       - name: Install Rust Android targets
         run: rustup target add aarch64-linux-android armv7-linux-androideabi wasm32-unknown-unknown
@@ -44,18 +65,26 @@ jobs:
         run: bash build-android.sh
 
       - name: Sign and verify APK
+        if: steps.signing.outputs.available == 'true'
+        env:
+          RUST_KEYSTORE_BASE64: ${{ secrets.MPLAYER_RUST_KEYSTORE_BASE64 }}
+          RUST_KEYSTORE_PASSWORD: ${{ secrets.MPLAYER_RUST_KEYSTORE_PASSWORD }}
+          RUST_KEY_ALIAS: ${{ secrets.MPLAYER_RUST_KEY_ALIAS }}
         shell: bash
         run: |
           set -euo pipefail
           apk="rust-android/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk"
           aligned="${RUNNER_TEMP}/mexplayer-aligned.apk"
-          out="${RUNNER_TEMP}/MexPlayer-Android-v0.0.1.apk"
+          out="${RUNNER_TEMP}/MexPlayer-Android-Rust.apk"
           build_tools="${ANDROID_HOME}/build-tools/37.0.0"
-          store="android/signing/mexplayer-release.jks"
-          props="android/signing/keystore.properties"
-          store_password="$(sed -n 's/^storePassword=//p' "$props" | head -n1)"
-          alias="$(sed -n 's/^keyAlias=//p' "$props" | head -n1)"
-          key_password="$(sed -n 's/^keyPassword=//p' "$props" | head -n1)"
+          test -n "$RUST_KEYSTORE_BASE64"
+          test -n "$RUST_KEYSTORE_PASSWORD"
+          test -n "$RUST_KEY_ALIAS"
+          store="${RUNNER_TEMP}/rust-release.jks"
+          printf '%s' "$RUST_KEYSTORE_BASE64" | base64 --decode > "$store"
+          store_password="$RUST_KEYSTORE_PASSWORD"
+          alias="$RUST_KEY_ALIAS"
+          key_password="$RUST_KEYSTORE_PASSWORD"
           "${build_tools}/zipalign" -f -p 4 "$apk" "$aligned"
           "${build_tools}/apksigner" sign --ks "$store" --ks-key-alias "$alias" \
             --ks-pass "pass:${store_password}" --key-pass "pass:${key_password}" \
@@ -65,8 +94,19 @@ jobs:
           sha256sum "$out"
 
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.available == 'true'
         with:
-          name: MexPlayer-Android-v0.0.1
-          path: ${{ runner.temp }}/MexPlayer-Android-v0.0.1.apk
+          name: MexPlayer-Android-Rust
+          path: ${{ runner.temp }}/MexPlayer-Android-Rust.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Rust Android release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' rust-android/Cargo.toml | head -n1)
+          test "$GITHUB_REF_NAME" = "v${version}-rust-android"
+          printf 'Android-Package: com.mexplayer.android\nAndroid-Asset: MexPlayer-Android-Rust.apk\nAndroid-Version: %s\n' "$version" > release-notes.txt
+          gh release create "$GITHUB_REF_NAME" "${RUNNER_TEMP}/MexPlayer-Android-Rust.apk" --title "MP (MEX PLAYER) — Rust Android" --notes-file release-notes.txt

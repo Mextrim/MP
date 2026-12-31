@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 
 /** Downloads only this repository's APKs and checks the installed app's signature. */
 final class GithubUpdater {
-    private static final String RELEASES = "https://api.github.com/repos/mextrim/MP/releases?per_page=30";
+    private static final String RELEASES = "https://api.github.com/repos/mextrim/MP/releases?per_page=100";
     private static final String DOWNLOAD_PATH = "/mextrim/MP/releases/download/";
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static final long MAX_APK = 300L * 1024 * 1024;
@@ -117,21 +117,20 @@ final class GithubUpdater {
                 JSONObject r = releases.optJSONObject(i);
                 if (r == null || r.optBoolean("draft") || r.optBoolean("prerelease") != preview) continue;
                 String tag = r.optString("tag_name", "");
-                if (!tag.matches("[vV]?[0-9]+\\.[0-9]+\\.[0-9]+(-preview|-android)?") || compare(tag, best) <= 0) continue;
+                if (!tag.matches("[vV]?[0-9]+\\.[0-9]+\\.[0-9]+(-preview|-android|-rust-android)?")) continue;
                 String pkg = "", asset = "", version = "";
-                boolean metadata = false, matchedPackage = false;
                 for (String line : r.optString("body", "").split("\\r?\\n")) {
                     line = line.trim();
                     if (line.startsWith("Android-Package:")) {
-                        pkg = line.substring(16).trim(); metadata = true;
-                        if (pkg.equals(context.getPackageName())) matchedPackage = true;
-                    } else if (line.startsWith("Android-Asset:") && pkg.equals(context.getPackageName())) {
+                        pkg = line.substring(16).trim();
+                    } else if (line.startsWith("Android-Asset:")) {
                         asset = line.substring(14).trim();
-                    } else if (line.startsWith("Android-Version:") && pkg.equals(context.getPackageName())) {
+                    } else if (line.startsWith("Android-Version:")) {
                         version = line.substring(16).trim();
                     }
                 }
-                if (metadata && !matchedPackage) continue;
+                if (!pkg.equals(context.getPackageName()) || asset.isEmpty() ||
+                    !version.matches("[0-9]+\\.[0-9]+\\.[0-9]+") || compare(version, best) <= 0) continue;
                 JSONArray assets = r.optJSONArray("assets");
                 if (assets == null) continue;
                 for (int j = 0; j < assets.length(); j++) {
@@ -143,11 +142,17 @@ final class GithubUpdater {
                         : name.equals("MexPlayer-Android.apk");
                     if (!matches) continue;
                     String url = a.optString("browser_download_url", "");
-                    String candidate = version.isEmpty() ? tag.replaceFirst("^[vV]", "") : version;
+                    String candidate = version;
                     if (!allowedDownload(url) || compare(candidate, best) <= 0) continue;
+                    String digest = a.optString("digest", "");
+                    if (!digest.matches("sha256:[0-9a-fA-F]{64}")) {
+                        out.put("ok", false).put("error", "missing_checksum");
+                        continue;
+                    }
                     best = candidate;
+                    out.put("ok", true).remove("error");
                     out.put("latest_version", candidate).put("has_update", true)
-                        .put("download_url", url).put("digest", a.optString("digest", ""))
+                        .put("download_url", url).put("digest", digest)
                         .put("release_url", r.optString("html_url", ""));
                 }
             }

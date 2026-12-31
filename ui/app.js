@@ -5095,6 +5095,13 @@ function setAppTheme(themeName) {
 
 function updateAppSetting(key, value) {
   appSettings[key] = value;
+  if (key === 'autoUpdates') {
+    if (!value) stopAutoUpdate();
+    else {
+      autoUpdateAttempted = '';
+      checkForAppUpdates(false);
+    }
+  }
   saveAppSettings();
   applyAppSettings();
   showToast('Настройки сохранены', 'fa-solid fa-sliders', key === 'toasts');
@@ -5390,6 +5397,7 @@ let lastUpdateCheck = 0;
 let updateCheckRunning = false;
 let desktopPreparation = null;
 let desktopUpdateReady = false;
+let desktopUpdateVersion = '';
 let autoUpdateTimer = null;
 let autoUpdateAttempted = '';
 let androidCheckRequest = null;
@@ -5460,7 +5468,9 @@ function scheduleAutoUpdate() {
 }
 
 async function prepareDesktopUpdate() {
-  if (desktopUpdateReady) return true;
+  const expected = latestUpdateInfo && latestUpdateInfo.latest_version;
+  if (desktopUpdateReady && desktopUpdateVersion === expected) return true;
+  desktopUpdateReady = false;
   if (!desktopPreparation) {
     desktopPreparation = (async () => {
       const response = await fetch(`${LOCAL_API_BASE}/api/prepare_update`, {
@@ -5468,6 +5478,8 @@ async function prepareDesktopUpdate() {
       });
       const data = await response.json();
       if (!data.ok) throw new Error(data.error || 'update_failed');
+      if (data.version !== expected) throw new Error('version_changed');
+      desktopUpdateVersion = data.version;
       desktopUpdateReady = true;
       return true;
     })().finally(() => { desktopPreparation = null; });
@@ -5479,6 +5491,10 @@ window.onAndroidUpdateStatus = message => {
   const status = document.getElementById('updateStatusText');
   if (status) status.textContent = message;
   if (message === 'Обновление готово к установке.' && appSettings.autoUpdates !== false) scheduleAutoUpdate();
+  if (message.startsWith('Не удалось подготовить обновление')) {
+    autoUpdateAttempted = '';
+    retryUpdateCheck();
+  }
 };
 
 document.addEventListener('visibilitychange', () => {
@@ -5523,7 +5539,9 @@ async function checkForAppUpdates(manual = false) {
     if (!data || !data.ok) {
       retryUpdateCheck();
       if (manual) {
-        if (statusEl) statusEl.textContent = data && data.error === 'rate_limit'
+        if (statusEl) statusEl.textContent = data && data.error === 'missing_checksum'
+          ? 'У релиза отсутствует контрольная сумма. Откройте релизы GitHub.'
+          : data && data.error === 'rate_limit'
           ? 'GitHub временно ограничил число запросов. Проверим позже.'
           : 'Не удалось проверить обновления. Проверьте интернет и повторите позже.';
         showToast('Не удалось проверить обновления на GitHub', 'fa-solid fa-triangle-exclamation');
@@ -5561,10 +5579,11 @@ async function checkForAppUpdates(manual = false) {
       if (manual) {
         showToast(`Найдено обновление v${data.latest_version}!`, 'fa-solid fa-cloud-arrow-down');
       }
-      if (!manual && appSettings.autoUpdates !== false &&
+      if (appSettings.autoUpdates !== false &&
           safeStorage.get('mex_skipped_update') !== data.latest_version) {
         if (window.MexAndroid && window.MexAndroid.prepareGithubUpdate) window.MexAndroid.prepareGithubUpdate();
         else if (!window.MexAndroid) prepareDesktopUpdate().then(scheduleAutoUpdate).catch(() => {
+          retryUpdateCheck();
           if (statusEl) statusEl.textContent = 'Не удалось подготовить обновление. Повторите проверку позже.';
         });
       }

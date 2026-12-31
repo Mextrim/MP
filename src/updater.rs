@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, process::Command,
     sync::{Mutex, OnceLock}, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
-const RELEASES: &str = "https://api.github.com/repos/mextrim/MP/releases?per_page=30";
+const RELEASES: &str = "https://api.github.com/repos/mextrim/MP/releases?per_page=100";
 const MAX_BYTES: u64 = 300 * 1024 * 1024;
 static PREPARED: Mutex<Option<Prepared>> = Mutex::new(None);
 static CHECKS: OnceLock<Mutex<std::collections::HashMap<String, (Instant, Value)>>> = OnceLock::new();
@@ -53,6 +53,19 @@ fn select_release(releases: &Value, current: &str, asset_name: &str) -> Option<V
 
 fn current_string(v: (u32, u32, u32)) -> String { format!("{}.{}.{}", v.0, v.1, v.2) }
 
+fn missing_checksum(releases: &Value, current: &str, asset_name: &str) -> bool {
+    let Some(current) = version(current) else { return false; };
+    releases.as_array().into_iter().flatten().any(|r| {
+        r["draft"] != true && r["prerelease"] != true
+            && r["tag_name"].as_str().and_then(version).is_some_and(|v| v > current)
+            && r["assets"].as_array().into_iter().flatten().any(|a| {
+                a["name"] == asset_name && a["browser_download_url"].as_str().is_some_and(valid_url)
+                    && !a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:"))
+                        .is_some_and(|d| d.len() == 64 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+            })
+    })
+}
+
 pub fn check(current: &str) -> Value {
     check_for(current, "MP.exe")
 }
@@ -71,8 +84,13 @@ pub fn check_for(current: &str, asset_name: &str) -> Value {
             .header("Accept", "application/vnd.github+json").call().ok()?;
         let body = response.into_body().read_to_string().ok()?;
         let releases: Value = serde_json::from_str(&body).ok()?;
-        Some(select_release(&releases, current, asset_name).unwrap_or_else(||
-            json!({"ok":true,"platform":"windows","current_version":current,"latest_version":current,"has_update":false})))
+        Some(select_release(&releases, current, asset_name).unwrap_or_else(|| {
+            if missing_checksum(&releases, current, asset_name) {
+                json!({"ok":false,"current_version":current,"error":"missing_checksum"})
+            } else {
+                json!({"ok":true,"platform":"windows","current_version":current,"latest_version":current,"has_update":false})
+            }
+        }))
     })();
     let result = result.unwrap_or_else(|| json!({"ok":false,"current_version":current,"error":"network"}));
     if result["ok"] == true {
@@ -284,5 +302,13 @@ mod tests {
              "browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3/MP.exe"}]}
         ]);
         assert_eq!(select_release(&releases, "2.0.2", "MP.exe").unwrap()["latest_version"], "2.0.3");
+    }
+    #[test] fn missing_checksum_is_reported() {
+        let releases = json!([{"tag_name":"v2.0.3-windows","assets":[{
+            "name":"MP.exe","browser_download_url":"https://github.com/Mextrim/MP/releases/download/v2.0.3-windows/MP.exe"
+        }]}]);
+        assert!(select_release(&releases, "2.0.2", "MP.exe").is_none());
+        assert!(missing_checksum(&releases, "2.0.2", "MP.exe"));
+        assert!(!missing_checksum(&releases, "2.0.3", "MP.exe"));
     }
 }

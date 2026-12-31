@@ -1,4 +1,4 @@
-const CACHE = 'mex-player-pwa-v21';
+const CACHE = 'mex-player-pwa-v22';
 const FONT_AWESOME_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/';
 const SHELL = ['./', './index.html', './style.css?v=2.4.4', './hls.min.js', './playback.js?v=2.4.0', './app.js?v=2.5.0', './yandex.js?v=1', './update.js?v=2.4.0', './manifest.webmanifest', './radio-stations.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
@@ -6,7 +6,11 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
     await cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload' })));
     await cache.add(`${FONT_AWESOME_CDN}css/all.min.css`).catch(() => {});
-  }).then(() => self.skipWaiting()));
+  }));
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'APPLY_UPDATE') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
@@ -31,14 +35,11 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put('./index.html', copy));
-      return response;
-    }).catch(() => caches.match('./index.html')));
+    event.respondWith(caches.open(CACHE).then(cache => cache.match('./index.html'))
+      .then(cached => cached || fetch(request)));
     return;
   }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(request)).then(cached => cached || fetch(request).then(response => {
     if (response.ok && url.pathname.includes('/radio_logos/')) {
       const copy = response.clone();
       caches.open(CACHE).then(cache => cache.put(request, copy));

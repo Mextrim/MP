@@ -255,22 +255,21 @@ class MainActivity : WryActivity() {
         }
     }
 
-    private fun installUpdate(url: String) {
-        if (!(url.startsWith("https://github.com/Mextrim/Mex-Player-VK/") || url.startsWith("https://objects.githubusercontent.com/"))) return
-        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            Toast.makeText(this, "Разреши установку и нажми «Обновить» ещё раз", Toast.LENGTH_LONG).show()
-            return
+    fun deliverGithubUpdateCheck(id: String, result: String) {
+        activeWebView?.evaluateJavascript("if (window.onAndroidGithubCheck) window.onAndroidGithubCheck(" +
+            JSONObject.quote(id) + "," + JSONObject.quote(result) + ");", null)
+    }
+
+    fun updateStatus(message: String) {
+        runOnUiThread {
+            activeWebView?.evaluateJavascript("if (window.onAndroidUpdateStatus) window.onAndroidUpdateStatus(" +
+                JSONObject.quote(message) + ");", null)
         }
-        try {
-            val name = Uri.parse(url).lastPathSegment?.takeIf { it.matches(Regex("[A-Za-z0-9._-]+\\.apk")) } ?: "MexPlayer_update.apk"
-            val req = DownloadManager.Request(Uri.parse(url)).setTitle("Обновление MP (MEX PLAYER)")
-                .setDescription("Загрузка APK").setMimeType("application/vnd.android.package-archive")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-            pendingApkDownloadId = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            Toast.makeText(this, "Загрузка обновления началась", Toast.LENGTH_SHORT).show()
-        } catch (_: Exception) { openExternalUrl(url) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GithubUpdater.resume(this)
     }
 
     private fun openDownloadsFolder() {
@@ -353,7 +352,9 @@ class MainActivity : WryActivity() {
         @JavascriptInterface fun openVkLogin() { activity.runOnUiThread { activity.openVkLogin() } }
         @JavascriptInterface fun downloadTrack(url: String, filename: String) { activity.runOnUiThread { activity.download(url, filename) } }
         @JavascriptInterface fun openDownloadsFolder() { activity.runOnUiThread { activity.openDownloadsFolder() } }
-        @JavascriptInterface fun installApkUpdate(url: String) { activity.runOnUiThread { activity.installUpdate(url) } }
+        @JavascriptInterface fun checkGithubUpdates(id: String) { GithubUpdater.checkAsync(activity, id) }
+        @JavascriptInterface fun prepareGithubUpdate() { GithubUpdater.update(activity, false, null) }
+        @JavascriptInterface fun installGithubUpdate(url: String) { GithubUpdater.update(activity, true, url) }
         @JavascriptInterface fun setKeepScreenOn(enabled: Boolean) { activity.runOnUiThread { if (enabled) activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
         @JavascriptInterface fun setSystemBarColor(color: String, light: Boolean) {
             activity.runOnUiThread {
