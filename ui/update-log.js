@@ -118,9 +118,15 @@
     const addTrigger = () => {
       const target = document.querySelector('#updateSettingsCard, #webUpdateSection');
       if (!target || target.querySelector('.mp-log-trigger')) return;
-      const b = el('button', 'mp-log-trigger', 'История изменений'); b.type = 'button';
+      const actions = target.querySelector('.update-actions');
+      const b = el('button', 'mp-log-trigger'); b.type = 'button';
+      if (actions) {
+        const icon = el('i', 'fa-solid fa-clock-rotate-left');
+        icon.setAttribute('aria-hidden', 'true');
+        b.append(icon, el('span', '', 'История изменений'));
+      } else b.textContent = 'История изменений';
       b.onclick = () => show(pending ? [pending, ...history.filter(e => e.version !== pending.version)] : history);
-      target.append(b);
+      (actions || target).append(b);
     };
     addTrigger();
     new MutationObserver(addTrigger).observe(document.body, { childList: true, subtree: true });

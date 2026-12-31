@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css?v=0.0.2">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="winter.css">
+  <link rel="stylesheet" href="update-actions.css">
 </head>
 <body>
 
@@ -888,15 +889,15 @@
               <p class="settings-card-desc" id="updateStatusText">Автоматическая проверка новых релизов на GitHub включена.</p>
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
+          <div class="update-actions">
             <button class="btn-ghost" id="btnCheckUpdates" onclick="checkForAppUpdates(true)">
-              <i class="fa-solid fa-arrows-rotate"></i> Проверить обновления
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> <span>Проверить обновления</span>
             </button>
             <button class="btn-primary" id="btnInstallUpdate" style="display:none" onclick="installAppUpdate()">
-              <i class="fa-solid fa-download"></i> Установить обновление
+              <i class="fa-solid fa-download" aria-hidden="true"></i> <span>Установить обновление</span>
             </button>
             <button class="btn-ghost" onclick="ipcSend('open_url', { url: 'https://github.com/Mextrim/MP/releases' })">
-              <i class="fa-brands fa-github"></i> Релизы GitHub
+              <i class="fa-brands fa-github" aria-hidden="true"></i> <span>Релизы GitHub</span>
             </button>
           </div>
         </div>
