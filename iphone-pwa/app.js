@@ -877,11 +877,18 @@ async function boot() {
   try {
     const response = await fetch('./radio-stations.json');
     if (!response.ok) throw new Error('Station list unavailable');
-    state.stations = await response.json();
+    const stations = await response.json();
+    state.stations = Array.isArray(stations) ? stations.filter(station => station && !isExcludedWebStation(station)) : [];
     renderStations();
   } catch {
     toast('Не удалось загрузить список радио. Проверьте интернет.');
   }
+}
+
+function isExcludedWebStation(station) {
+  const id = String(station.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const title = String(station.title || '').trim();
+  return ['tvoefm', 'tvoyefm', 'tvoyfm'].includes(id) || /^тво[её]\s*(?:фм|fm)$/i.test(title);
 }
 
 boot();
