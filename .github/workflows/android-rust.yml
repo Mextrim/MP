@@ -11,6 +11,8 @@ on:
       - "android/src/com/mexplayer/app/OfflineExport.java"
       - "ui/changelog.json"
       - "src/update_log.rs"
+      - "src/themes.rs"
+      - "ui/theme-palettes.json"
       - ".github/workflows/android-rust.yml"
       - "android/signing/**"
   workflow_dispatch:

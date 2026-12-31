@@ -7,6 +7,10 @@ on:
       - "iphone-pwa/**"
       - "ui/changelog.json"
       - "ui/update-log.js"
+      - "ui/theme-palettes.json"
+      - "ui/theme-picker.js"
+      - "scripts/build-themes.cjs"
+      - "tests/themes.test.cjs"
       - ".github/workflows/iphone-pwa.yml"
   workflow_dispatch:
 
@@ -36,6 +40,7 @@ jobs:
           node --test tests/web-updates.test.cjs
           node --test tests/offline-library.test.cjs
           node --test tests/update-log.test.cjs
+          node --test tests/themes.test.cjs
       - name: Stamp the web update cache
         env:
           MP_YANDEX_WORKER_URL: ${{ vars.MP_YANDEX_WORKER_URL }}
@@ -60,7 +65,7 @@ jobs:
                                 + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v25';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v26';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

@@ -4870,7 +4870,7 @@ const DEFAULT_APP_SETTINGS = {
   autoUpdates: true,
   toasts: true
 };
-const APP_THEME_IDS = new Set(['midnight', 'cyberpunk', 'emerald', 'amethyst', 'sunset', 'light', 'material', 'flat']);
+const APP_THEME_IDS = new Set(['midnight', 'cyberpunk', 'emerald', 'amethyst', 'sunset', 'light', 'material', 'flat', 'ocean']);
 
 let appSettings = { ...DEFAULT_APP_SETTINGS };
 
@@ -4897,17 +4897,14 @@ function applyAppSettings() {
   document.documentElement.setAttribute('data-theme', theme);
   document.querySelectorAll('.theme-card').forEach(card => {
     card.classList.toggle('active', card.dataset.theme === theme);
+    card.setAttribute('aria-pressed', String(card.dataset.theme === theme));
   });
   if (window.MexAndroid && window.MexAndroid.setSystemBarColor) {
     const barColors = {
-      midnight: ['#11111b', false],
-      cyberpunk: ['#090714', false],
-      emerald: ['#0b110e', false],
-      amethyst: ['#0f0b1a', false],
-      sunset: ['#140e0b', false],
-      light: ['#f3f5f9', true],
-      material: ['#121212', false],
-      flat: ['#1a202c', false]
+      midnight: ['#10111b', false], cyberpunk: ['#160e20', false],
+      emerald: ['#0d1918', false], amethyst: ['#171123', false],
+      sunset: ['#1d1512', false], light: ['#edf2fa', true],
+      material: ['#151a22', false], flat: ['#152022', false], ocean: ['#0c1828', false]
     };
     const cfg = barColors[theme] || barColors.midnight;
     try { window.MexAndroid.setSystemBarColor(cfg[0], cfg[1]); } catch (_) {}
@@ -5088,7 +5085,7 @@ function setAppTheme(themeName) {
     sunset: 'Sunset Amber',
     light: 'Arctic Light',
     material: 'Material Design',
-    flat: 'Flat Design'
+    flat: 'Flat Design', ocean: 'Ocean Blue'
   };
   showToast(`Тема «${names[themeName] || themeName}» применена!`, 'fa-solid fa-palette', true);
 }

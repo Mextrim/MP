@@ -8,6 +8,8 @@ use web_sys::HtmlAudioElement;
 use wasm_bindgen_futures::JsFuture;
 #[path = "../../../src/update_log.rs"]
 mod update_log;
+#[path = "../../../src/themes.rs"]
+mod themes;
 
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -274,7 +276,10 @@ fn App() -> Element {
             web_sys::window().and_then(|window| window.local_storage().ok().flatten())
         {
             if let Ok(Some(saved_theme)) = storage.get_item("mexplayer-rust-theme") {
-                theme.set(saved_theme);
+                let id = match saved_theme.as_str() { "neon" => "cyberpunk", "arctic" => "light", other => other };
+                let palette = themes::find(id);
+                theme.set(palette.id.clone());
+                let _ = native_call("setSystemBarColor", &[JsValue::from_str(&palette.bg), JsValue::from_bool(palette.light)]);
             }
             if let Ok(Some(enabled)) = storage.get_item("mexplayer-rust-keep-screen-on") {
                 let value = enabled == "true";
@@ -521,17 +526,18 @@ fn App() -> Element {
                         h2 { "Оформление" }
                         p { "Выбери цветовую тему. Настройка сохраняется на телефоне." }
                         div { class: "theme-grid",
-                            for (id, name, color) in [("midnight", "Mex Midnight", "#7654e8"), ("cyberpunk", "Cyberpunk", "#ff3e9d"), ("emerald", "Emerald", "#35c990"), ("ocean", "Ocean", "#26c8db")] {
-                                button { class: if theme() == id { "theme-option selected" } else { "theme-option" }, onclick: move |_| {
-                                    theme.set(id.to_owned());
+                            for palette in themes::palettes() {
+                                button { class: if theme() == palette.id { "theme-option selected" } else { "theme-option" },
+                                    aria_pressed: if theme() == palette.id { "true" } else { "false" }, onclick: move |_| {
+                                    theme.set(palette.id.clone());
                                     if let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten()) {
-                                        let _ = storage.set_item("mexplayer-rust-theme", id);
+                                        let _ = storage.set_item("mexplayer-rust-theme", &palette.id);
                                     }
-                                    let _ = native_call("setSystemBarColor", &[JsValue::from_str("#101016"), JsValue::from_bool(false)]);
+                                    let _ = native_call("setSystemBarColor", &[JsValue::from_str(&palette.bg), JsValue::from_bool(palette.light)]);
                                 },
-                                    span { class: "theme-swatch", style: "background:{color}" }
-                                    span { "{name}" }
-                                    if theme() == id { span { class: "theme-checkmark", "✓" } }
+                                    span { class: "theme-swatch", style: "background:linear-gradient(135deg,{palette.accent},{palette.accent2})" }
+                                    span { "{palette.name}" }
+                                    if theme() == palette.id { span { class: "theme-checkmark", "✓" } }
                                 }
                             }
                         }

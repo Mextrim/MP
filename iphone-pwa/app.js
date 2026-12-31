@@ -88,10 +88,14 @@ try {
   if (['auto', 'high', 'medium', 'low'].includes(saved.quality)) playbackOptions.quality = saved.quality;
   if (typeof saved.fade === 'boolean') playbackOptions.fade = saved.fade;
 } catch { /* optional */ }
-const themeKeys = ['midnight', 'neon', 'emerald', 'sunset', 'arctic'];
-const themeColors = { midnight: '#0b0c12', neon: '#0d0915', emerald: '#08110f', sunset: '#120d0b', arctic: '#edf2fb' };
+const themeKeys = window.MPThemePalettes.map(p => p.id);
+const themeColors = Object.fromEntries(window.MPThemePalettes.map(p => [p.id, p.bg]));
 let activeTheme = 'midnight';
-try { const storedTheme = localStorage.getItem('mex-web-theme'); if (themeKeys.includes(storedTheme)) activeTheme = storedTheme; } catch { /* optional */ }
+try {
+  const saved = localStorage.getItem('mex-web-theme');
+  const storedTheme = ({ neon: 'cyberpunk', arctic: 'light' })[saved] || saved;
+  if (themeKeys.includes(storedTheme)) activeTheme = storedTheme;
+} catch { /* optional */ }
 document.documentElement.dataset.theme = activeTheme;
 
 function applyTheme(theme) {

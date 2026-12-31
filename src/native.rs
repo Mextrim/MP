@@ -5,6 +5,7 @@ mod native_api;
 mod native_audio;
 mod native_widget;
 mod offline;
+mod themes;
 mod update_log;
 mod updater;
 mod yandex;
@@ -48,6 +49,7 @@ fn open_url(url: &str) -> bool {
 struct Settings {
     volume: f32,
     theme: usize,
+    theme_id: String,
     favorites: Vec<Track>,
     radio_favorites: Vec<String>,
     discord: bool,
@@ -65,6 +67,7 @@ impl Default for Settings {
         Self {
             volume: 0.8,
             theme: 0,
+            theme_id: String::new(),
             favorites: vec![],
             radio_favorites: vec![],
             discord: false,
@@ -187,10 +190,14 @@ struct App {
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let dir = native_api::data_dir();
-        let settings: Settings = fs::read_to_string(dir.join("native_settings.json"))
+        let mut settings: Settings = fs::read_to_string(dir.join("native_settings.json"))
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
+        if settings.theme_id.is_empty() {
+            let legacy = ["midnight", "ocean", "amethyst", "sunset", "cyberpunk", "ocean", "emerald", "sunset"];
+            settings.theme_id = legacy[settings.theme % legacy.len()].into();
+        }
         let vk_token = if settings.vk_disconnected {
             String::new()
         } else {
@@ -831,16 +838,10 @@ impl App {
     }
 }
 
-const ACCENTS: [Color32; 8] = [
-    Color32::from_rgb(182, 164, 255),
-    Color32::from_rgb(111, 157, 255),
-    Color32::from_rgb(190, 135, 255),
-    Color32::from_rgb(255, 174, 92),
-    Color32::from_rgb(255, 116, 145),
-    Color32::from_rgb(113, 204, 255),
-    Color32::from_rgb(172, 216, 104),
-    Color32::from_rgb(233, 196, 124),
-];
+fn theme_color(hex: &str) -> Color32 {
+    let value = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
+    Color32::from_rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
+}
 fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
     format!("{}:{:02}", s / 60, s % 60)
@@ -868,21 +869,21 @@ enum RowAction {
 
 impl App {
     fn accent(&self) -> Color32 {
-        ACCENTS[self.settings.theme % ACCENTS.len()]
+        theme_color(&themes::find(&self.settings.theme_id).accent)
     }
     fn nav(&mut self, ui: &mut egui::Ui, page: Page, label: &str) {
         let selected = self.page == page;
         let text = RichText::new(label).size(15.0).color(if selected {
             self.accent()
         } else {
-            Color32::from_gray(200)
+            theme_color(&themes::find(&self.settings.theme_id).text)
         });
         if ui
             .add_sized(
                 [ui.available_width(), 36.0],
                 egui::Button::new(text)
                     .fill(if selected {
-                        Color32::from_rgb(35, 57, 57)
+                        theme_color(&themes::find(&self.settings.theme_id).raised)
                     } else {
                         Color32::TRANSPARENT
                     })
@@ -1051,13 +1052,8 @@ impl App {
             let current = self.current.as_ref().is_some_and(|c| c.id == t.id);
             let fav = self.settings.favorites.iter().any(|f| f.id == t.id);
             let thumbnail = self.track_thumbnail(&t.cover);
-            let fill = if current {
-                Color32::from_rgb(39, 59, 61)
-            } else if i % 2 == 0 {
-                Color32::from_rgb(29, 32, 38)
-            } else {
-                Color32::from_rgb(25, 28, 34)
-            };
+            let palette = themes::find(&self.settings.theme_id);
+            let fill = theme_color(if current { &palette.raised } else if i % 2 == 0 { &palette.surface } else { &palette.sidebar });
             ui.push_id(i, |ui| {
                 egui::Frame::new()
                     .fill(fill)
@@ -1096,14 +1092,14 @@ impl App {
                                     RichText::new(&t.title)
                                         .size(15.0)
                                         .strong()
-                                        .color(if current { accent } else { Color32::WHITE }),
+                                        .color(if current { accent } else { theme_color(&palette.text) }),
                                 );
                                 if title.double_clicked() {
                                     action = Some(RowAction::Play(i));
                                 }
                                 ui.label(RichText::new(format!("{} · {}", t.artist,
                                     if t.source == "yandex" { "Яндекс" } else if t.source == "vk" { "VK" } else { "Радио" }))
-                                    .size(12.0).color(Color32::GRAY));
+                                    .size(12.0).color(theme_color(&palette.muted)));
                             });
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -1323,28 +1319,18 @@ impl App {
         });
         ui.add_space(16.0);
         ui.label(RichText::new("Внешний вид").strong().size(18.0));
-        ui.horizontal(|ui| {
-            for (i, name) in [
-                "Мята",
-                "Синий",
-                "Фиолетовый",
-                "Янтарный",
-                "Розовый",
-                "Небесный",
-                "Лайм",
-                "Золото",
-            ]
-            .iter()
-            .enumerate()
-            {
-                if ui
-                    .selectable_label(
-                        self.settings.theme == i,
-                        RichText::new(*name).color(ACCENTS[i]),
-                    )
-                    .clicked()
-                {
-                    self.settings.theme = i;
+        ui.label("Выберите палитру. Оформление применяется сразу.");
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            for palette in themes::palettes() {
+                let selected = self.settings.theme_id == palette.id;
+                let label = RichText::new(format!("●  {}\n    {}", palette.name, palette.description))
+                    .color(theme_color(&palette.accent));
+                let button = egui::Button::new(label).min_size(egui::vec2(144.0, 48.0))
+                    .fill(theme_color(if selected { &palette.raised } else { &palette.surface }))
+                    .stroke(egui::Stroke::new(1.0_f32, theme_color(if selected { &palette.accent } else { &palette.raised })));
+                if ui.add(button).clicked() {
+                    self.settings.theme_id = palette.id.clone();
                     self.save();
                 }
             }
@@ -1620,10 +1606,22 @@ impl eframe::App for App {
             self.cover = Some(ctx.load_texture("current-cover", img, egui::TextureOptions::LINEAR));
         }
         let mut style = (*ctx.style()).clone();
-        style.visuals = egui::Visuals::dark();
-        style.visuals.panel_fill = Color32::from_rgb(22, 22, 32);
-        style.visuals.window_fill = Color32::from_rgb(28, 28, 42);
-        style.visuals.selection.bg_fill = Color32::from_rgb(48, 44, 73);
+        let palette = themes::find(&self.settings.theme_id);
+        style.visuals = if palette.light { egui::Visuals::light() } else { egui::Visuals::dark() };
+        style.visuals.panel_fill = theme_color(&palette.bg);
+        style.visuals.window_fill = theme_color(&palette.surface);
+        style.visuals.extreme_bg_color = theme_color(&palette.input);
+        style.visuals.faint_bg_color = theme_color(&palette.sidebar);
+        style.visuals.override_text_color = Some(theme_color(&palette.text));
+        style.visuals.hyperlink_color = theme_color(&palette.accent);
+        style.visuals.selection.bg_fill = theme_color(&palette.raised);
+        for widget in [&mut style.visuals.widgets.inactive, &mut style.visuals.widgets.hovered,
+            &mut style.visuals.widgets.active, &mut style.visuals.widgets.open] {
+            widget.bg_fill = theme_color(&palette.surface);
+            widget.weak_bg_fill = theme_color(&palette.raised);
+            widget.bg_stroke = egui::Stroke::new(1.0_f32, theme_color(&palette.raised));
+            widget.fg_stroke = egui::Stroke::new(1.0_f32, theme_color(&palette.text));
+        }
         style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, self.accent());
         style.spacing.item_spacing = egui::vec2(8.0, 7.0);
         ctx.set_style(style);
