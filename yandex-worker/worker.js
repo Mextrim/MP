@@ -90,12 +90,27 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === '/v1/config' && request.method === 'GET') return {
-    ok: true, deviceLogin: !!(env.YANDEX_CLIENT_ID && env.YANDEX_CLIENT_SECRET)
+    ok: true, deviceLogin: !!(env.YANDEX_CLIENT_ID && env.YANDEX_CLIENT_SECRET),
+    oauthLogin: !!env.YANDEX_CLIENT_ID,
+    clientId: env.YANDEX_CLIENT_ID || '',
+    redirectUri: env.YANDEX_REDIRECT_URI || 'https://mextrim.github.io/MP/'
   };
   if (request.method !== 'POST') fail(405, 'method');
   let body;
   try { body = await request.json(); } catch { fail(400, 'bad_json'); }
   if (!body || typeof body !== 'object') fail(400, 'bad_json');
+  if (path === '/v1/oauth/exchange') {
+    if (!env.YANDEX_CLIENT_ID) fail(503, 'login_unconfigured');
+    const redirect = env.YANDEX_REDIRECT_URI || 'https://mextrim.github.io/MP/';
+    if (body.redirectUri !== redirect || !/^[A-Za-z0-9._~-]{43,128}$/.test(text(body.verifier)) ||
+        !/^[A-Za-z0-9._~-]{1,512}$/.test(text(body.code))) fail(400, 'invalid_code');
+    const fields = { grant_type: 'authorization_code', code: body.code,
+      client_id: env.YANDEX_CLIENT_ID, code_verifier: body.verifier };
+    if (env.YANDEX_CLIENT_SECRET) fields.client_secret = env.YANDEX_CLIENT_SECRET;
+    const data = await oauth('token', fields);
+    if (!data.access_token) fail(401, 'oauth_error');
+    return { ok: true, token: data.access_token };
+  }
   if (path === '/v1/device/start' || path === '/v1/device/poll') {
     if (!env.YANDEX_CLIENT_ID || !env.YANDEX_CLIENT_SECRET) fail(503, 'login_unconfigured');
     if (path.endsWith('/start')) {

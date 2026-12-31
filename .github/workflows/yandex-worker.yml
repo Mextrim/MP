@@ -1,0 +1,30 @@
+name: Deploy Yandex Music bridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: yandex-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test OAuth bridge
+        run: node --test tests/yandex-oauth.test.cjs
+      - name: Deploy configured worker
+        working-directory: yandex-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          YANDEX_CLIENT_ID: ${{ vars.YANDEX_CLIENT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          [[ "$YANDEX_CLIENT_ID" =~ ^[a-fA-F0-9]{32}$ ]]
+          npx --yes wrangler@4 deploy --var "YANDEX_CLIENT_ID:$YANDEX_CLIENT_ID"

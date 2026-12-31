@@ -31,14 +31,28 @@ jobs:
           node iphone-pwa/playback.test.cjs
           node --test tests/web-updates.test.cjs
       - name: Stamp the web update cache
+        env:
+          MP_YANDEX_WORKER_URL: ${{ vars.MP_YANDEX_WORKER_URL }}
         run: |
+          node - <<'JS'
+          const fs = require('node:fs');
+          const value = process.env.MP_YANDEX_WORKER_URL || '';
+          if (value) {
+            const url = new URL(value);
+            if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
+              throw Error('MP_YANDEX_WORKER_URL must be an HTTPS origin');
+            fs.writeFileSync('iphone-pwa/yandex-config.js', 'window.MP_YANDEX_WORKER_URL = ' + JSON.stringify(url.origin) + ';\n');
+          }
+          JS
           python3 - <<'PY'
           from pathlib import Path
+          import hashlib
           import subprocess
-          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()[:16]
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()
+          tree = hashlib.sha256(tree.encode() + Path('iphone-pwa/yandex-config.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v22';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v23';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

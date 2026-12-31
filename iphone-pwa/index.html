@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c12">
@@ -136,8 +137,12 @@
         <div id="ymEmbedFrame"></div>
       </div>
       <div class="vk-auth-card ym-account">
-        <h3>Личная коллекция</h3>
-        <p>Для коллекции и воспроизведения в общем плеере подключите собственный сервер MP. <a href="https://github.com/mextrim/MP/tree/master/yandex-worker#readme" target="_blank" rel="noopener noreferrer">Инструкция по настройке</a></p>
+        <h3>Вход в Яндекс ID</h3>
+        <p>Подключите аккаунт, чтобы слушать свою коллекцию и плейлисты в MP.</p>
+        <button class="install-button" id="ymOAuthButton">Войти через Яндекс</button>
+        <details id="ymAdvanced">
+        <summary>Дополнительные настройки подключения</summary>
+        <p>Для личного сервера используйте доверенный HTTPS-адрес. <a href="https://github.com/mextrim/MP/tree/master/yandex-worker#readme" target="_blank" rel="noopener noreferrer">Инструкция</a></p>
         <label class="vk-token-label" for="ymServerInput">HTTPS-адрес вашего сервера</label>
         <input class="vk-token-input" id="ymServerInput" type="url" placeholder="https://mp-yandex.…workers.dev" autocomplete="off">
         <p class="vk-privacy">При подключении токен передаётся указанному серверу и Яндексу. Используйте только доверенный сервер.</p>
@@ -146,9 +151,10 @@
           <label class="vk-token-label" for="ymTokenInput">OAuth-токен Яндекса</label>
           <input class="vk-token-input" id="ymTokenInput" type="password" autocomplete="off" spellcheck="false">
           <button class="install-button" id="ymConnectButton">Подключить аккаунт</button>
-          <button class="btn-ghost hidden" id="ymDeviceButton">Войти через Яндекс</button>
+          <button class="btn-ghost hidden" id="ymDeviceButton">Войти по коду устройства</button>
           <p id="ymDeviceStatus" role="status"></p>
         </div>
+        </details>
         <p id="ymStatus" role="status"></p>
       </div>
       <div id="ymLibrary" class="vk-library hidden">
@@ -210,7 +216,8 @@
   <script src="./hls.min.js" defer></script>
   <script src="./playback.js?v=2.4.0" defer></script>
   <script src="./app.js?v=2.5.0" defer></script>
-  <script src="./yandex.js?v=1" defer></script>
+  <script src="./yandex-config.js" defer></script>
+  <script src="./yandex.js?v=2" defer></script>
   <script src="./update.js?v=2.4.0" defer></script>
 </body>
 </html>

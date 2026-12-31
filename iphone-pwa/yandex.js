@@ -1,6 +1,8 @@
 // Yandex embeds work on static hosting. Account access uses a user-configured bridge.
-const ym = { server: '', token: '', tracks: [], offset: 0, mode: 'tracks', collection: null, seq: 0, loginSeq: 0, playSeq: 0 };
-try { ym.server = localStorage.getItem('mex-ym-server') || ''; } catch {}
+const ym = { server: '', token: '', oauth: null, tracks: [], offset: 0, mode: 'tracks', collection: null, seq: 0, loginSeq: 0, playSeq: 0 };
+try { ym.server = localStorage.getItem('mex-ym-server') || window.MP_YANDEX_WORKER_URL || ''; } catch {
+  ym.server = window.MP_YANDEX_WORKER_URL || '';
+}
 
 function ymMessage(error) {
   return ({
@@ -79,6 +81,7 @@ async function ymConfigure() {
   ymDisconnect(false);
   const seq = ym.loginSeq;
   ym.server = '';
+  ym.oauth = null;
   $('#ymLoginArea').classList.add('hidden');
   ymStatus('Проверяем сервер ' + new URL(server).hostname + '…');
   try {
@@ -87,11 +90,26 @@ async function ymConfigure() {
     if (!response.ok || !data.ok) throw new Error('network');
     if (seq !== ym.loginSeq) return;
     ym.server = server;
+    if (data.oauthLogin && /^[a-f0-9]{32}$/i.test(data.clientId || '')) {
+      try {
+        const redirect = new URL(data.redirectUri);
+        const page = new URL('./', location.href);
+        if (redirect.protocol === 'https:' && redirect.href === page.href) {
+          ym.oauth = { clientId: data.clientId, redirect: redirect.href };
+        }
+      } catch {}
+    }
     $('#ymLoginArea').classList.remove('hidden');
     $('#ymDeviceButton').classList.toggle('hidden', !data.deviceLogin);
     try { localStorage.setItem('mex-ym-server', server); } catch {}
-    ymStatus('Сервер подключён. Войдите в аккаунт.');
-  } catch { if (seq === ym.loginSeq) ymStatus('Сервер не ответил. Проверьте адрес и настройки CORS.'); }
+    ymStatus(ym.oauth ? 'Войдите через Яндекс ID.' : 'Сервер подключён. Вход через Яндекс ID не настроен.');
+    await ymResumeLogin();
+  } catch {
+    if (seq === ym.loginSeq) {
+      ymClearFailedCallback();
+      ymStatus('Сервер не ответил. Проверьте адрес и настройки CORS.');
+    }
+  }
 }
 async function ymConnect(token) {
   token = String(token || '').trim().replace(/^OAuth\s+/i, '');
@@ -102,17 +120,26 @@ async function ymConnect(token) {
     const data = await ymRequest('session', {}, token);
     if (server !== ym.server || seq !== ym.loginSeq) return;
     ym.token = token;
+    try { sessionStorage.setItem('mex-ym-session', JSON.stringify({ server, token })); } catch {}
     $('#ymTokenInput').value = '';
     $('#ymName').textContent = data.name;
     $('#ymLoginArea').classList.add('hidden');
     $('#ymLibrary').classList.remove('hidden');
     ymStatus('Аккаунт подключён.');
     await ymLoad('tracks');
-  } catch (error) { ymStatus(ymMessage(error)); }
+  } catch (error) {
+    if (error.message === 'auth_required') {
+      try { sessionStorage.removeItem('mex-ym-session'); } catch {}
+    }
+    ymStatus(ymMessage(error));
+  }
 }
 function ymDisconnect(notify = true) {
   ++ym.seq; ++ym.loginSeq; ++ym.playSeq;
   ym.token = ''; ym.tracks = []; ym.offset = 0;
+  if (notify) {
+    try { sessionStorage.removeItem('mex-ym-session'); sessionStorage.removeItem('mex-ym-oauth'); } catch {}
+  }
   $('#ymLibrary').classList.add('hidden');
   $('#ymLoginArea').classList.toggle('hidden', !ym.server);
   $('#ymTokenInput').value = '';
@@ -126,6 +153,62 @@ function ymDisconnect(notify = true) {
     updateTransportControls();
   }
   if (notify) ymStatus('Аккаунт отключён.');
+}
+function ymBase64Url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function ymClearFailedCallback() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('code') && !url.searchParams.has('error')) return;
+  for (const key of ['code', 'state', 'error', 'error_description']) url.searchParams.delete(key);
+  history.replaceState(null, '', url.href);
+  try { sessionStorage.removeItem('mex-ym-oauth'); } catch {}
+  setView('yandex');
+}
+async function ymOAuthLogin() {
+  if (!ym.oauth) {
+    $('#ymAdvanced').open = true;
+    ymStatus('Для входа нужен настроенный сервер MP с приложением Яндекс ID.');
+    return;
+  }
+  try {
+    const verifier = ymBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    const state = ymBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    const challenge = ymBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+    sessionStorage.setItem('mex-ym-oauth', JSON.stringify({
+      verifier, state, server: ym.server, redirect: ym.oauth.redirect, created: Date.now()
+    }));
+    const url = new URL('https://oauth.yandex.ru/authorize');
+    url.search = new URLSearchParams({ response_type: 'code', client_id: ym.oauth.clientId,
+      redirect_uri: ym.oauth.redirect, state, code_challenge: challenge, code_challenge_method: 'S256' });
+    location.assign(url.href);
+  } catch { ymStatus('Не удалось начать вход. Проверьте доступ к хранилищу браузера.'); }
+}
+async function ymResumeLogin() {
+  const url = new URL(location.href);
+  const code = url.searchParams.get('code'), error = url.searchParams.get('error');
+  if (code || error) {
+    const returnedState = url.searchParams.get('state');
+    let flow;
+    try { flow = JSON.parse(sessionStorage.getItem('mex-ym-oauth') || 'null'); sessionStorage.removeItem('mex-ym-oauth'); } catch {}
+    for (const key of ['code', 'state', 'error', 'error_description']) url.searchParams.delete(key);
+    history.replaceState(null, '', url.href);
+    setView('yandex');
+    if (!flow || !returnedState || flow.state !== returnedState || flow.server !== ym.server ||
+        flow.redirect !== ym.oauth?.redirect || Date.now() - flow.created > 10 * 60 * 1000) {
+      ymStatus('Не удалось проверить запрос входа. Начните вход заново.'); return;
+    }
+    if (error || !code) { ymStatus('Вход через Яндекс отменён.'); return; }
+    try {
+      const result = await ymRequest('oauth/exchange', { code, verifier: flow.verifier, redirectUri: flow.redirect }, '');
+      await ymConnect(result.token);
+    } catch (e) { ymStatus(ymMessage(e)); }
+    return;
+  }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('mex-ym-session') || 'null');
+    if (saved?.server === ym.server && saved.token) await ymConnect(saved.token);
+  } catch {}
 }
 async function ymDeviceLogin() {
   const seq = ++ym.loginSeq;
@@ -248,6 +331,7 @@ $('#ymEmbedButton').onclick = ymOpenEmbed;
 $('#ymConfigureButton').onclick = ymConfigure;
 $('#ymConnectButton').onclick = () => ymConnect($('#ymTokenInput').value);
 $('#ymDeviceButton').onclick = ymDeviceLogin;
+$('#ymOAuthButton').onclick = ymOAuthLogin;
 $('#ymDisconnectButton').onclick = () => ymDisconnect();
 $('#ymMore').onclick = () => ymLoad(ym.mode, true);
 $('#ymSearchForm').onsubmit = event => {
@@ -258,7 +342,7 @@ $('#ymServerInput').value = ym.server;
 if (ym.server) {
   $('#ymLoginArea').classList.remove('hidden');
   ymConfigure();
-}
+} else ymClearFailedCallback();
 onAudio('play', () => {
   $('#ymEmbedFrame').replaceChildren();
   if (state.currentType !== 'yandex') ++ym.playSeq;
