@@ -6,7 +6,7 @@
   <title>MP (MEX PLAYER)</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="fontawesome.min.css">
-  <link rel="stylesheet" href="style.css?v=2.0.13">
+  <link rel="stylesheet" href="style.css?v=2.0.22">
   <link rel="stylesheet" href="studio.css?v=1">
   <link rel="stylesheet" href="themes.css">
 </head>
@@ -62,44 +62,46 @@
     <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="nav-section-title">В медиатеке</div>
-      <div class="nav-item active" onclick="switchTab('home')" id="tab-home">
+      <button type="button" class="nav-item active" onclick="switchTab('home')" id="tab-home">
         <i class="fa-solid fa-house"></i>
         <span>Главная</span>
-      </div>
-      <div class="nav-item" onclick="switchTab('radio')" id="tab-radio">
+      </button>
+      <button type="button" class="nav-item" onclick="switchTab('radio')" id="tab-radio">
         <i class="fa-solid fa-radio"></i>
         <span>Радио</span>
-      </div>
-      <div class="nav-item" onclick="switchTab('favradio')" id="tab-favradio">
+      </button>
+      <button type="button" class="nav-item" onclick="switchTab('favradio')" id="tab-favradio">
         <i class="fa-solid fa-heart"></i>
         <span class="desktop-nav-label">Любимое радио</span><span class="mobile-nav-label">Любимое</span>
         <span class="badge" id="favRadioCount">0</span>
-      </div>
+      </button>
       <div class="nav-section-title">Моя коллекция</div>
-      <div class="nav-item" onclick="switchTab('mymusic')" id="tab-mymusic">
+      <button type="button" class="nav-item" onclick="switchTab('mymusic')" id="tab-mymusic">
         <i class="fa-brands fa-vk"></i>
         <span class="desktop-nav-label">VK Музыка</span><span class="mobile-nav-label">VK Музыка</span>
         <span class="badge" id="myMusicCount">0</span>
-      </div>
-      <div class="nav-item" onclick="switchTab('yandex')" id="tab-yandex">
+      </button>
+      <button type="button" class="nav-item" onclick="switchTab('yandex')" id="tab-yandex" aria-label="Яндекс Музыка">
         <i class="fa-solid fa-music"></i>
-        <span>Яндекс Музыка</span>
-      </div>
+        <span class="desktop-nav-label">Яндекс Музыка</span><span class="mobile-nav-label">Яндекс</span>
+      </button>
       <!-- platform:windows -->
       <div class="nav-section-title">Стрим & Инструменты</div>
-      <div class="nav-item" onclick="switchTab('obs')" id="tab-obs">
+      <button type="button" class="nav-item" onclick="switchTab('obs')" id="tab-obs">
         <i class="fa-solid fa-tower-broadcast"></i>
         <span>Виджет для OBS</span>
         <span class="badge" style="background:rgba(39,135,245,0.25);color:var(--accent);font-weight:700">OBS</span>
-      </div>
+      </button>
       <!-- /platform:windows -->
-      <div class="nav-item" onclick="switchTab('settings')" id="tab-settings">
+      <button type="button" class="nav-item" onclick="switchTab('settings')" id="tab-settings" aria-label="Настройки">
         <i class="fa-solid fa-gear"></i>
-        <span>Параметры & VK</span>
-      </div>
+        <span class="desktop-nav-label">Параметры &amp; VK</span><span class="mobile-nav-label">Настройки</span>
+      </button>
+      <!-- platform:windows -->
       <button type="button" class="mobile-more-trigger" id="mobileMoreButton" aria-haspopup="dialog" aria-expanded="false">
         <i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Ещё</span>
       </button>
+      <!-- /platform:windows -->
 
       <div class="sidebar-spacer"></div>
 
@@ -115,17 +117,15 @@
         </div>
       </div>
     </aside>
+    <!-- platform:windows -->
     <div id="mobileNavOverlay" class="mobile-nav-overlay" hidden>
       <button type="button" class="mobile-nav-backdrop" aria-label="Закрыть меню"></button>
       <div class="mobile-nav-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileNavTitle">
         <div class="mobile-nav-heading"><strong id="mobileNavTitle">Разделы</strong><button type="button" id="mobileNavClose" aria-label="Закрыть">×</button></div>
-        <button type="button" data-mobile-tab="yandex"><i class="fa-solid fa-music"></i> Яндекс Музыка</button>
-        <!-- platform:windows -->
         <button type="button" data-mobile-tab="obs"><i class="fa-solid fa-tower-broadcast"></i> Виджет для OBS</button>
-        <!-- /platform:windows -->
-        <button type="button" data-mobile-tab="settings"><i class="fa-solid fa-gear"></i> Параметры &amp; VK</button>
       </div>
     </div>
+    <!-- /platform:windows -->
 
     <!-- Main Content Area -->
     <main class="main-content" id="mainContent">
@@ -1458,7 +1458,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="app.js?v=2.0.21"></script>
-  <script src="mobile-nav.js?v=3.0.9"></script>
+  <script src="mobile-nav.js?v=3.1.0"></script>
   <script src="yandex.js?v=2.0.21"></script>
   <!-- platform:android -->
   <script src="android-track-cache.js"></script>
