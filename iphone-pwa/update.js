@@ -32,6 +32,7 @@
   }
   function onReady() {
     ready = true;
+    globalThis.MPUpdateLog?.webReady();
     status.textContent = 'Обновление загружено. Перезапуск после остановки музыки.';
     apply.classList.remove('hidden');
     schedule();

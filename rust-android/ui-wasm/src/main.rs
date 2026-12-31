@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlAudioElement;
+use wasm_bindgen_futures::JsFuture;
+#[path = "../../../src/update_log.rs"]
+mod update_log;
 
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -174,6 +177,31 @@ fn App() -> Element {
     let mut eq_gains = use_signal(|| vec![0i32; 10]);
     let update_info = use_signal(|| None::<UpdateInfo>);
     let checking_update = use_signal(|| false);
+    let mut log_open = use_signal(|| false);
+    let mut log_remote = use_signal(|| None::<update_log::Entry>);
+
+    use_effect(move || {
+        let version = update_log::history().first().map(|e| e.version.clone()).unwrap_or_default();
+        if !version.is_empty() && log_seen("mp_log_installed", &version) {
+            log_open.set(true);
+        }
+        spawn(async move {
+            let mut checking_update = checking_update;
+            checking_update.set(true);
+            if let Ok(info) = fetch_update_info().await {
+                if info.has_update {
+                    log_remote.set(Some(update_log::Entry {
+                        version: info.latest_version.clone(),
+                        sections: update_log::parse_notes(&info.notes),
+                    }));
+                    if log_seen("mp_log_available", &info.latest_version) { log_open.set(true); }
+                }
+                let mut update_info = update_info;
+                update_info.set(Some(info));
+            }
+            checking_update.set(false);
+        });
+    });
 
     use_effect(move || {
         let queue = playback_queue;
@@ -303,6 +331,9 @@ fn App() -> Element {
 
     rsx! {
         main { class: "app-shell", "data-theme": "{theme}",
+            if log_open() {
+                LogDialog { remote: log_remote(), on_close: move |_| log_open.set(false) }
+            }
             header { class: "topbar",
                 button { class: "brand", onclick: move |_| page.set(Page::Home), "M" }
                 div { class: "brand-copy",
@@ -564,6 +595,7 @@ fn App() -> Element {
                     section { class: "settings-panel update-panel",
                         h2 { "Обновление приложения" }
                         p { "Установленная версия: {APP_VERSION}" }
+                        button { class: "secondary-button", onclick: move |_| log_open.set(true), "История изменений" }
                         button { class: "secondary-button", disabled: checking_update(), onclick: move |_| {
                             let mut checking_update = checking_update;
                             let mut update_info = update_info;
@@ -572,7 +604,13 @@ fn App() -> Element {
                                 checking_update.set(true);
                                 match fetch_update_info().await {
                                     Ok(info) => {
-                                        if info.has_update { notice.set(format!("Доступна версия {}", info.latest_version)); }
+                                        if info.has_update {
+                                            notice.set(format!("Доступна версия {}", info.latest_version));
+                                            log_remote.set(Some(update_log::Entry {
+                                                version: info.latest_version.clone(),
+                                                sections: update_log::parse_notes(&info.notes),
+                                            }));
+                                        }
                                         else { notice.set("Установлена последняя версия".to_owned()); }
                                         update_info.set(Some(info));
                                     }
@@ -584,9 +622,9 @@ fn App() -> Element {
                         if let Some(info) = update_info() {
                             if info.has_update && !info.download_url.is_empty() {
                                 p { "Доступна новая версия {info.latest_version}." }
-                                if !info.notes.is_empty() { p { class: "update-notes", "{info.notes}" } }
+                                button { class: "secondary-button", onclick: move |_| log_open.set(true), "Что изменилось" }
                                 button { class: "primary-button", onclick: move |_| {
-                                    if native_call("installApkUpdate", &[JsValue::from_str(&info.download_url)]).is_none() {
+                                    if native_call("installGithubUpdate", &[JsValue::from_str(&info.download_url)]).is_none() {
                                         notice.set("Скачай APK со страницы релиза GitHub".to_owned());
                                     }
                                 }, "Скачать и установить" }
@@ -849,6 +887,45 @@ fn App() -> Element {
 }
 
 #[component]
+fn LogDialog(remote: Option<update_log::Entry>, on_close: EventHandler<()>) -> Element {
+    let mut entries = update_log::history();
+    if let Some(entry) = remote {
+        entries.retain(|e| e.version != entry.version);
+        entries.insert(0, entry);
+    }
+    rsx! {
+        div { class: "log-backdrop",
+            section { class: "log-dialog", role: "dialog", aria_modal: "true", aria_label: "Журнал изменений",
+                p { class: "eyebrow", "MP · MEX PLAYER" }
+                h2 { "Журнал изменений" }
+                div { class: "log-scroll",
+                    for entry in entries {
+                        article { class: "log-card",
+                            h3 { "v{entry.version}" }
+                            if entry.sections.is_empty() { p { "Описание не опубликовано." } }
+                            for section in entry.sections {
+                                strong { "{section.title}" }
+                                ul {
+                                    for item in section.items { li { "{item}" } }
+                                }
+                            }
+                        }
+                    }
+                }
+                button { class: "primary-button", onclick: move |_| on_close.call(()), "Понятно" }
+            }
+        }
+    }
+}
+
+fn log_seen(key: &str, version: &str) -> bool {
+    let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) else { return false; };
+    if storage.get_item(key).ok().flatten().as_deref() == Some(version) { return false; }
+    let _ = storage.set_item(key, version);
+    true
+}
+
+#[component]
 fn RadioCard(
     station: RadioStation,
     is_current: bool,
@@ -992,13 +1069,18 @@ async fn fetch_vk_connected() -> Result<bool, String> {
 }
 
 async fn fetch_update_info() -> Result<UpdateInfo, String> {
-    let response = Request::get("/api/check_update")
-        .send()
-        .await
-        .map_err(|_| "Не удалось проверить обновления".to_owned())?;
-    let info: UpdateInfo = response
-        .json()
-        .await
+    let promise = js_sys::Promise::new(&mut |resolve, reject| {
+        let callback = Closure::once_into_js(move |_id: JsValue, raw: JsValue| {
+            let _ = Reflect::set(&js_sys::global(), &JsValue::from_str("onAndroidGithubCheck"), &JsValue::UNDEFINED);
+            let _ = resolve.call1(&JsValue::UNDEFINED, &raw);
+        });
+        let _ = Reflect::set(&js_sys::global(), &JsValue::from_str("onAndroidGithubCheck"), &callback);
+        if native_call("checkGithubUpdates", &[JsValue::from_str("rust-ui")]).is_none() {
+            let _ = reject.call1(&JsValue::UNDEFINED, &JsValue::from_str("bridge"));
+        }
+    });
+    let raw = JsFuture::from(promise).await.map_err(|_| "Не удалось проверить обновления".to_owned())?;
+    let info: UpdateInfo = serde_json::from_str(raw.as_string().as_deref().unwrap_or(""))
         .map_err(|_| "GitHub вернул некорректный ответ".to_owned())?;
     if info.ok {
         Ok(info)

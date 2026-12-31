@@ -44,5 +44,7 @@ jobs:
           if ($env:GITHUB_REF_NAME -ne "v$version-windows") { throw "Version mismatch" }
           Copy-Item target/release/mp.exe MP.exe
           Copy-Item target/release/mp-native.exe MP-native.exe
-          gh release create $env:GITHUB_REF_NAME MP.exe MP-native.exe --title "MP (MEX PLAYER) — Windows" --notes "Windows $version"
+          node scripts/release-notes.cjs $version | Out-File -Encoding utf8 release-notes.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release create $env:GITHUB_REF_NAME MP.exe MP-native.exe --title "MP (MEX PLAYER) — Windows" --notes-file release-notes.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

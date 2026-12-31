@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - "iphone-pwa/**"
+      - "ui/changelog.json"
+      - "ui/update-log.js"
       - ".github/workflows/iphone-pwa.yml"
   workflow_dispatch:
 
@@ -25,12 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Include shared update log
+        run: cp ui/changelog.json ui/update-log.js iphone-pwa/
       - name: Test mobile playback
         run: |
           node --check iphone-pwa/app.js
           node iphone-pwa/playback.test.cjs
           node --test tests/web-updates.test.cjs
           node --test tests/offline-library.test.cjs
+          node --test tests/update-log.test.cjs
       - name: Stamp the web update cache
         env:
           MP_YANDEX_WORKER_URL: ${{ vars.MP_YANDEX_WORKER_URL }}
@@ -50,10 +55,12 @@ jobs:
           import hashlib
           import subprocess
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()
-          tree = hashlib.sha256(tree.encode() + Path('iphone-pwa/yandex-config.js').read_bytes()).hexdigest()[:16]
+          tree = hashlib.sha256(tree.encode() + Path('iphone-pwa/yandex-config.js').read_bytes()
+                                + Path('ui/changelog.json').read_bytes()
+                                + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v24';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v25';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

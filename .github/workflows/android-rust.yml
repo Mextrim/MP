@@ -9,6 +9,8 @@ on:
       - "android/src/com/mexplayer/app/GithubUpdater.java"
       - "android/src/com/mexplayer/app/UpdateProvider.java"
       - "android/src/com/mexplayer/app/OfflineExport.java"
+      - "ui/changelog.json"
+      - "src/update_log.rs"
       - ".github/workflows/android-rust.yml"
       - "android/signing/**"
   workflow_dispatch:
@@ -109,5 +111,6 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' rust-android/Cargo.toml | head -n1)
           test "$GITHUB_REF_NAME" = "v${version}-rust-android"
-          printf 'Android-Package: com.mexplayer.android\nAndroid-Asset: MexPlayer-Android-Rust.apk\nAndroid-Version: %s\n' "$version" > release-notes.txt
+          node scripts/release-notes.cjs --latest > release-notes.txt
+          printf '\nAndroid-Package: com.mexplayer.android\nAndroid-Asset: MexPlayer-Android-Rust.apk\nAndroid-Version: %s\n' "$version" >> release-notes.txt
           gh release create "$GITHUB_REF_NAME" "${RUNNER_TEMP}/MexPlayer-Android-Rust.apk" --title "MP (MEX PLAYER) — Rust Android" --notes-file release-notes.txt

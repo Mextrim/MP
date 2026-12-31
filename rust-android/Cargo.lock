@@ -1393,7 +1393,7 @@ dependencies = [
 
 [[package]]
 name = "mexplayer-android"
-version = "0.0.8"
+version = "0.0.9"
 dependencies = [
  "android_logger",
  "anyhow",

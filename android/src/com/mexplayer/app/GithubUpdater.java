@@ -153,6 +153,7 @@ final class GithubUpdater {
                     out.put("ok", true).remove("error");
                     out.put("latest_version", candidate).put("has_update", true)
                         .put("download_url", url).put("digest", digest)
+                        .put("notes", r.optString("body", ""))
                         .put("release_url", r.optString("html_url", ""));
                 }
             }

@@ -5,6 +5,7 @@ mod native_api;
 mod native_audio;
 mod native_widget;
 mod offline;
+mod update_log;
 mod updater;
 mod yandex;
 
@@ -56,6 +57,8 @@ struct Settings {
     widget_style: usize,
     output_device: String,
     auto_updates: bool,
+    last_log_version: String,
+    last_available_log: String,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -71,6 +74,8 @@ impl Default for Settings {
             widget_style: 0,
             output_device: String::new(),
             auto_updates: true,
+            last_log_version: String::new(),
+            last_available_log: String::new(),
         }
     }
 }
@@ -176,6 +181,8 @@ struct App {
     update_busy: bool,
     update_deadline: Option<Instant>,
     last_update_check: Instant,
+    log_open: bool,
+    available_log: Option<update_log::Entry>,
 }
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
@@ -221,6 +228,7 @@ impl App {
             discord_signal.clone(),
             Box::new(|_| {}),
         );
+        let log_open = settings.last_log_version != env!("CARGO_PKG_VERSION");
         let app = Self {
             dir,
             settings,
@@ -283,6 +291,8 @@ impl App {
             update_busy: true,
             update_deadline: None,
             last_update_check: Instant::now(),
+            log_open,
+            available_log: None,
         };
         app.task(|| Message::UpdateCheck(updater::check_for(env!("CARGO_PKG_VERSION"), "MP-native.exe")));
         if !app.vk_token.is_empty() {
@@ -702,6 +712,16 @@ impl App {
                 Message::UpdateCheck(info) => {
                     self.update_busy = false;
                     self.update_available = info["has_update"] == true;
+                    if self.update_available {
+                        let version = info["latest_version"].as_str().unwrap_or("").to_owned();
+                        let sections = update_log::parse_notes(info["notes"].as_str().unwrap_or(""));
+                        self.available_log = Some(update_log::Entry { version: version.clone(), sections });
+                        if !version.is_empty() && self.settings.last_available_log != version {
+                            self.settings.last_available_log = version;
+                            self.log_open = true;
+                            self.save();
+                        }
+                    }
                     self.notice = if info["ok"] != true {
                         "Не удалось связаться с GitHub. Повторите проверку позже.".into()
                     } else if self.update_available {
@@ -1423,6 +1443,7 @@ impl App {
         }
         ui.separator();
         ui.heading("Обновления MP (MEX PLAYER)");
+        if ui.button("История изменений").clicked() { self.log_open = true; }
         if ui.checkbox(&mut self.settings.auto_updates, "Загружать и устанавливать автоматически").changed() {
             if !self.settings.auto_updates { self.update_deadline = None; }
             else if self.update_ready { self.update_deadline = Some(Instant::now() + Duration::from_secs(30)); }
@@ -1606,6 +1627,38 @@ impl eframe::App for App {
         style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, self.accent());
         style.spacing.item_spacing = egui::vec2(8.0, 7.0);
         ctx.set_style(style);
+        if self.log_open {
+            let mut open = true;
+            let mut done = false;
+            egui::Window::new("Журнал изменений").open(&mut open).collapsible(false)
+                .default_width(420.0).show(ctx, |ui| {
+                    ui.colored_label(Color32::from_rgb(140, 164, 255), "MP · MEX PLAYER");
+                    egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
+                        let mut entries = update_log::history();
+                        if let Some(entry) = self.available_log.clone() {
+                            entries.retain(|e| e.version != entry.version);
+                            entries.insert(0, entry);
+                        }
+                        for entry in entries {
+                            egui::Frame::group(ui.style()).show(ui, |ui| {
+                                ui.heading(format!("v{}", entry.version));
+                                if entry.sections.is_empty() { ui.label("Описание не опубликовано."); }
+                                for section in entry.sections {
+                                    ui.colored_label(self.accent(), section.title);
+                                    for item in section.items { ui.label(format!("• {item}")); }
+                                }
+                            });
+                            ui.add_space(8.0);
+                        }
+                    });
+                    done = ui.button("Понятно").clicked();
+                });
+            if !open || done {
+                self.log_open = false;
+                self.settings.last_log_version = env!("CARGO_PKG_VERSION").into();
+                App::save(self);
+            }
+        }
         if !ctx.wants_keyboard_input() {
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.toggle();
