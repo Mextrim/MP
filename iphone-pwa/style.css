@@ -336,3 +336,4 @@ button.ym-track { width: 100%; text-align: left; color: var(--text); cursor: poi
 @media (max-width: 430px) {
   .tabs .tab { flex-direction: column; gap: 3px; white-space: normal; text-align: center; line-height: 1.15; }
 }
+ .vk-track-add.is-liked { color: #ff6d9d; opacity: 1; }

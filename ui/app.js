@@ -2294,7 +2294,7 @@ function updatePlayerUI() {
     const btnLike = document.getElementById('btnLikeCurrent');
     const isFav = isCurrentTrackRadio()
       ? isRadioFavorite(currentTrack)
-      : favoriteTracks.some(t => t.id === currentTrack.id || (t.title === currentTrack.title && t.artist === currentTrack.artist));
+      : isFavoriteTrack(currentTrack);
     btnLike.classList.toggle('liked', isFav);
     const likeIcon = document.getElementById('currentLikeIcon');
     if (likeIcon) {
@@ -2711,10 +2711,10 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
     const canAddToVk = allowAddVk && !track.isRadio && track.owner_id && track.id;
     const alreadyInMy = canAddToVk && isTrackInMyMusic(track);
     const coverPlayIcon = isPlayingCurrent && isPlaying ? 'fa-pause' : 'fa-play';
-    const isFavNow = !!(track.liked || favoriteTracks.some(t => t.id === track.id || (t.title === track.title && t.artist === track.artist)));
-    const favBtnTitle = (activeVkPlaylist && track.owner_id && track.id && !isTrackInMyMusic(track))
-      ? 'Лайк и добавить в VK Музыку'
-      : 'Нравится';
+    const isFavNow = isFavoriteTrack(track);
+    const favBtnTitle = isFavNow ? 'Убрать из избранного MP'
+      : track.source === 'yandex' ? 'Добавить в «Мне нравится» Яндекса'
+      : track.source === 'vk' ? 'Добавить в свою музыку VK' : 'Добавить в избранное';
 
     row.innerHTML = `
       <div class="track-num ${rankClass}">${index + 1}</div>
@@ -2736,11 +2736,9 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
             <i class="fa-solid ${alreadyInMy ? 'fa-check' : 'fa-plus'}"></i>
           </button>` : ''}
 
-        <button class="track-act-btn btn-fav ${isFavNow ? 'liked' : ''}" title="${favBtnTitle}">
+        <button class="track-act-btn btn-fav ${isFavNow ? 'liked' : ''}" title="${favBtnTitle}" aria-label="${favBtnTitle}" aria-pressed="${isFavNow}">
           <i class="${isFavNow ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
         </button>
-        ${track.source === 'yandex' ? `
-          <button class="track-act-btn btn-yandex-like" title="Отметить в Яндекс Музыке"><i class="fa-solid fa-music"></i></button>` : ''}
         ${(track.source !== 'yandex' && !track.isRadio && !isLocalTrack(track) && (track.src || (track.owner_id && track.id))) ? `
           <button class="track-act-btn btn-dl" data-download-key="${escapeHtml(getTrackMediaKey(track))}" title="Скачать MP3" aria-label="Скачать ${escapeHtml(track.artist)} — ${escapeHtml(track.title)} в MP3">
             <i class="fa-solid fa-download"></i>
@@ -2776,11 +2774,6 @@ function renderTrackList(tracks, targetElementId, appendFrom = 0) {
 
     const favBtn = row.querySelector('.btn-fav');
     if (favBtn) favBtn.addEventListener('click', (e) => toggleFavorite(e, track, favBtn));
-    const yandexLike = row.querySelector('.btn-yandex-like');
-    if (yandexLike) {
-      updateYandexLikeButton(yandexLike, track);
-      yandexLike.addEventListener('click', (e) => toggleYandexLike(e, track, yandexLike));
-    }
 
     const dlBtn = row.querySelector('.btn-dl');
     if (dlBtn) dlBtn.addEventListener('click', (e) => downloadTrack(e, track, dlBtn));
@@ -3407,12 +3400,10 @@ function mapVkApiTrack(t, idx) {
 
 function isTrackInMyMusic(track) {
   if (!track) return false;
-  const tTitle = (track.title || '').trim().toLowerCase();
-  const tArtist = (track.artist || '').trim().toLowerCase();
+  const key = t => String(t.owner_id ?? '') + '_' + String(t.id ?? '');
   return myMusicTracks.some(m =>
-    (track.id && m.id === track.id) ||
-    (tTitle && m.title && m.title.trim().toLowerCase() === tTitle &&
-     (m.artist || '').trim().toLowerCase() === tArtist)
+    m.source === 'vk' && ((track.id && track.owner_id && key(m) === key(track)) ||
+      (m.originalVkKey && m.originalVkKey === key(track)))
   );
 }
 
@@ -3420,11 +3411,11 @@ async function addToVkPage(e, track, btnEl) {
   if (e) e.stopPropagation();
   if (!track || !track.id || !track.owner_id) {
     showToast('Этот трек нельзя добавить на страницу VK', 'fa-solid fa-triangle-exclamation');
-    return;
+    return false;
   }
   if (isTrackInMyMusic(track)) {
     showToast(`«${track.title}» уже есть у вас на странице VK`, 'fa-solid fa-check');
-    return;
+    return true;
   }
 
   const origHtml = btnEl ? btnEl.innerHTML : '';
@@ -3455,6 +3446,7 @@ async function addToVkPage(e, track, btnEl) {
     if (data && data.ok) {
       const addedTrack = {
         ...track,
+        originalVkKey: String(track.owner_id) + '_' + String(track.id),
         id: data.new_id || track.id,
         owner_id: (currentSession && currentSession.user_id) ? currentSession.user_id : track.owner_id,
         liked: true
@@ -3470,6 +3462,7 @@ async function addToVkPage(e, track, btnEl) {
       }
       updatePlayerUI();
       showToast(`✓ «${track.artist} — ${track.title}» добавлен на вашу страницу VK!`, 'fa-solid fa-circle-check', true);
+      return true;
     } else {
       if (btnEl) {
         btnEl.disabled = false;
@@ -3489,6 +3482,7 @@ async function addToVkPage(e, track, btnEl) {
     }
     showToast('Ошибка сети при добавлении трека в VK', 'fa-solid fa-triangle-exclamation');
   }
+  return false;
 }
 
 function addCurrentToVkPage() {
@@ -3618,8 +3612,36 @@ function clearSearch() {
 }
 
 // Favorites & Library management
-function toggleFavorite(e, track, btnEl = null) {
+function sameFavoriteTrack(a, b) {
+  if (!a || !b) return false;
+  const sourceA = a.source || '', sourceB = b.source || '';
+  if (sourceA !== sourceB) return false;
+  if (a.id != null && b.id != null && String(a.id) === String(b.id)) {
+    return sourceA !== 'vk' || String(a.owner_id ?? '') === String(b.owner_id ?? '');
+  }
+  return !a.id && !b.id && !!a.title && a.title === b.title && a.artist === b.artist;
+}
+function isFavoriteTrack(track) {
+  if (track?.source === 'yandex' && typeof yandexLikedIds !== 'undefined') return yandexLikedIds.has(track.yandexId);
+  return favoriteTracks.some(t => sameFavoriteTrack(t, track));
+}
+function refreshFavoriteButtons(track) {
+  document.querySelectorAll('.track-row').forEach(row => {
+    if (!sameFavoriteTrack(row._track, track)) return;
+    const button = row.querySelector('.btn-fav');
+    if (!button) return;
+    const liked = isFavoriteTrack(track);
+    button.classList.toggle('liked', liked);
+    button.setAttribute('aria-pressed', String(liked));
+    button.title = liked ? 'Убрать из избранного' : 'Добавить в избранное';
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('i').className = (liked ? 'fa-solid' : 'fa-regular') + ' fa-heart';
+  });
+}
+const pendingFavoriteTracks = new Set();
+async function toggleFavorite(e, track, btnEl = null) {
   if (e) e.stopPropagation();
+  if (!track) return;
   if (track && (track.isRadio || (!track.duration && track.source !== 'yandex'))) {
     const st = resolveRadioStation(track);
     if (st) {
@@ -3627,7 +3649,40 @@ function toggleFavorite(e, track, btnEl = null) {
       return;
     }
   }
-  const index = favoriteTracks.findIndex(t => t.id === track.id || (t.title === track.title && t.artist === track.artist));
+  const key = JSON.stringify([track.source || '', track.owner_id ?? '', track.id ?? '', track.title || '']);
+  if (pendingFavoriteTracks.has(key)) return;
+  if (track.source === 'yandex') {
+    pendingFavoriteTracks.add(key);
+    if (btnEl) btnEl.disabled = true;
+    const liked = !yandexLikedIds.has(track.yandexId);
+    try {
+      await setYandexTrackLiked(track, liked);
+      favoriteTracks = favoriteTracks.filter(t => !sameFavoriteTrack(t, track));
+      if (liked) favoriteTracks.push({ ...track, liked: true });
+      saveFavorites();
+      refreshFavoriteButtons(track);
+      updatePlayerUI();
+      showToast(liked ? 'Добавлено в «Мне нравится» Яндекса' : 'Удалено из «Мне нравится» Яндекса', 'fa-solid fa-heart');
+    } catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
+    finally { pendingFavoriteTracks.delete(key); if (btnEl) btnEl.disabled = false; }
+    return;
+  }
+  const index = favoriteTracks.findIndex(t => sameFavoriteTrack(t, track));
+  if (index < 0 && track.source === 'vk') {
+    pendingFavoriteTracks.add(key);
+    if (btnEl) btnEl.disabled = true;
+    try {
+      if (!isTrackInMyMusic(track)) {
+        if (!await addToVkPage(null, track, null)) return;
+      }
+    } catch (error) {
+      showToast('Не удалось добавить трек', 'fa-solid fa-triangle-exclamation');
+      return;
+    } finally {
+      pendingFavoriteTracks.delete(key);
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
   let nowLiked = false;
   if (index >= 0) {
     favoriteTracks.splice(index, 1);
@@ -3639,19 +3694,18 @@ function toggleFavorite(e, track, btnEl = null) {
   }
   if (btnEl) {
     btnEl.classList.toggle('liked', nowLiked);
+    btnEl.setAttribute('aria-pressed', String(nowLiked));
+    btnEl.title = nowLiked ? 'Убрать из избранного MP' : 'Добавить в избранное';
+    btnEl.setAttribute('aria-label', btnEl.title);
     const ic = btnEl.querySelector('i');
     if (ic) ic.className = nowLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
   }
   saveFavorites();
+  refreshFavoriteButtons(track);
   updatePlayerUI();
   updateBadgeCounts();
   updateActiveRows();
 
-  // When liking a VK track in an album/playlist (or any VK track not yet in My Music), add it to VK Music!
-  if (nowLiked && track && !track.isRadio && track.owner_id && track.id
-      && currentSession && currentSession.connected && !isTrackInMyMusic(track)) {
-    addToVkPage(null, track, null);
-  }
 }
 
 function toggleCurrentFavorite() {

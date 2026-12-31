@@ -46,6 +46,17 @@ test('loads the first page and requests the next page on demand', async () => {
   assert.equal(app.requests.filter(r => r.includes('library?')).length, 2);
 });
 
+test('liked IDs cover unloaded pages without skipping their tracks', async () => {
+  const app = await createApp({
+    0: { ok: true, tracks: [{ yandexId: '1' }], likedIds: ['1', '2'], nextOffset: 40 },
+    40: { ok: true, tracks: [{ yandexId: '2' }], likedIds: [], nextOffset: -1 }
+  });
+  await app.run('loadYandexLibrary()');
+  assert.equal(app.run("yandexLikedIds.has('2')"), true);
+  await app.run('loadMoreYandexLibrary()');
+  assert.equal(app.run('yandexLibrary.length'), 2);
+});
+
 test('supports the desktop response and exposes expired sessions', async () => {
   const app = await createApp({ 0: { ok: true, tracks: [{ yandexId: '1' }] } });
   await app.run('loadYandexLibrary()');

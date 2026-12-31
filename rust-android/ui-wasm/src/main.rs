@@ -757,7 +757,24 @@ fn App() -> Element {
                                             playback_queue.set(queue);
                                             play_track(selected, current);
                                         },
-                                        on_favorite: move |selected: Track| toggle_favorite(selected, favorites),
+                                        on_favorite: move |selected: Track| {
+                                            let already_favorite = favorites().iter().any(|t|
+                                                t.id == selected.id && t.owner_id == selected.owner_id);
+                                            if selected_playlist().is_some() && selected.id != 0
+                                                && selected.owner_id != 0 && !already_favorite {
+                                                spawn(async move {
+                                                    match add_track_to_vk(&selected).await {
+                                                        Ok(()) => {
+                                                            toggle_favorite(selected, favorites);
+                                                            notice.set("Добавлено в музыку VK".to_owned());
+                                                        }
+                                                        Err(message) => notice.set(message),
+                                                    }
+                                                });
+                                            } else {
+                                                toggle_favorite(selected, favorites);
+                                            }
+                                        },
                                         on_download: move |selected: Track| {
                                             let url = if selected.url.is_empty() { selected.src.clone() } else { selected.url.clone() };
                                             let filename = format!("{} - {}.mp3", selected.artist, selected.title);

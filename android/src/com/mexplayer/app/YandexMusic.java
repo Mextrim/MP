@@ -306,8 +306,10 @@ final class YandexMusic {
                     append(tracks, data);
                 }
                 if (!activeToken.equals(token()) || !activeUid.equals(uid())) return error("auth_required");
+                JSONArray likedIds = new JSONArray();
+                if (offset == 0) for (String ref : libraryRefs) likedIds.put(ref.split(":", 2)[0]);
                 return object("ok", true, "tracks", tracks, "total", libraryRefs.size(),
-                    "nextOffset", end < libraryRefs.size() ? end : -1);
+                    "nextOffset", end < libraryRefs.size() ? end : -1, "likedIds", likedIds);
             }
         } catch (ApiException e) {
             if ("auth_required".equals(e.code) && activeToken.equals(token())) prefs.edit().clear().apply();
@@ -404,6 +406,7 @@ final class YandexMusic {
                 String action = v.optBoolean("liked", true) ? "add-multiple" : "remove";
                 request(API + "/users/" + uid() + "/likes/tracks/" + action, token(),
                     "track-ids=" + enc(track + (id(album) ? ":" + album : "")), false);
+                synchronized (libraryLock) { libraryRefs = null; }
                 return object("ok", true);
             }
             return error("unknown_endpoint");

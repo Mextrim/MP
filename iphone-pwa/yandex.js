@@ -1,5 +1,7 @@
 // Yandex embeds work on static hosting. Account access uses a user-configured bridge.
 const ym = { server: '', token: '', oauth: null, tracks: [], offset: 0, mode: 'tracks', collection: null, seq: 0, loginSeq: 0, playSeq: 0 };
+const ymLikedTracks = new Set();
+const ymPendingLikes = new Set();
 try { ym.server = localStorage.getItem('mex-ym-server') || window.MP_YANDEX_WORKER_URL || ''; } catch {
   ym.server = window.MP_YANDEX_WORKER_URL || '';
 }
@@ -135,6 +137,7 @@ async function ymConnect(token) {
   }
 }
 function ymDisconnect(notify = true) {
+  ymLikedTracks.clear();
   ++ym.seq; ++ym.loginSeq; ++ym.playSeq;
   ym.token = ''; ym.tracks = []; ym.offset = 0;
   if (notify) {
@@ -240,9 +243,8 @@ function ymRenderTracks(tracks) {
   const list = $('#ymTracks');
   list.replaceChildren();
   for (const [index, track] of tracks.entries()) {
-    const row = document.createElement('button');
+    const row = document.createElement('article');
     row.className = 'vk-track ym-track';
-    row.type = 'button';
     const image = document.createElement('img');
     image.className = 'vk-track-cover'; image.alt = ''; image.loading = 'lazy';
     image.src = track.cover || './icon-180.png';
@@ -252,8 +254,33 @@ function ymRenderTracks(tracks) {
     const sub = document.createElement('small'); sub.textContent = track.artist;
     info.append(title, sub);
     const icon = document.createElement('span'); icon.textContent = '▶'; icon.className = 'ym-play-icon';
-    row.append(image, info, icon);
-    row.onclick = () => playYandexTrack(track, tracks, index);
+    const play = document.createElement('button');
+    play.className = 'vk-track-play'; play.type = 'button'; play.textContent = '▶';
+    play.setAttribute('aria-label', 'Слушать ' + track.title);
+    play.onclick = () => playYandexTrack(track, tracks, index);
+    const like = document.createElement('button');
+    like.className = 'vk-track-add'; like.type = 'button';
+    const updateLike = () => {
+      const liked = ymLikedTracks.has(String(track.id));
+      like.textContent = liked ? '♥' : '♡';
+      like.classList.toggle('is-liked', liked);
+      like.setAttribute('aria-label', liked ? 'Убрать из «Мне нравится»' : 'Добавить в «Мне нравится»');
+      like.setAttribute('aria-pressed', String(liked));
+    };
+    updateLike();
+    like.onclick = async () => {
+      const id = String(track.id);
+      if (ymPendingLikes.has(id)) return;
+      const liked = !ymLikedTracks.has(id);
+      ymPendingLikes.add(id); like.disabled = true;
+      try {
+        await ymRequest('like', { id: track.id, albumId: track.albumId, liked });
+        if (liked) ymLikedTracks.add(id); else ymLikedTracks.delete(id);
+        updateLike(); toast(liked ? 'Добавлено в «Мне нравится»' : 'Удалено из «Мне нравится»');
+      } catch (error) { toast(ymMessage(error)); }
+      finally { ymPendingLikes.delete(id); like.disabled = false; }
+    };
+    row.append(image, info, play, like);
     list.appendChild(row);
   }
 }
@@ -284,6 +311,13 @@ async function ymLoad(mode, append = false, extra = {}) {
       }
       ymStatus(data.partial ? 'Часть коллекции недоступна.' : (data.collections || []).length ? '' : 'Коллекция пуста.');
       return;
+    }
+    if (mode === 'tracks') {
+      if (!append && Array.isArray(data.likedIds)) {
+        ymLikedTracks.clear();
+        data.likedIds.forEach(id => ymLikedTracks.add(String(id)));
+      }
+      for (const track of data.tracks || []) ymLikedTracks.add(String(track.id));
     }
     ym.tracks = append ? [...ym.tracks, ...data.tracks] : data.tracks || [];
     ym.offset = Number(data.nextOffset ?? -1);

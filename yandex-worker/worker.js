@@ -144,7 +144,8 @@ async function handle(request, env) {
     const refs = Array.isArray(likes?.library?.tracks) ? likes.library.tracks : [];
     const end = Math.min(offset + 40, refs.length);
     const tracks = await resolveTracks(refs.slice(offset, end), token);
-    return { ok: true, tracks, total: refs.length, nextOffset: end < refs.length ? end : -1 };
+    return { ok: true, tracks, total: refs.length, nextOffset: end < refs.length ? end : -1,
+      likedIds: offset === 0 ? refs.map(r => id(r?.id)).filter(Boolean) : [] };
   }
   if (path === '/v1/collections') {
     const paths = [
@@ -185,6 +186,15 @@ async function handle(request, env) {
     if (q.length < 2) return { ok: true, tracks: [] };
     const result = await upstream('/search?' + new URLSearchParams({ text: q, type: 'track', page: '0' }), token);
     return { ok: true, tracks: (result.tracks?.results || []).map(track).filter(Boolean) };
+  }
+  if (path === '/v1/like') {
+    if (!id(body.id) || typeof body.liked !== 'boolean') fail(400, 'invalid_id');
+    const trackId = id(body.id) + (id(body.albumId) ? ':' + id(body.albumId) : '');
+    const action = body.liked ? 'add-multiple' : 'remove';
+    await upstream('/users/' + uid + '/likes/tracks/' + action, token, {
+      method: 'POST', body: new URLSearchParams({ 'track-ids': trackId })
+    });
+    return { ok: true };
   }
   if (path === '/v1/playback') {
     if (!id(body.id)) fail(400, 'invalid_id');

@@ -91,6 +91,7 @@ enum Message {
     DevicePoll(Result<Value, String>),
     Like(Result<(), String>),
     YandexLike(Result<(), String>),
+    AlbumFavorite(Track, Result<(), String>),
     VkAdd(Result<(), String>),
     Playlists(Result<Vec<native_api::Playlist>, String>),
     YandexCollections(Result<Value, String>),
@@ -136,6 +137,7 @@ struct App {
     vk_results: Vec<Track>,
     ym_results: Vec<Track>,
     vk_library: Vec<Track>,
+    pending_album_favorites: std::collections::HashSet<String>,
     ym_library: Vec<Track>,
     ym_collections: Vec<Value>,
     ym_collection: Option<Value>,
@@ -250,6 +252,7 @@ impl App {
             vk_results: vec![],
             ym_results: vec![],
             vk_library: vec![],
+            pending_album_favorites: std::collections::HashSet::new(),
             ym_library: vec![],
             ym_collections: vec![],
             ym_collection: None,
@@ -694,6 +697,24 @@ impl App {
                     self.load_library("yandex");
                 }
                 Message::YandexLike(Err(e)) => self.notice = format!("Ошибка Яндекса: {e}"),
+                Message::AlbumFavorite(t, Ok(())) => {
+                    self.pending_album_favorites.remove(&t.id);
+                    let source = t.source.clone();
+                    if !self.settings.favorites.iter().any(|x| x.id == t.id) {
+                        self.settings.favorites.push(t);
+                        self.save();
+                    }
+                    self.notice = "Трек добавлен в избранное".into();
+                    if source == "yandex" {
+                        self.load_library("yandex");
+                    } else {
+                        self.load_library("vk");
+                    }
+                }
+                Message::AlbumFavorite(t, Err(e)) => {
+                    self.pending_album_favorites.remove(&t.id);
+                    self.notice = format!("Не удалось добавить трек: {e}");
+                }
                 Message::VkAdd(Ok(())) => {
                     self.notice = "Добавлено в VK".into();
                     self.load_library("vk");
@@ -1164,7 +1185,35 @@ impl App {
                     self.play(tracks[i].clone(), tracks);
                 }
             }
-            Some(RowAction::Favorite(i)) => self.favorite(&tracks[i]),
+            Some(RowAction::Favorite(i)) => {
+                let t = tracks[i].clone();
+                let saved = self.settings.favorites.iter().any(|x| x.id == t.id);
+                let in_library = if t.source == "yandex" {
+                    self.ym_library.iter().any(|x| x.id == t.id)
+                } else {
+                    self.vk_library.iter().any(|x| x.id == t.id)
+                };
+                if saved || in_library || !matches!(t.source.as_str(), "vk" | "yandex") {
+                    self.favorite(&t);
+                } else if !self.pending_album_favorites.insert(t.id.clone()) {
+                    return;
+                } else if t.source == "yandex" {
+                    let dir = self.dir.clone();
+                    self.task(move || {
+                        let r = native_api::yandex_request(&dir, "like", json!({
+                            "id": t.remote_id, "albumId": t.album_id, "liked": true
+                        })).map(|_| ());
+                        Message::AlbumFavorite(t, r)
+                    });
+                } else {
+                    let token = self.vk_token.clone();
+                    self.task(move || {
+                        let r = native_api::vk_call(&token, "audio.add",
+                            &[("audio_id", &t.remote_id), ("owner_id", &t.owner)]).map(|_| ());
+                        Message::AlbumFavorite(t, r)
+                    });
+                }
+            }
             Some(RowAction::Enqueue(i)) => {
                 self.queue.push(tracks[i].clone());
                 self.notice = "Добавлено в очередь".into();

@@ -1,6 +1,6 @@
 [package]
 name = "mp"
-version = "2.0.19"
+version = "2.0.20"
 edition = "2021"
 autobins = false
 default-run = "mp"

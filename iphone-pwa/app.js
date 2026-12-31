@@ -88,6 +88,9 @@ try {
   if (['auto', 'high', 'medium', 'low'].includes(saved.quality)) playbackOptions.quality = saved.quality;
   if (typeof saved.fade === 'boolean') playbackOptions.fade = saved.fade;
 } catch { /* optional */ }
+const vkAddedTracks = new Set();
+const vkPendingAdds = new Set();
+const vkTrackKey = track => String(track.owner_id) + '_' + String(track.id);
 const themeKeys = window.MPThemePalettes.map(p => p.id);
 const themeColors = Object.fromEntries(window.MPThemePalettes.map(p => [p.id, p.bg]));
 let activeTheme = 'midnight';
@@ -379,14 +382,14 @@ function renderVkTracks(tracks, append = false) {
     const index = base + offset;
     const key = `${track.owner_id}_${track.id}`;
     const isPlaying = state.currentType === 'vk' && state.currentId === key && !audio.paused;
-    const isMine = String(track.owner_id) === String(state.vkUserId);
+    const isMine = String(track.owner_id) === String(state.vkUserId) || vkAddedTracks.has(vkTrackKey(track));
     const cover = track.cover || './icon-180.png';
     return `<article class="vk-track${isPlaying ? ' playing' : ''}" data-vk-index="${index}">
       <img class="vk-track-cover" src="${safeText(cover)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='./icon-180.png'">
       <span class="vk-track-info"><strong>${safeText(track.title)}</strong><small>${safeText(track.artist)} · VK</small></span>
       <span class="vk-track-duration">${track.duration > 0 ? formatDuration(track.duration) : '—'}</span>
       <button class="vk-track-play" data-action="vk-play" aria-label="Слушать ${safeText(track.title)}"><i class="fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'}" aria-hidden="true"></i></button>
-      ${isMine ? '' : `<button class="vk-track-add" data-action="vk-add" aria-label="Добавить в мою музыку" title="Добавить в мою музыку"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>`}
+      <button class="vk-track-add${isMine ? ' is-liked' : ''}" data-action="vk-add" ${isMine ? 'disabled' : ''} aria-label="${isMine ? 'Уже в вашей музыке VK' : 'Добавить в вашу музыку VK'}" title="${isMine ? 'Уже в вашей музыке VK' : 'Добавить в вашу музыку VK'}"><i class="${isMine ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i></button>
     </article>`;
   }).join('');
   list.insertAdjacentHTML('beforeend', html);
@@ -633,10 +636,16 @@ async function connectVk() {
 }
 
 async function addVkTrack(track) {
+  const key = vkTrackKey(track);
+  if (vkPendingAdds.has(key) || vkAddedTracks.has(key)) return;
+  vkPendingAdds.add(key);
   try {
     await vkApi('audio.add', { audio_id: track.id, owner_id: track.owner_id });
+    vkAddedTracks.add(key);
+    renderVkTracks(state.vkTracks);
     toast(`Добавлено в «Моя музыка»: ${track.title}`);
   } catch (error) { toast(formatVkError(error)); }
+  finally { vkPendingAdds.delete(key); }
 }
 
 $('#stationGrid').addEventListener('click', event => {
@@ -724,6 +733,7 @@ $('#vkDisconnectButton').addEventListener('click', () => {
     $('#playerTitle').textContent = 'Выберите станцию'; $('#playerSubtitle').textContent = 'MP (MEX PLAYER)';
     $('#playerArt').src = './icon-180.png'; $('#liveLabel').textContent = 'ГОТОВ К ВОСПРОИЗВЕДЕНИЮ'; $('#playButton').disabled = true;
   }
+  vkAddedTracks.clear();
   state.vkToken = ''; state.vkUserId = ''; state.vkTracks = []; state.vkPlaylists = []; state.vkQueue = []; state.vkOffset = 0;
   try { localStorage.removeItem('mex-iphone-vk-token'); localStorage.removeItem('mex-iphone-vk-user'); } catch { /* optional */ }
   setVkConnected(false);

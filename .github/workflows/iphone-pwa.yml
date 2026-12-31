@@ -65,7 +65,7 @@ jobs:
                                 + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
-          source = source.replace("const CACHE = 'mex-player-pwa-v26';", f"const CACHE = 'mex-player-pwa-{tree}';")
+          source = source.replace("const CACHE = 'mex-player-pwa-v27';", f"const CACHE = 'mex-player-pwa-{tree}';")
           path.write_text(source)
           PY
       - uses: actions/configure-pages@v5

@@ -334,9 +334,12 @@ async function fetchMoreYandexLibrary(seq) {
     const data = await yandexRequest('library?offset=' + offset);
     if (seq !== yandexLibrarySeq) return;
     if (!Array.isArray(data.tracks)) throw new Error('invalid_response');
+    if (offset === 0 && Array.isArray(data.likedIds)) {
+      yandexLikedIds = new Set(data.likedIds.map(String));
+    }
     const previousLength = yandexLibrary.length;
     for (const track of data.tracks.map(mapYandexTrack)) {
-      if (!yandexLikedIds.has(track.yandexId)) {
+      if (!yandexLibrary.some(t => t.yandexId === track.yandexId)) {
         yandexLikedIds.add(track.yandexId);
         yandexLibrary.push(track);
       }
@@ -408,6 +411,14 @@ async function toggleYandexLike(event, track, button) {
   const liked = !yandexLikedIds.has(track.yandexId);
   button.disabled = true;
   try {
+    await setYandexTrackLiked(track, liked);
+    showToast(liked ? 'Добавлено в Яндекс Музыку' : 'Удалено из Яндекс Музыки', 'fa-solid fa-music');
+  } catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
+  finally { button.disabled = false; }
+}
+
+async function setYandexTrackLiked(track, liked) {
+    if (!yandexConnected) throw new Error('auth_required');
     await yandexRequest('like', { id: track.yandexId, albumId: track.yandexAlbumId, liked });
     if (liked) yandexLikedIds.add(track.yandexId);
     else yandexLikedIds.delete(track.yandexId);
@@ -422,14 +433,11 @@ async function toggleYandexLike(event, track, button) {
       if (index >= 0) yandexLibrary.splice(index, 1);
       renderTrackList(yandexLibrary, 'yandexLibraryList');
     } else {
-      yandexLibrary.push(track);
+      if (!yandexLibrary.some(t => t.yandexId === track.yandexId)) yandexLibrary.push(track);
       renderTrackList(yandexLibrary, 'yandexLibraryList');
     }
     if (yandexLibraryTotal !== null) yandexLibraryTotal = Math.max(0, yandexLibraryTotal + (liked ? 1 : -1));
     document.getElementById('yandexLibraryCount').textContent = String(yandexLibraryTotal ?? yandexLibrary.length);
-    showToast(liked ? 'Добавлено в Яндекс Музыку' : 'Удалено из Яндекс Музыки', 'fa-solid fa-music');
-  } catch (error) { showToast(yandexError(error), 'fa-solid fa-triangle-exclamation'); }
-  finally { button.disabled = false; }
 }
 
 function searchYandex(query, immediate = false) {

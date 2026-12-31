@@ -452,7 +452,10 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
                 tracks.extend(tracks_from(data["result"].as_array()));
             }
             let next = if end < ids.len() { end as i64 } else { -1 };
-            json!({"ok":true,"tracks":tracks,"total":ids.len(),"nextOffset":next})
+            let liked_ids: Vec<&str> = if offset == 0 {
+                ids.iter().map(|id| id.split(':').next().unwrap_or(id)).collect()
+            } else { Vec::new() };
+            json!({"ok":true,"tracks":tracks,"total":ids.len(),"nextOffset":next,"likedIds":liked_ids})
         }
         ("POST", "/api/yandex/like") => {
             if session.token.is_empty() || !valid_id(&session.uid) { return error("auth_required"); }
@@ -466,7 +469,10 @@ pub fn api(dir: &Path, method: &str, path: &str, raw_query: &str, body: &str) ->
             match api_agent().post(&url).header("Authorization", &format!("OAuth {}", session.token))
                 .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
                 .send_form([("track-ids", track_id.as_str())]) {
-                Ok(_) => json!({"ok":true}),
+                Ok(_) => {
+                    *LIBRARY_CACHE.lock().unwrap() = None;
+                    json!({"ok":true})
+                },
                 Err(e) => error(request_error(e)),
             }
         }
