@@ -35,39 +35,39 @@
   }
   function mount() {
     if (overlay) return;
-    const style = el('style');
-    style.textContent = `
-      .mp-log-backdrop[hidden]{display:none!important}
-      .mp-log-backdrop{position:fixed;inset:0;z-index:110000;display:grid;place-items:center;background:#080b16ad;padding:16px;box-sizing:border-box}
-      .mp-log-dialog{width:min(520px,100%);max-height:min(82vh,760px);overflow:auto;background:var(--bg-secondary,#191d2b);color:var(--text-primary,#f3f5ff);border:1px solid #7985b34d;border-radius:22px;box-shadow:0 24px 80px #0007;padding:22px;box-sizing:border-box;font:inherit}
-      .mp-log-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-      .mp-log-kicker{font-size:11px;letter-spacing:.14em;font-weight:800;color:#8aaaff;text-transform:uppercase}
-      .mp-log-dialog h2{font-size:25px;margin:6px 0 12px;color:inherit}
-      .mp-log-dialog h3{font-size:15px;margin:16px 0 6px;color:inherit}
-      .mp-log-dialog ul{padding-left:20px;margin:6px 0;line-height:1.55}
-      .mp-log-dialog li{margin:4px 0}
-      .mp-log-version{border:1px solid #8794c43d;border-radius:15px;padding:14px;margin:10px 0;background:#7789d00d}
-      .mp-log-version strong{font-size:17px}
-      .mp-log-dialog button,.mp-log-trigger{cursor:pointer;border:1px solid #8794c45c;border-radius:10px;background:#7789d025;color:inherit;padding:9px 13px;font:inherit}
-      .mp-log-dialog .mp-log-done{background:#526def;color:white;border:0;margin-top:12px;width:100%;font-weight:700}
-      .mp-log-trigger{display:inline-flex;align-items:center;gap:6px;margin:4px 0}
-    `;
-    document.head.append(style);
     overlay = el('div', 'mp-log-backdrop'); overlay.hidden = true;
     const dialog = el('section', 'mp-log-dialog');
     dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-label', 'Журнал изменений');
+    dialog.setAttribute('aria-labelledby', 'mpLogTitle');
     overlay.append(dialog); document.body.append(overlay);
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-    document.addEventListener('keydown', e => { if (!overlay.hidden && e.key === 'Escape') close(); });
+    document.addEventListener('keydown', e => {
+      if (overlay.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Tab') {
+        const buttons = [...dialog.querySelectorAll('button')];
+        if (e.shiftKey && document.activeElement === buttons[0]) { e.preventDefault(); buttons.at(-1).focus(); }
+        else if (!e.shiftKey && document.activeElement === buttons.at(-1)) { e.preventDefault(); buttons[0].focus(); }
+      }
+    });
   }
   function show(entries, heading = 'Журнал изменений') {
     mount(); lastFocus = document.activeElement;
     const dialog = overlay.firstElementChild; dialog.replaceChildren();
-    const head = el('div', 'mp-log-head'), intro = el('div');
-    intro.append(el('div', 'mp-log-kicker', 'MP · MEX PLAYER'), el('h2', '', heading));
-    const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Закрыть'); x.onclick = close;
-    head.append(intro, x); dialog.append(head);
+    const head = el('div', 'mp-log-head'), intro = el('div', 'mp-log-intro');
+    const emblem = el('div', 'mp-log-emblem'); emblem.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
+    svg.append(path); emblem.append(svg);
+    const title = el('h2', '', heading); title.id = 'mpLogTitle';
+    intro.append(el('div', 'mp-log-kicker', 'MP · MEX PLAYER'), title);
+    const x = el('button', 'mp-log-close', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Закрыть'); x.onclick = close;
+    head.append(emblem, intro, x); dialog.append(head);
+    const scroll = el('div', 'mp-log-scroll');
     for (const entry of entries) {
       const card = el('article', 'mp-log-version');
       card.append(el('strong', '', 'v' + entry.version));
@@ -79,10 +79,12 @@
         for (const item of s.items || []) list.append(el('li', '', item));
         card.append(list);
       }
-      dialog.append(card);
+      scroll.append(card);
     }
+    dialog.append(scroll);
     const done = el('button', 'mp-log-done', 'Понятно'); done.type = 'button'; done.onclick = close;
-    dialog.append(done); overlay.hidden = false; x.focus();
+    const footer = el('div', 'mp-log-footer'); footer.append(done);
+    dialog.append(footer); overlay.hidden = false; x.focus();
   }
   function available(data) {
     const version = String(data?.latest_version || '').replace(/^v/i, '');

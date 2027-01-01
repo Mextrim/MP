@@ -7,6 +7,7 @@ on:
       - "iphone-pwa/**"
       - "ui/changelog.json"
       - "ui/update-log.js"
+      - "ui/update-log.css"
       - "ui/theme-palettes.json"
       - "ui/theme-picker.js"
       - "scripts/build-themes.cjs"
@@ -55,7 +56,8 @@ jobs:
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD:iphone-pwa'], text=True).strip()
           tree = hashlib.sha256(tree.encode() + Path('scripts/web-changelog.cjs').read_bytes()
                                 + Path('ui/changelog.json').read_bytes()
-                                + Path('ui/update-log.js').read_bytes()).hexdigest()[:16]
+                                + Path('ui/update-log.js').read_bytes()
+                                + Path('ui/update-log.css').read_bytes()).hexdigest()[:16]
           path = Path('iphone-pwa/sw.js')
           source = path.read_text()
           source, count = re.subn(r"const CACHE = 'mex-player-pwa-[^']+';",

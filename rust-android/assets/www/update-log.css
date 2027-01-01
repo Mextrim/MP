@@ -1,0 +1,93 @@
+/* Release notes use the active palette on both light and dark themes. */
+.mp-log-backdrop {
+  --log-surface:var(--bg-card,var(--surface,#1c1e30));
+  --log-raised:var(--bg-card-hover,var(--surface-2,#272b42));
+  --log-text:var(--text-primary,var(--text,#f5f3ff));
+  --log-muted:var(--text-secondary,var(--muted,#a8adc5));
+  --log-accent:var(--accent,var(--blue,#b3a2ff));
+  --log-line:color-mix(in srgb,var(--log-muted) 28%,transparent);
+  --log-tint:color-mix(in srgb,var(--log-accent) 12%,var(--log-surface));
+  position:fixed; inset:0; z-index:110000; display:grid; place-items:center;
+  padding:16px; background:rgba(5,8,18,.64); box-sizing:border-box;
+}
+.mp-log-backdrop[hidden] { display:none!important; }
+.mp-log-dialog {
+  display:flex; flex-direction:column; width:min(520px,100%); min-height:0;
+  max-height:min(82vh,760px); max-height:min(82dvh,760px);
+  background:var(--log-surface); color:var(--log-text);
+  border:1px solid var(--log-line); border-radius:24px;
+  box-shadow:0 20px 60px #0005; overflow:hidden; box-sizing:border-box;
+  text-align:left; font:inherit;
+}
+.mp-log-head {
+  display:flex; align-items:center; gap:12px; padding:20px 20px 14px;
+  flex:0 0 auto; color:var(--log-text);
+}
+.mp-log-emblem {
+  width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center;
+  border-radius:14px; background:var(--log-tint); color:var(--log-accent);
+  border:1px solid var(--log-line);
+}
+.mp-log-emblem svg { width:24px; height:24px; display:block; }
+.mp-log-intro { flex:1; min-width:0; }
+.mp-log-kicker {
+  color:var(--log-muted); font-size:11px; font-weight:750;
+  letter-spacing:.12em; text-transform:uppercase;
+}
+.mp-log-dialog h2 {
+  color:var(--log-text); font-size:clamp(20px,4.7vw,26px);
+  line-height:1.2; margin:4px 0 0; font-weight:750;
+}
+.mp-log-scroll {
+  overflow:auto; min-height:0; overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch; padding:4px 20px 12px;
+}
+.mp-log-version {
+  color:var(--log-text); border:1px solid var(--log-line);
+  border-radius:16px; padding:14px 16px; margin:6px 0 10px;
+  background:var(--log-tint); overflow-wrap:anywhere;
+}
+.mp-log-version strong {
+  display:inline-block; font-size:13px; font-weight:750; color:var(--log-text);
+  border:1px solid var(--log-line); border-radius:20px;
+  background:var(--log-raised); padding:4px 10px;
+}
+.mp-log-dialog h3 { color:var(--log-text); font-size:16px; margin:14px 0 5px; }
+.mp-log-dialog ul { padding-left:20px; margin:6px 0; line-height:1.55; }
+.mp-log-dialog li,.mp-log-dialog p { color:var(--log-muted); font-size:14px; }
+.mp-log-dialog li { margin:5px 0; }
+.mp-log-dialog li::marker { color:var(--log-accent); }
+.mp-log-footer { padding:8px 20px 20px; flex:0 0 auto; }
+.mp-log-dialog .mp-log-close,.mp-log-trigger {
+  cursor:pointer; color:var(--log-text,var(--text-primary,var(--text,#f5f3ff)));
+  background:var(--log-tint,var(--bg-card,transparent));
+  border:1px solid var(--log-line,var(--border-color,#8886));
+  border-radius:12px; font:inherit;
+}
+.mp-log-dialog .mp-log-close {
+  width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center;
+  padding:0; font-size:24px; line-height:1;
+}
+.mp-log-dialog .mp-log-done {
+  display:block; width:100%; min-height:46px; border:0; border-radius:13px;
+  background:var(--accent-gradient,var(--button-gradient,linear-gradient(125deg,#5141a6,#374da6)));
+  color:#fff; font:inherit; font-weight:750; cursor:pointer;
+}
+.mp-log-dialog button:focus-visible,.mp-log-trigger:focus-visible {
+  outline:2px solid var(--log-accent,var(--accent,#7464df)); outline-offset:3px;
+}
+.mp-log-trigger { display:inline-flex; align-items:center; gap:8px; padding:9px 13px; }
+@media (max-width:600px) {
+  .mp-log-backdrop {
+    place-items:end center; padding:12px 10px max(10px,env(safe-area-inset-bottom));
+  }
+  .mp-log-dialog { width:100%; max-height:85vh; max-height:85dvh; border-radius:24px; }
+  .mp-log-head { padding:16px 16px 12px; }
+  .mp-log-scroll { padding:2px 16px 8px; }
+  .mp-log-footer { padding:8px 16px 16px; }
+  .mp-log-dialog .mp-log-close { width:44px; height:44px; flex-basis:44px; }
+  .mp-log-dialog .mp-log-done { min-height:48px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mp-log-dialog * { animation:none!important; transition:none!important; }
+}
